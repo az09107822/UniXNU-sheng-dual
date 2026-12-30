@@ -384,7 +384,7 @@ jobs:
               raise SystemExit('No saved seed. Supply the ORIGINAL seed for an existing installation, or select init_data for a FIRST installation')
           PY
 
-                  - name: prepare root policies (hashes for root storage)
+    - name: prepare root policies (hashes for root storage)
         if: inputs.build_root_storage && inputs.os == 'macos'
         working-directory: UniXNU
         env:
