@@ -397,6 +397,15 @@ To recover the exact original stock HyperOS `boot.img` from a packed image at an
 python3 scripts/pack-multiboot.py unpack multiboot-boot_a.img -o recovered-stock-boot.img
 ```
 
+> **Already partitioned (userdata + unixnu, macOS installed)?** Instead of the
+> fresh-wipe layout above (esp before unixnu), carve `esp` from the **tail of
+> the existing `unixnu`** so its start LBA — and the installed root image and
+> initialized Data — stay untouched; `esp` then becomes a new partition after
+> `unixnu`. See the Chinese guide [一键安装.md](一键安装.md) and
+> [`scripts/dual_sys/add-esp.py`](../scripts/dual_sys/add-esp.py)
+> (inspect/plan/apply/verify with GPT backup and readback), plus the Windows
+> guided installer [`scripts/install-windows.cmd`](../scripts/install-windows.cmd).
+
 ---
 
 ## Managing GitHub Actions Caches
