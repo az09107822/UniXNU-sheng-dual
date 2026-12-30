@@ -317,6 +317,8 @@ jobs:
 
           # 3. Extract /EFI/UniXNU from payload.img and append HyperOS / Fastboot / Linux / Windows 11 entries
           mcopy -s -i "$WORK_DIR/payload/payload.img" ::/EFI esp-bundle/
+          test -f device/assets/boot-background.bmp
+          cp device/assets/boot-background.bmp esp-bundle/EFI/UniXNU/background.bmp
           python3 - <<'PY'
           import os, re
           from pathlib import Path
@@ -325,6 +327,17 @@ jobs:
           text = toml_path.read_text(encoding='utf-8')
           timeout = int(os.environ['MENU_TIMEOUT'])
           text = re.sub(r'(?m)^timeout\s*=\s*\d+', f'timeout = {timeout}', text, count=1)
+
+          # Boot-menu background (assets/boot-background.bmp, copied above) and
+          # title; logo off so the opaque logo tile does not cover the image.
+          ui_entries = 'title = "MieJianguo"\nlogo = false\nbackground = "background.bmp"\n'
+          if 'background = "background.bmp"' not in text:
+              if re.search(r'(?m)^\[ui\]\s*$', text):
+                  text = re.sub(r'(?m)^(\[ui\]\s*)$', r'\1\n' + ui_entries.rstrip(), text, count=1)
+              elif '[kits]' in text:
+                  text = text.replace('[kits]', '[ui]\n' + ui_entries + '[kits]', 1)
+              else:
+                  raise SystemExit('unixnu.toml: no [ui] or [kits] section to attach background to')
 
           multiboot_entries = """
           [[entry]]
