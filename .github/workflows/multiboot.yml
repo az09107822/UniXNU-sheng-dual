@@ -117,8 +117,18 @@ jobs:
             echo "macos_part_label must be alphanumeric/underscore/hyphen, got '$INPUT_PART_LABEL'" >&2
             exit 1
           fi
-          UNIXNU_REF=$(resolve_ref "UniXNU/UniXNU" "$INPUT_UNIXNU_REF")
-          NATIVEMETAL_REF=$(resolve_ref "UniXNU/NativeMetal" "")
+          # Prefer pinned companion commits (configs/companion-pins.toml in
+          # this repo) for reproducible builds matching the official
+          # release; fall back to branch resolution only if pins are absent.
+          pin_ref() {
+            local section="$1"
+            curl -fsSL "https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${GITHUB_SHA}/configs/companion-pins.toml" 2>/dev/null \
+              | awk -v sec="[companion.$section]" '$0==sec{f=1;next} /^\[/{f=0} f && /^commit/{gsub(/[" ]/,"",$3); print $3; exit}'
+          }
+          UNIXNU_PIN=$(pin_ref unixnu || true)
+          NATIVEMETAL_PIN=$(pin_ref nativemetal || true)
+          UNIXNU_REF=$(resolve_ref "UniXNU/UniXNU" "${INPUT_UNIXNU_REF:-$UNIXNU_PIN}")
+          NATIVEMETAL_REF=$(resolve_ref "UniXNU/NativeMetal" "$NATIVEMETAL_PIN")
           case "$OS_INPUT" in
             macos)
               OS_DIR="macos-27.3-26C5035r"
