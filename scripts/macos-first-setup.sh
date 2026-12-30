@@ -43,5 +43,26 @@ defaults write com.apple.screensaver askForPasswordDelay -int 0
 # Never start the screensaver automatically (avoids a lock screen entirely).
 defaults -currentHost write com.apple.screensaver idleTime -int 0
 
+# --- Desktop wallpaper (same image as the boot menu background) ----------
+# Looks for wallpaper.jpg next to this script, in ../assets (repo layout:
+# scripts/macos-first-setup.sh + assets/wallpaper.jpg), or in ~/Pictures.
+# Copy both files to the Mac together, or drop wallpaper.jpg in ~/Pictures.
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+WALLPAPER=""
+for candidate in "$SCRIPT_DIR/wallpaper.jpg" "$SCRIPT_DIR/../assets/wallpaper.jpg" "$HOME/Pictures/wallpaper.jpg"; do
+  if [ -f "$candidate" ]; then
+    WALLPAPER="$candidate"
+    break
+  fi
+done
+if [ -n "$WALLPAPER" ]; then
+  mkdir -p "$HOME/Pictures"
+  cp "$WALLPAPER" "$HOME/Pictures/MieJianguo-wallpaper.jpg"
+  osascript -e "tell application \"System Events\" to set picture of every desktop to \"$HOME/Pictures/MieJianguo-wallpaper.jpg\"" 2>/dev/null || \
+    echo "Wallpaper saved to ~/Pictures/MieJianguo-wallpaper.jpg; set it in System Settings > Wallpaper if it did not apply."
+else
+  echo "wallpaper.jpg not found next to this script; skipping wallpaper."
+fi
+
 echo "Done. Log out and back in (or reboot) so Chinese UI and Pinyin take effect."
 echo "完成。请注销重新登录（或重启），中文界面和拼音输入法才会生效。"

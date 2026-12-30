@@ -8,6 +8,7 @@ SDAM 0x7149 + pre-UEFI sheng-selector) or Fastboot (via SPMI SDAM 0x7148):
   - Installs firmware/drivers/ShengUfsBlockIoDxe into uefi-sheng
   - Maps GCC/UFS MMIO and makes FDT initrd optional in uefi-sheng MemoryMapLib.c
   - Wires ShengBootFlag.h + action="android" and action="fastboot" into UniXNULib
+  - Adds [ui] background BMP support to UniXNULib (Ui.c/UiOcLike.c/Config.c)
   - Patches ShengUfs/RootLayout.h to prefer a dedicated partition label (default: unixnu)
 """
 from __future__ import annotations
@@ -208,6 +209,294 @@ def replace_once(path: Path, old: str, new: str, label: str) -> None:
     path.write_text(text.replace(old, new, 1), encoding="utf-8", newline="\n")
 
 
+BACKGROUND_C = r'''
+//
+// [ui] background: optional 24-bit uncompressed BMP on the config volume
+// (path relative to \EFI\UniXNU), scaled cover-crop to the panel once and
+// cached in the UI struct for the menu's lifetime. Any failure (missing
+// file, unsupported BMP, allocation) falls back to the solid background.
+//
+STATIC
+UINT16
+BgLe16 (
+  IN CONST UINT8  *P
+  )
+{
+  return (UINT16)(P[0] | ((UINT16)P[1] << 8));
+}
+
+STATIC
+UINT32
+BgLe32 (
+  IN CONST UINT8  *P
+  )
+{
+  return (UINT32)P[0] | ((UINT32)P[1] << 8) | ((UINT32)P[2] << 16) | ((UINT32)P[3] << 24);
+}
+
+STATIC
+VOID
+LoadBackground (
+  IN UNIXNU_UI      *Ui,
+  IN UNIXNU_CONFIG  *Config
+  )
+{
+  UINT8                           *Bmp;
+  UINTN                           Size;
+  UINT32                          DataOff;
+  INT32                           SrcW;
+  INT32                           SrcH;
+  UINTN                           Rows;
+  UINTN                           Stride;
+  UINTN                           CropW;
+  UINTN                           CropH;
+  UINTN                           CropX;
+  UINTN                           CropY;
+  UINTN                           X;
+  UINTN                           Y;
+  EFI_GRAPHICS_OUTPUT_BLT_PIXEL   *Pixels;
+
+  Ui->BackgroundTried = TRUE;
+  if ((Config->Background == NULL) || (Config->Volume == NULL) ||
+      (Ui->Width == 0) || (Ui->Height == 0) ||
+      ((UINT64)Ui->Width * Ui->Height > (64ULL << 20)))
+  {
+    return;
+  }
+
+  Bmp = NULL;
+  if (EFI_ERROR (UniXNUReadFile (Config->Volume, Config->Background, (VOID **)&Bmp, &Size)) ||
+      (Bmp == NULL) || (Size < 54) || (Bmp[0] != 'B') || (Bmp[1] != 'M'))
+  {
+    if (Bmp != NULL) {
+      FreePool (Bmp);
+    }
+    return;
+  }
+
+  DataOff = BgLe32 (Bmp + 10);
+  SrcW    = (INT32)BgLe32 (Bmp + 18);
+  SrcH    = (INT32)BgLe32 (Bmp + 22);
+  Rows    = (SrcH < 0) ? (UINTN)(-(INT64)SrcH) : (UINTN)SrcH;
+  Stride  = (((UINTN)MAX (SrcW, 0) * 3) + 3) & ~(UINTN)3;
+  if ((BgLe32 (Bmp + 14) < 40) || (SrcW <= 0) || (SrcW > 8192) ||
+      (Rows == 0) || (Rows > 8192) || (BgLe16 (Bmp + 26) != 1) ||
+      (BgLe16 (Bmp + 28) != 24) || (BgLe32 (Bmp + 30) != 0) ||
+      (DataOff < 54) || ((UINT64)DataOff + (UINT64)Stride * Rows > Size))
+  {
+    FreePool (Bmp);
+    return;
+  }
+
+  //
+  // Cover-crop: largest centered source rectangle with the panel aspect.
+  //
+  if ((UINT64)SrcW * Ui->Height > (UINT64)Rows * Ui->Width) {
+    CropH = Rows;
+    CropW = (UINTN)(((UINT64)Rows * Ui->Width) / Ui->Height);
+  } else {
+    CropW = (UINTN)SrcW;
+    CropH = (UINTN)(((UINT64)SrcW * Ui->Height) / Ui->Width);
+  }
+  CropW = MAX (CropW, 1);
+  CropH = MAX (CropH, 1);
+  CropX = ((UINTN)SrcW - CropW) / 2;
+  CropY = (Rows - CropH) / 2;
+
+  Pixels = AllocatePool ((UINTN)Ui->Width * Ui->Height * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL));
+  if (Pixels == NULL) {
+    FreePool (Bmp);
+    return;
+  }
+
+  for (Y = 0; Y < Ui->Height; Y++) {
+    UINTN        SrcRow = CropY + (UINTN)(((UINT64)Y * CropH) / Ui->Height);
+    UINTN        FileRow = (SrcH < 0) ? SrcRow : (Rows - 1 - SrcRow);
+    CONST UINT8  *Row = Bmp + DataOff + FileRow * Stride;
+    for (X = 0; X < Ui->Width; X++) {
+      UINTN                           SrcCol = CropX + (UINTN)(((UINT64)X * CropW) / Ui->Width);
+      CONST UINT8                     *Px = Row + SrcCol * 3;
+      EFI_GRAPHICS_OUTPUT_BLT_PIXEL   *Out = &Pixels[Y * Ui->Width + X];
+      Out->Blue     = Px[0];
+      Out->Green    = Px[1];
+      Out->Red      = Px[2];
+      Out->Reserved = 0;
+    }
+  }
+
+  FreePool (Bmp);
+  Ui->BackgroundPixels = Pixels;
+}
+
+BOOLEAN
+UniXNUUiDrawBackgroundRect (
+  IN UNIXNU_UI  *Ui,
+  IN UINTN      X,
+  IN UINTN      Y,
+  IN UINTN      W,
+  IN UINTN      H
+  )
+{
+  if ((Ui->BackgroundPixels == NULL) || (X >= Ui->Width) || (Y >= Ui->Height)) {
+    return FALSE;
+  }
+
+  W = MIN (W, Ui->Width - X);
+  H = MIN (H, Ui->Height - Y);
+  Ui->Gop->Blt (
+             Ui->Gop,
+             Ui->BackgroundPixels,
+             EfiBltBufferToVideo,
+             X,
+             Y,
+             X,
+             Y,
+             W,
+             H,
+             Ui->Width * sizeof (EFI_GRAPHICS_OUTPUT_BLT_PIXEL)
+             );
+  return TRUE;
+}
+
+VOID
+UniXNUUiDrawBackground (
+  IN UNIXNU_UI      *Ui,
+  IN UNIXNU_CONFIG  *Config
+  )
+{
+  if (!Ui->BackgroundTried) {
+    LoadBackground (Ui, Config);
+  }
+
+  if (!UniXNUUiDrawBackgroundRect (Ui, 0, 0, Ui->Width, Ui->Height)) {
+    FillRect (Ui, 0, 0, Ui->Width,
+              Ui->Height, mBackground);
+  }
+}
+'''
+
+
+def replace_count(path: Path, old: str, new: str, label: str, count: int) -> None:
+    text = path.read_text(encoding="utf-8")
+    if new in text:
+        return
+    if text.count(old) != count:
+        raise SystemExit(f"error: {path}: expected {count} matches for {label}, found {text.count(old)}")
+    path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
+
+
+def patch_background(unilib: Path) -> None:
+    """[ui] background="background.bmp": BMP boot-menu background (strict anchors)."""
+    internal_h = unilib / "Internal.h"
+    replace_once(
+        internal_h,
+        "  CHAR16         *Title;\n  UINTN          Scale;",
+        "  CHAR16         *Title;\n"
+        "  CHAR16         *Background;       ///< [ui] background BMP path, NULL = solid.\n"
+        "  UINTN          Scale;",
+        "Internal.h config Background",
+    )
+    replace_once(
+        internal_h,
+        "  CHAR16                          SourceHint[96];   ///< Cached config source label for footer.\n} UNIXNU_UI;",
+        "  CHAR16                          SourceHint[96];   ///< Cached config source label for footer.\n"
+        "  EFI_GRAPHICS_OUTPUT_BLT_PIXEL   *BackgroundPixels; ///< Panel-sized cached background, NULL = solid.\n"
+        "  BOOLEAN                         BackgroundTried;   ///< Background load attempted (once).\n"
+        "} UNIXNU_UI;",
+        "Internal.h UI background cache",
+    )
+    replace_once(
+        internal_h,
+        "VOID\nUniXNUUiDrawFrame (\n  IN UNIXNU_UI      *Ui,\n  IN UNIXNU_CONFIG  *Config\n  );\n",
+        "VOID\nUniXNUUiDrawFrame (\n  IN UNIXNU_UI      *Ui,\n  IN UNIXNU_CONFIG  *Config\n  );\n"
+        "\n"
+        "//\n"
+        "// [ui] background BMP (Ui.c): draw the full-panel background (loading and\n"
+        "// caching it on first use, solid-color fallback), or redraw one region of\n"
+        "// the cached image. Rect returns FALSE when no image is cached.\n"
+        "//\n"
+        "VOID\n"
+        "UniXNUUiDrawBackground (\n"
+        "  IN UNIXNU_UI      *Ui,\n"
+        "  IN UNIXNU_CONFIG  *Config\n"
+        "  );\n"
+        "\n"
+        "BOOLEAN\n"
+        "UniXNUUiDrawBackgroundRect (\n"
+        "  IN UNIXNU_UI  *Ui,\n"
+        "  IN UINTN      X,\n"
+        "  IN UINTN      Y,\n"
+        "  IN UINTN      W,\n"
+        "  IN UINTN      H\n"
+        "  );\n",
+        "Internal.h background prototypes",
+    )
+
+    config_c = unilib / "Config.c"
+    replace_once(
+        config_c,
+        '  Config->Title   = UniXNUAsciiToUnicode (TomlGetString (Ui, "title", "UniXNU"));\n',
+        '  Config->Title   = UniXNUAsciiToUnicode (TomlGetString (Ui, "title", "UniXNU"));\n'
+        '  Config->Background = MakePath (UNIXNU_CONFIG_DIR, TomlGetString (Ui, "background", NULL));\n',
+        "Config.c [ui] background",
+    )
+
+    ui_c = unilib / "Ui.c"
+    replace_once(
+        ui_c,
+        "  Ui->Gop->Blt (Ui->Gop, &Color, EfiBltVideoFill, 0, 0, X, Y, W, H, 0);\n}\n",
+        "  Ui->Gop->Blt (Ui->Gop, &Color, EfiBltVideoFill, 0, 0, X, Y, W, H, 0);\n}\n" + BACKGROUND_C,
+        "Ui.c background loader",
+    )
+    replace_count(
+        ui_c,
+        "  FillRect (Ui, 0, 0, Ui->Width, Ui->Height, mBackground);\n",
+        "  UniXNUUiDrawBackground (Ui, Config);\n",
+        "Ui.c full-frame background",
+        2,
+    )
+    replace_once(
+        ui_c,
+        "  FillRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch, mBackground);\n",
+        "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch)) {\n"
+        "    FillRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch, mBackground);\n"
+        "  }\n",
+        "Ui.c portrait status background",
+    )
+    replace_once(
+        ui_c,
+        "  FillRect (Ui, 0, Y, Ui->Width, Ch, mBackground);\n",
+        "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, Ch)) {\n"
+        "    FillRect (Ui, 0, Y, Ui->Width, Ch, mBackground);\n"
+        "  }\n",
+        "Ui.c status background",
+    )
+
+    oc_c = unilib / "UiOcLike.c"
+    replace_once(
+        oc_c,
+        "  FillRect (Ui, 0, 0, Ui->Width, Ui->Height, mBackground);\n",
+        "  UniXNUUiDrawBackground (Ui, Config);\n",
+        "UiOcLike.c full-frame background",
+    )
+    replace_count(
+        oc_c,
+        "    FillRect (Ui, 0, Y, Ui->Width, ClearH, mBackground);\n",
+        "    if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, ClearH))\n"
+        "      FillRect (Ui, 0, Y, Ui->Width, ClearH, mBackground);\n",
+        "UiOcLike.c status background",
+        2,
+    )
+    replace_once(
+        oc_c,
+        "  FillRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui), mBackground);\n",
+        "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui))) {\n"
+        "    FillRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui), mBackground);\n"
+        "  }\n",
+        "UiOcLike.c line2 background",
+    )
+
+
 def patch_uefi_sheng(uefi: Path) -> None:
     src_drv = DEVICE_ROOT / "firmware/drivers/ShengUfsBlockIoDxe"
     dst_drv = uefi / "Platforms/Xiaomi/shengPkg/Drivers/ShengUfsBlockIoDxe"
@@ -304,6 +593,8 @@ def patch_unixnu_lib(unixnu: Path) -> None:
         '    } else {',
         "Config.c android/fastboot action",
     )
+
+    patch_background(unilib)
 
     boot_c = unilib / "Boot.c"
     replace_once(
