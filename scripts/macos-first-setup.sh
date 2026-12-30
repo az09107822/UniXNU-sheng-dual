@@ -67,15 +67,3 @@ fi
 echo "Done. Log out and back in (or reboot) so Chinese UI and Pinyin take effect."
 echo "完成。请注销重新登录（或重启），中文界面和拼音输入法才会生效。"
 
-# --- 性能优化（可逆）---
-# 关闭 Dock 放大：上游实机验证可减轻 Dock 悬停卡顿（UniXNU-sheng#357）
-defaults write com.apple.dock magnification -bool false
-# 缩短窗口/Dock 动画，体感响应更快
-defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false
-defaults write com.apple.dock launchanim -bool false
-defaults write com.apple.dock autohide-delay -float 0
-defaults write com.apple.dock autohide-time-modifier -float 0.2
-killall Dock 2>/dev/null || true
-# 可选（界面变素但更省合成开销）：取消下面两行注释启用
-# defaults write com.apple.universalaccess reduceTransparency -bool true
-# defaults write com.apple.universalaccess reduceMotion -bool true
