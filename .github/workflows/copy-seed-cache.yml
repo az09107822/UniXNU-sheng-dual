@@ -1,0 +1,52 @@
+name: copy data seed cache (dual -> multiboot)
+
+# One-time helper: the dual-boot package workflow caches the installation
+# data.dbr seed under a "...-dual-<size>g" key, while multiboot.yml looks
+# under "...-multiboot-<size>g". Copying the exact same seed across keeps
+# the esp-bundle data.dbr identical to the already-initialized macOS Data
+# volume, so no re-initialization is needed.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_key:
+        description: "Existing cache key holding data.dbr (dual-boot build)"
+        type: string
+        default: "data-seed-v3-ae5ce162888ee3eb-macos-16k-dual-821g"
+      target_key:
+        description: "Cache key multiboot.yml will restore"
+        type: string
+        default: "data-seed-v3-ae5ce162888ee3eb-macos-16k-multiboot-821g"
+      work_dir:
+        description: "Relative work directory path saved in the cache"
+        type: string
+        default: "UniXNU/out/sheng/macos-27.3-26C5035r/sheng_macos"
+
+permissions:
+  contents: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/cache/restore@v4
+        id: seed-cache
+        with:
+          path: |
+            ${{ inputs.work_dir }}/runtime/data.dbr
+            ${{ inputs.work_dir }}/runtime/inputs.json
+          key: ${{ inputs.source_key }}
+          fail-on-cache-miss: true
+
+      - name: verify restored seed
+        run: |
+          ls -lh "${{ inputs.work_dir }}/runtime/"
+          test -f "${{ inputs.work_dir }}/runtime/data.dbr"
+          sha256sum "${{ inputs.work_dir }}/runtime/data.dbr"
+
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ inputs.work_dir }}/runtime/data.dbr
+            ${{ inputs.work_dir }}/runtime/inputs.json
+          key: ${{ inputs.target_key }}
