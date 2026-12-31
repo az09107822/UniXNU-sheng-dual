@@ -5,7 +5,8 @@
 # 在 macOS 里运行一次：sh macos-first-setup.sh
 # 每一项都可以单独开关，默认全开；不想开的在命令前加变量关掉，例如：
 #   ENABLE_CHINESE=0 sh macos-first-setup.sh           # 不要中文
-#   ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh  # 不要虚拟键盘
+#   ENABLE_SYSTEM_KEYBOARD=1 sh macos-first-setup.sh   # 改用系统自带键盘（默认关，见下）
+#   ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh  # 不要我们的悬浮键盘
 #   ENABLE_WALLPAPER=0 sh macos-first-setup.sh         # 不要壁纸
 #   ENABLE_POWER_SAVE=0 sh macos-first-setup.sh        # 不要省电段（整段跳过）
 #   ENABLE_INSTALL_TOOLS=0 sh macos-first-setup.sh     # 不要自动装工具包
@@ -15,12 +16,19 @@
 # 省电段里每一小项也能单独关（见下面 POWER_SAVE_* 变量）；
 # 省电段要用 sudo 改电源设置，会让你输一次开机密码（输的时候不显示，正常）。
 # 可重复运行。中文界面要注销重新登录（或重启）才生效。
-# 虚拟键盘有两种：系统自带辅助功能键盘（本脚本开启），和
-# tools/virtual-keyboard 的悬浮大按键键盘（二选一即可，见其 README）。
+# 虚拟键盘二选一（避免两个键盘同时弹出来打架）：
+# 默认用我们的悬浮大按键键盘（工具包里的 ShengVirtualKeyboard，开机自动出现），
+# 系统自带辅助功能键盘默认关（ENABLE_SYSTEM_KEYBOARD=0）。
+# 登录界面还没进桌面时悬浮键盘用不了，那时系统键盘仍可从登录窗口的
+# 辅助功能菜单临时打开，不受这里影响。想改用系统键盘：
+#   ENABLE_SYSTEM_KEYBOARD=1 ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh
+# ENABLE_VIRTUAL_KEYBOARD 只控制是否把悬浮键盘加入登录项（见工具包段）。
 set -eu
 
 ENABLE_CHINESE=${ENABLE_CHINESE:-1}
-ENABLE_VIRTUAL_KEYBOARD=${ENABLE_VIRTUAL_KEYBOARD:-1}
+ENABLE_VIRTUAL_KEYBOARD=${ENABLE_VIRTUAL_KEYBOARD:-1}  # 悬浮键盘加登录项
+ENABLE_SYSTEM_KEYBOARD=${ENABLE_SYSTEM_KEYBOARD:-0}    # 系统键盘默认关（二选一）
+FORCE_INSTALL_TOOLS=${FORCE_INSTALL_TOOLS:-0}          # 1=不比版本强制装工具包
 ENABLE_WALLPAPER=${ENABLE_WALLPAPER:-1}
 ENABLE_POWER_SAVE=${ENABLE_POWER_SAVE:-1}
 ENABLE_INSTALL_TOOLS=${ENABLE_INSTALL_TOOLS:-1}
@@ -53,20 +61,43 @@ if [ "$ENABLE_CHINESE" = "1" ]; then
   defaults write NSGlobalDomain AppleMetricUnits -bool true
   defaults write NSGlobalDomain AppleTemperatureUnit -string "Celsius"
   sudo defaults write /Library/Preferences/.GlobalPreferences AppleLanguages -array "zh-Hans-CN" "en-CN" 2>/dev/null || true
-  defaults write com.apple.HIToolbox AppleEnabledInputSources -array \
-    '{ "InputSourceKind" = "Keyboard Layout"; "KeyboardLayout ID" = 252; "KeyboardLayout Name" = ABC; }' \
-    '{ "Bundle ID" = "com.apple.inputmethod.SCIM"; "Input Mode" = "com.apple.inputmethod.SCIM.ITABC"; "InputSourceKind" = "Input Mode"; }'
+  # 输入法合并：保留已有的第三方输入法（如鼠须管 Rime），只补 ABC+拼音，不覆盖。
+  python3 - <<'PYEOF' || echo "输入法合并没成功（不影响中文界面），可在系统设置>键盘>输入法手动加拼音。"
+import os, plistlib
+path = os.path.expanduser("~/Library/Preferences/com.apple.HIToolbox.plist")
+try:
+    with open(path, "rb") as fh: prefs = plistlib.load(fh)
+except Exception:
+    prefs = {}
+existing = prefs.get("AppleEnabledInputSources") or []
+want = [
+    {"InputSourceKind": "Keyboard Layout", "KeyboardLayout ID": 252, "KeyboardLayout Name": "ABC"},
+    {"Bundle ID": "com.apple.inputmethod.SCIM", "Input Mode": "com.apple.inputmethod.SCIM.ITABC", "InputSourceKind": "Input Mode"},
+]
+def key(e):
+    return (e.get("Bundle ID"), e.get("Input Mode"), e.get("KeyboardLayout ID"), e.get("InputSourceKind"))
+seen = {key(e) for e in existing if isinstance(e, dict)}
+for e in want:
+    if key(e) not in seen:
+        existing.append(e); seen.add(key(e))
+prefs["AppleEnabledInputSources"] = existing
+with open(path, "wb") as fh: plistlib.dump(prefs, fh)
+print("输入法已合并（原有第三方输入法如鼠须管保留）。")
+PYEOF
   defaults write com.apple.HIToolbox AppleSelectedInputSources -array \
     '{ "Bundle ID" = "com.apple.inputmethod.SCIM"; "Input Mode" = "com.apple.inputmethod.SCIM.ITABC"; "InputSourceKind" = "Input Mode"; }'
   defaults write com.apple.HIToolbox AppleCurrentKeyboardLayoutInputSourceID -string "com.apple.keylayout.ABC"
   echo "中文界面和拼音已设置，注销重新登录后生效。"
 fi
 
-# --- 虚拟键盘（系统辅助功能键盘）--------------------------------------------
-if [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ]; then
+# --- 虚拟键盘二选一 -----------------------------------------------------------
+if [ "$ENABLE_SYSTEM_KEYBOARD" = "1" ]; then
   defaults write com.apple.universalaccess virtualKeyboardOnOff -bool true
   defaults write com.apple.TextInputMenu visible -bool true
-  echo "虚拟键盘已开启。"
+  echo "已改用系统自带虚拟键盘（悬浮键盘不会加登录项，避免两个键盘打架）。"
+else
+  defaults write com.apple.universalaccess virtualKeyboardOnOff -bool false
+  echo "系统自带虚拟键盘已关，用我们的悬浮大按键键盘（登录界面仍可临时打开系统键盘）。"
 fi
 
 # --- 爪子图壁纸 ---------------------------------------------------------------
@@ -122,6 +153,20 @@ if [ "$ENABLE_POWER_SAVE" = "1" ]; then
         || echo "自动熄屏没改成功，跳过，不影响其他设置。" ;;
   esac
 fi
+
+
+# 工具包版本比较：读 VERSION.txt 的 commit 行；装前比一比。
+# version_of <目录> 输出 commit 或空。same_or_newer 已装==新包时跳过（FORCE=1 强装）。
+tools_commit_of() {
+  [ -f "$1/VERSION.txt" ] || return 0
+  sed -n 's/^commit: //p' "$1/VERSION.txt" | head -n 1
+}
+quit_running_tools() {
+  for _app in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard" "截图取字" "切到安卓"; do
+    osascript -e "tell application \"$_app\" to quit" >/dev/null 2>&1 || true
+  done
+  sleep 1
+}
 
 # --- 工具包自动安装（已编译好的 sheng-tools）--------------------------------
 # 来源优先级：SHENG_TOOLS_ZIP 环境变量 > 本脚本同目录 > esp 分区
@@ -186,12 +231,19 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
     TMP_UNZIP=$(mktemp -d "${TMPDIR:-/tmp}/sheng-tools-unzip.XXXXXX")
     if ditto -x -k "$TOOLS_ZIP" "$TMP_UNZIP" 2>/dev/null || unzip -q -o "$TOOLS_ZIP" -d "$TMP_UNZIP"; then
       if [ -d "$TMP_UNZIP/sheng-tools" ]; then TOOLS_SRC_DIR="$TMP_UNZIP/sheng-tools"; else TOOLS_SRC_DIR="$TMP_UNZIP"; fi
-      if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
-        backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup"
+      NEW_COMMIT=$(tools_commit_of "$TOOLS_SRC_DIR")
+      OLD_COMMIT=$(tools_commit_of "$TOOLS_DEST")
+      if [ "$FORCE_INSTALL_TOOLS" != "1" ] && [ -n "$NEW_COMMIT" ] && [ "$NEW_COMMIT" = "$OLD_COMMIT" ]; then
+        echo "已装的工具包和这个包是同一版（commit $NEW_COMMIT），跳过安装。想强制重装：FORCE_INSTALL_TOOLS=1 再运行。"
+      else
+        quit_running_tools
+        if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
+          backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup"
+        fi
+        mkdir -p "$TOOLS_DEST"
+        ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
+        echo "工具包已装到 ~/sheng-tools。"
       fi
-      mkdir -p "$TOOLS_DEST"
-      ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
-      echo "工具包已装到 ~/sheng-tools。"
     else
       echo "工具包解压失败，跳过。手动解压 $TOOLS_ZIP 到 ~/sheng-tools 也可以。"
     fi
@@ -201,6 +253,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
     esac
   elif [ -n "$TOOLS_SRC_DIR" ]; then
     echo "找到工具文件夹：$TOOLS_SRC_DIR，正在装到 ~/sheng-tools ..."
+    quit_running_tools
     if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
       backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup"
     fi
@@ -223,12 +276,18 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
     if [ "$ENABLE_LOGIN_ITEMS" = "1" ]; then
       # 开机自动出现：控制胶囊/状态/剪贴板/虚拟键盘。
       # 截图取字不要加（开机就框选），切到安卓不要加（防误触）。
-      EXISTING=$(osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null || echo "")
-      for app_name in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard"; do
+      # 按完整路径去重（同名不同位置不算已有）；顺手清掉路径已失效的旧登录项。
+      EXISTING_PATHS=$(osascript -e 'tell application "System Events" to get the path of every login item' 2>/dev/null || echo "")
+      LOGIN_APPS="控制胶囊 状态小助手 剪贴板历史"
+      # 悬浮键盘只在没改用系统键盘时加登录项（二选一，防双键盘）
+      if [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ] && [ "$ENABLE_SYSTEM_KEYBOARD" != "1" ]; then
+        LOGIN_APPS="$LOGIN_APPS ShengVirtualKeyboard"
+      fi
+      for app_name in $LOGIN_APPS; do
         app_path="$TOOLS_DEST/$app_name.app"
         [ -d "$app_path" ] || continue
-        case ", $EXISTING," in
-          *", $app_name,"*) echo "登录项已有：$app_name" ;;
+        case ", $EXISTING_PATHS," in
+          *", $app_path,"*) echo "登录项已有：$app_name" ;;
           *)
             if osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$app_path\", hidden:false}" >/dev/null 2>&1; then
               echo "已加入登录项（开机自动出现）：$app_name"
