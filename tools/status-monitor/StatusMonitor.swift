@@ -24,6 +24,9 @@ import AppKit
 import Foundation
 import IOKit.ps
 
+/// 与 build.sh 里 CFBundleIdentifier 一致，单实例检查用。
+private let kBundleID = "local.sheng.status-monitor"
+
 // MARK: - sysctl 小工具（失败一律返回 nil）
 
 func sysctlString(_ name: String) -> String? {
@@ -246,6 +249,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(
             withLength: NSStatusItem.variableLength)
+        // 固定 autosaveName：菜单栏位置被系统记住，重复启动不堆重复图标。
+        statusItem.autosaveName = "local.sheng.status-monitor.statusItem"
         statusItem.button?.font = .systemFont(ofSize: 13)
 
         let menu = NSMenu()
@@ -307,6 +312,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         itemSwap.title = "swap（借用的硬盘空间）：\(readSwap() ?? "--")"
         itemUptime.title = "开机时长：\(readUptime())"
     }
+}
+
+// 单实例：已有实例在跑就激活它并退出，菜单栏不堆两个状态图标。
+// 竞态处理：两个实例几乎同时启动时都会看到对方，若都退出就一个
+// 都不剩；以 pid 最小者为准——有比自己 pid 更小的实例才退出
+// （它留下），自己最小就留下（对方会退出），不会双双退出。
+let myPID = ProcessInfo.processInfo.processIdentifier
+let others = NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID)
+    .filter { $0.processIdentifier != myPID }
+if let existing = others.min(by: { $0.processIdentifier < $1.processIdentifier }),
+   existing.processIdentifier < myPID {
+    _ = existing.activate(options: [.activateIgnoringOtherApps])
+    exit(0)
 }
 
 let app = NSApplication.shared
