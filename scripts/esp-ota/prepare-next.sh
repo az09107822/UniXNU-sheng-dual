@@ -1,0 +1,264 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+#
+# prepare-next.sh -- stage a new esp bundle as a *trial* (dual-slot OTA).
+#
+# What it does, in order (see README.md in this folder for the plain
+# language version):
+#   1. Backs up the current EFI/UniXNU to EFI.prev/UniXNU and verifies
+#      the copy file-by-file with SHA-256.
+#   2. Copies the new bundle to EFI.next/UniXNU, carries over the current
+#      Data seed (data.dbr / scratch-data.img) and menu background so an
+#      OTA can never silently swap the seed, injects an "xnu-prev"
+#      fallback entry (the old kernel, booted from EFI.prev) into the new
+#      unixnu.toml, and verifies the staged copy with SHA-256.
+#   3. Activates the trial by renaming directories on the esp itself
+#      (EFI.next/UniXNU -> EFI/UniXNU; no second copy, no partial-copy
+#      window) and writes EFI/boot-state with state=trial, attempts=0.
+#
+# After this, reboot: the menu defaults to the new version. If it reaches
+# the desktop, run promote.sh. If it fails to boot twice, the selector
+# (patch-uefi-multiboot.py OTA guard) automatically defaults to the old
+# version (xnu-prev) on the next boot; rollback.sh restores EFI.prev
+# fully by hand at any time.
+#
+# Usage:
+#   sh prepare-next.sh [--yes] ESP_MOUNT NEW_BUNDLE_DIR
+#
+#   ESP_MOUNT       mounted esp partition root (contains EFI/UniXNU/)
+#   NEW_BUNDLE_DIR  new esp-bundle directory; may contain EFI/UniXNU/,
+#                   UniXNU/, or unixnu.toml directly.
+#
+# Runs anywhere POSIX sh runs: Linux/macOS computer with esp mounted,
+# TWRP / Android root shell with esp mounted. It only copies files inside
+# ESP_MOUNT. It never flashes anything and never touches userdata.
+#
+# Credit: dual-slot next/promote flow adapted from OPPO Pad Mini
+# prepare_esp_upgrade.py (BSD-2-Clause-Patent); two-failure automatic
+# fallback idea from Snapdragon8Elite-Hackintosh BootGuard (MIT).
+# Ideas only; no code copied verbatim. See lib.sh header.
+
+set -u
+
+OTA_SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+# shellcheck disable=SC1091
+. "$OTA_SCRIPT_DIR/lib.sh"
+
+OTA_YES=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --yes) OTA_YES=1; shift ;;
+    --) shift; break ;;
+    -*) ota_die "unknown option: $1 (usage: prepare-next.sh [--yes] ESP_MOUNT NEW_BUNDLE_DIR)" ;;
+    *) break ;;
+  esac
+done
+[ $# -eq 2 ] || ota_die "usage: prepare-next.sh [--yes] ESP_MOUNT NEW_BUNDLE_DIR"
+ESP_MOUNT=$1
+NEW_BUNDLE=$2
+
+ota_check_esp "$ESP_MOUNT"
+
+# Resolve the new bundle's UniXNU directory.
+if [ -f "$NEW_BUNDLE/EFI/UniXNU/unixnu.toml" ]; then
+  NEW_UNIXNU="$NEW_BUNDLE/EFI/UniXNU"
+elif [ -f "$NEW_BUNDLE/UniXNU/unixnu.toml" ]; then
+  NEW_UNIXNU="$NEW_BUNDLE/UniXNU"
+elif [ -f "$NEW_BUNDLE/unixnu.toml" ]; then
+  NEW_UNIXNU="$NEW_BUNDLE"
+else
+  ota_die "new bundle not found: $NEW_BUNDLE must contain EFI/UniXNU/unixnu.toml (or UniXNU/, or unixnu.toml directly)"
+fi
+[ -f "$NEW_UNIXNU/Payloads/kernel.macho" ] || \
+  ota_die "$NEW_UNIXNU/Payloads/kernel.macho missing; this does not look like a complete esp bundle"
+
+# Refuse to start a second trial on top of an unfinished one.
+_cur_state=$(ota_state_get state)
+if [ "$_cur_state" = "trial" ]; then
+  ota_show_state
+  ota_die "an OTA trial is already in progress. Run promote.sh (new version works) or rollback.sh (go back) before preparing another update."
+fi
+
+# The trial default entry is the new bundle's id="xnu"; the fallback entry
+# is cloned from the current id="xnu". Both must exist and neither may
+# carry a Data-erasing data-reset argument.
+ota_toml_check_no_data_reset "$OTA_ACTIVE/unixnu.toml" xnu
+ota_toml_check_no_data_reset "$NEW_UNIXNU/unixnu.toml" xnu
+if [ -n "$(ota_toml_entry_block "$NEW_UNIXNU/unixnu.toml" xnu-prev)" ]; then
+  ota_die "new bundle already contains an entry id=\"xnu-prev\"; refusing to guess. Remove it from the bundle or rename it."
+fi
+
+# Space check: we need room for one full backup (EFI.prev) plus one full
+# staged copy (EFI.next). Activation is a rename, so no third copy.
+_cur_kb=$(ota_dir_size_kb "$OTA_ACTIVE")
+_new_kb=$(ota_dir_size_kb "$NEW_UNIXNU")
+_free_kb=$(ota_free_kb "$OTA_ESP")
+case "$_cur_kb$_new_kb$_free_kb" in
+  *[!0-9]*|'') ota_warn "could not measure sizes/free space; continuing without the space check" ;;
+  *)
+    _need_kb=$((_cur_kb + _new_kb + 16384))
+    echo "Sizes: current UniXNU ${_cur_kb} KiB, new UniXNU ${_new_kb} KiB, free on esp ${_free_kb} KiB, need about ${_need_kb} KiB"
+    if [ "$_free_kb" -lt "$_need_kb" ]; then
+      ota_die "not enough free space on esp for EFI.prev + EFI.next. Free space first (an old EFI.prev from a promoted update can be deleted with promote.sh --drop-prev)."
+    fi
+    ;;
+esac
+
+echo
+echo "Plan:"
+echo "  esp mount      : $OTA_ESP"
+echo "  current (keep) : $OTA_ACTIVE  ->  backup at $OTA_PREV/UniXNU"
+echo "  new bundle     : $NEW_UNIXNU  ->  staged at $OTA_NEXT/UniXNU, then renamed into place"
+echo "  trial state    : $OTA_STATE (state=trial, attempts=0, max_failures=2)"
+echo "  fallback entry : xnu-prev (old kernel from EFI.prev, in the trial menu)"
+echo "  NOT touched    : userdata, unixnu root/Data partitions, boot_a, GPT"
+echo
+ota_show_state
+ota_confirm "Prepare this OTA trial? The current version stays bootable as xnu-prev / EFI.prev."
+
+# --- 1. Back up current EFI/UniXNU -> EFI.prev/UniXNU -----------------------
+ota_info "Step 1/3: backing up current version to EFI.prev"
+if [ -e "$OTA_PREV" ]; then
+  ota_confirm "EFI.prev already exists (older backup). Replace it with a backup of the current version?"
+  rm -rf "$OTA_PREV" || ota_die "could not remove old $OTA_PREV"
+fi
+mkdir -p "$OTA_PREV" || ota_die "cannot create $OTA_PREV"
+cp -R "$OTA_ACTIVE" "$OTA_PREV/UniXNU" || {
+  ota_warn "backup copy failed; removing the partial EFI.prev. The active version was not touched."
+  rm -rf "$OTA_PREV"
+  ota_die "backup failed; esp is unchanged and still boots the current version"
+}
+ota_sync
+ota_manifest "$OTA_ACTIVE" "$OTA_PREV/SHA256SUMS.active.txt" || ota_die "could not hash current version"
+if ! ota_verify_manifest "$OTA_PREV/UniXNU" "$OTA_PREV/SHA256SUMS.active.txt"; then
+  ota_warn "backup verification failed; removing EFI.prev. The active version was not touched."
+  rm -rf "$OTA_PREV"
+  ota_die "backup does not match the current version; esp is unchanged"
+fi
+mv "$OTA_PREV/SHA256SUMS.active.txt" "$OTA_PREV/SHA256SUMS.txt"
+echo "  backup verified: every file in EFI.prev matches the current version (SHA-256)"
+
+# --- 2. Stage new bundle -> EFI.next/UniXNU ---------------------------------
+ota_info "Step 2/3: staging new version into EFI.next"
+if [ -e "$OTA_NEXT" ]; then
+  ota_confirm "EFI.next already exists (leftover staging). Replace it?"
+  rm -rf "$OTA_NEXT" || ota_die "could not remove old $OTA_NEXT"
+fi
+mkdir -p "$OTA_NEXT" || ota_die "cannot create $OTA_NEXT"
+cp -R "$NEW_UNIXNU" "$OTA_NEXT/UniXNU" || {
+  ota_warn "staging copy failed; removing partial EFI.next. Active version and EFI.prev backup are intact."
+  rm -rf "$OTA_NEXT"
+  ota_die "staging failed; esp still boots the current version"
+}
+
+# Carry over files that must survive an OTA even if the new bundle ships
+# different ones: the Data seed (must match the already-initialised Data
+# store; swapping it can force re-initialisation) and the menu background.
+for _keep in "data.dbr" "Payloads/data.dbr" "Payloads/scratch-data.img" "background.bmp"; do
+  if [ -f "$OTA_ACTIVE/$_keep" ]; then
+    if [ -f "$OTA_NEXT/UniXNU/$_keep" ] && \
+       [ "$(ota_sha256_file "$OTA_ACTIVE/$_keep")" != "$(ota_sha256_file "$OTA_NEXT/UniXNU/$_keep")" ]; then
+      echo "  keeping current $_keep (new bundle's copy differs; OTA must not swap it)"
+    fi
+    mkdir -p "$OTA_NEXT/UniXNU/$(dirname "$_keep")"
+    cp "$OTA_ACTIVE/$_keep" "$OTA_NEXT/UniXNU/$_keep" || ota_die "could not carry over $_keep"
+  fi
+done
+
+# Inject the xnu-prev fallback entry into the staged unixnu.toml: a clone
+# of the *current* xnu entry, retargeted at EFI.prev. Absolute paths are
+# honoured by UniXNULib (UniXNUNormalizePath treats a leading / as
+# volume-absolute), and the kernel's companion files (.adt/.vroot/
+# .trustcache/.gpuaddon) are resolved next to kernel.macho, i.e. the old
+# ones in EFI.prev. Note: [[driver]] entries (DarwinBoot.efi) stay the
+# new bundle's; see README risk notes.
+_prev_block=$(ota_toml_entry_block "$OTA_ACTIVE/unixnu.toml" xnu)
+_prev_entry=$(printf '%s\n' "$_prev_block" | sed \
+  -e 's/^\([[:space:]]*id[[:space:]]*=[[:space:]]*\)"xnu"/\1"xnu-prev"/' \
+  -e 's/^\([[:space:]]*title[[:space:]]*=[[:space:]]*"\)\(.*\)"$/\1\2 (prev, OTA fallback)"/' \
+  -e 's|^\([[:space:]]*path[[:space:]]*=[[:space:]]*"\)Payloads/|\1/EFI.prev/UniXNU/Payloads/|' \
+  -e 's|^\([[:space:]]*initrd[[:space:]]*=[[:space:]]*"\)Payloads/|\1/EFI.prev/UniXNU/Payloads/|')
+case "$_prev_entry" in
+  *'id = "xnu-prev"'*|*'id="xnu-prev"'*) ;;
+  *) ota_die "internal error: could not build xnu-prev entry from current unixnu.toml" ;;
+esac
+case "$_prev_entry" in
+  *"/EFI.prev/UniXNU/Payloads/kernel.macho"*) ;;
+  *) ota_warn "xnu-prev path was not rewritten to EFI.prev (unexpected path layout in current unixnu.toml); check the trial menu entry by hand" ;;
+esac
+
+_trial_toml="$OTA_NEXT/UniXNU/unixnu.toml"
+{
+  cat "$_trial_toml"
+  echo
+  echo "# Added by scripts/esp-ota/prepare-next.sh: previous version, kept"
+  echo "# bootable during the OTA trial. Removed on the next prepare."
+  printf '%s\n' "$_prev_entry"
+} > "$_trial_toml.ota-tmp" || ota_die "cannot write trial unixnu.toml"
+mv "$_trial_toml.ota-tmp" "$_trial_toml" || ota_die "cannot install trial unixnu.toml"
+
+# Record the trial in [boot] too (fallback/max_failures are ignored by
+# older UniXNULib, read by newer BootGuard-style loaders; the selector
+# patch in this repo counts via EFI/boot-state, which is authoritative).
+# Only add keys that are not already present, and only inside [boot].
+if ! grep -q '^[[:space:]]*fallback[[:space:]]*=' "$_trial_toml"; then
+  awk '
+    /^\[boot\][[:space:]]*$/ && !done {
+      print; print "fallback = \"xnu-prev\""; print "max_failures = 2"; done=1; next
+    }
+    { print }
+  ' "$_trial_toml" > "$_trial_toml.ota-tmp" && mv "$_trial_toml.ota-tmp" "$_trial_toml" \
+    || ota_warn "could not add [boot] fallback keys (non-fatal; boot-state still governs)"
+fi
+# Make sure the trial default is the new xnu entry.
+if grep -q '^[[:space:]]*default[[:space:]]*=' "$_trial_toml"; then
+  sed 's/^[[:space:]]*default[[:space:]]*=.*/default = "xnu"/' "$_trial_toml" > "$_trial_toml.ota-tmp" \
+    && mv "$_trial_toml.ota-tmp" "$_trial_toml" || ota_die "cannot set trial default entry"
+fi
+
+ota_sync
+ota_manifest "$OTA_NEXT/UniXNU" "$OTA_NEXT/SHA256SUMS.txt" || ota_die "could not hash staged version"
+if ! ota_verify_manifest "$OTA_NEXT/UniXNU" "$OTA_NEXT/SHA256SUMS.txt"; then
+  ota_warn "staged copy failed SHA-256 verification; removing EFI.next. Active version and EFI.prev are intact."
+  rm -rf "$OTA_NEXT"
+  ota_die "staging verification failed; esp still boots the current version"
+fi
+echo "  staged copy verified (SHA-256), trial menu includes xnu-prev"
+
+# --- 3. Activate by rename + write boot-state -------------------------------
+ota_info "Step 3/3: activating the trial (rename on esp, then boot-state)"
+ota_confirm "Activate the new version as a trial now? Next reboot defaults to it; xnu-prev stays in the menu."
+
+_old_tmp="$OTA_EFI/UniXNU.old-ota"
+if [ -e "$_old_tmp" ]; then
+  ota_die "$_old_tmp already exists (leftover from an interrupted OTA). Inspect it by hand; refusing to guess."
+fi
+mv "$OTA_ACTIVE" "$_old_tmp" || ota_die "could not move current UniXNU aside; nothing was activated"
+if ! mv "$OTA_NEXT/UniXNU" "$OTA_ACTIVE"; then
+  ota_warn "activating EFI.next failed; trying to put the current version back"
+  if mv "$_old_tmp" "$OTA_ACTIVE"; then
+    ota_die "activation failed and was undone; esp still boots the current version. EFI.prev and EFI.next are intact."
+  fi
+  ota_die "activation failed AND restore failed. DO NOT REBOOT. By hand: move $_old_tmp back to $OTA_ACTIVE (EFI.prev/UniXNU is also a full copy of the old version)."
+fi
+# Trial is live. The old active tree is identical to EFI.prev (verified
+# above), so it can go; EFI.next is now just its manifest.
+rm -rf "$_old_tmp" || ota_warn "could not remove $_old_tmp (harmless duplicate of EFI.prev; delete it by hand later)"
+ota_state_write trial 0 2 xnu xnu-prev
+ota_sync
+
+echo
+echo "OTA trial prepared."
+echo "  New version : active at $OTA_ACTIVE (default entry: xnu)"
+echo "  Old version : $OTA_PREV/UniXNU, also menu entry xnu-prev"
+echo "  State       : state=trial attempts=0 max_failures=2 ($OTA_STATE)"
+echo
+echo "Next steps:"
+echo "  1. Unmount esp cleanly / sync, then reboot and let the menu boot xnu."
+echo "  2. If the new version reaches the desktop: reboot to HyperOS/TWRP,"
+echo "     mount esp, run:  sh promote.sh $ESP_MOUNT"
+echo "  3. If it fails twice, the selector defaults to xnu-prev by itself"
+echo "     (needs the OTA guard build; otherwise pick xnu-prev in the menu)."
+echo "     Then run rollback.sh to restore EFI.prev fully."
+echo "  Do not leave the trial un-promoted: a third menu arrival counts as"
+echo "  a failed trial even if the boots in between actually worked."
