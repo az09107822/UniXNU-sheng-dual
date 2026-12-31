@@ -61,6 +61,10 @@ on:
         description: "Optional 8-hex-digit platform seed (empty: secret UNIXNU_UNIQUE_CHIP_ID, else default 00000001)"
         type: string
         default: ""
+      include_tools:
+        description: "Also build sheng-tools (virtual keyboard, control capsule, doctor, ...) into esp-bundle/sheng-tools/ and as its own artifact"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -384,6 +388,23 @@ jobs:
           print("Updated ESP unixnu.toml with HyperOS and Fastboot actions")
           PY
 
+      # Compile the user tools (virtual keyboard, control capsule, switch,
+      # status, clipboard, OCR + doctor/lan-drop/esp-ota scripts) and ship
+      # them inside the ESP bundle as a single zip: FAT32 would strip exec
+      # bits from unpacked .apps, a zip preserves them. Total is a few MB,
+      # far below the 2 GiB esp partition and the 4 GiB FAT32 file limit.
+      # On the tablet, macos-first-setup.sh finds
+      # /Volumes/*/sheng-tools/sheng-tools.zip and installs to ~/sheng-tools.
+      - name: build sheng-tools into ESP bundle
+        if: inputs.include_tools
+        run: |
+          sh device/scripts/build-sheng-tools.sh sheng-tools-out
+          mkdir -p esp-bundle/sheng-tools
+          cp sheng-tools-out/sheng-tools.zip esp-bundle/sheng-tools/
+          cp sheng-tools-out/sheng-tools.zip.sha256 esp-bundle/sheng-tools/
+          cp sheng-tools-out/sheng-tools/使用说明.txt esp-bundle/sheng-tools/
+          du -sh esp-bundle esp-bundle/sheng-tools
+
       - name: build root storage
         if: inputs.build_root_storage && inputs.os == 'macos'
         working-directory: UniXNU
@@ -427,6 +448,17 @@ jobs:
           retention-days: 1
           if-no-files-found: error
           path: esp-bundle/
+
+      - name: sheng-tools (prebuilt user tools)
+        if: inputs.include_tools
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheng-tools-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            sheng-tools-out/sheng-tools.zip
+            sheng-tools-out/sheng-tools.zip.sha256
 
       - name: root storage
         if: inputs.build_root_storage && inputs.os == 'macos'

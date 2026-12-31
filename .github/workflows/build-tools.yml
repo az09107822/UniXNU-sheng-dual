@@ -1,0 +1,62 @@
+name: build-tools (sheng 小工具)
+
+# 在 GitHub 的 macOS 机器上把全部 Swift 小工具编译打包成 sheng-tools.zip，
+# 用户下载 artifact 解压到 ~/sheng-tools 就能用，不用自己传源码到平板编译。
+# 改动 tools/ 或相关脚本时自动跑；也可以在 Actions 页手动点 Run workflow。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/**"
+      - "scripts/build-sheng-tools.sh"
+      - "scripts/sheng-doctor.sh"
+      - "scripts/macos-first-setup.sh"
+      - "scripts/esp-ota/**"
+      - "assets/wallpaper.jpg"
+      - ".github/workflows/build-tools.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-tools-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-tools:
+    # macos-15 是 Apple Silicon (arm64)，编出来的 app 平板能直接跑，排队也快
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 编译并打包全部工具
+        run: sh scripts/build-sheng-tools.sh sheng-tools-out
+
+      - name: 产物清单（写进运行摘要）
+        run: |
+          {
+            echo "## sheng-tools 工具包"
+            echo ""
+            echo "下载下面的 **sheng-tools** artifact，解压后把 \`sheng-tools\` 文件夹"
+            echo "放到平板 macOS 主目录 \`~/sheng-tools\`，再运行"
+            echo "\`sh ~/sheng-tools/macos-first-setup.sh\` 即可（已编译好，不用自己编译）。"
+            echo ""
+            echo '```'
+            cat sheng-tools-out/sheng-tools.zip.sha256
+            du -sh sheng-tools-out/sheng-tools sheng-tools-out/sheng-tools.zip
+            ls sheng-tools-out/sheng-tools
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传工具包
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheng-tools
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            sheng-tools-out/sheng-tools.zip
+            sheng-tools-out/sheng-tools.zip.sha256
