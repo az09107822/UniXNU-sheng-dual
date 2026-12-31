@@ -16,10 +16,36 @@
 所以「安卓里点一个按钮直达 macOS」在无 root 下做不到，只能靠开机菜单选。
 这是正常现象，不是坏了。
 
-## 需要 root 的方案（标注清楚：要 root，没 root 不要试）
+## 需要 root 的方案一：一键脚本写一次性标志（推荐，待真机验证）
 
-> ⚠️ 以下需要 root（Magisk 等）。没有 root 就跳过这一节，用上面的办法。
-> 改错 esp 分区文件可能导致开机菜单异常，动手前先备份。
+> ⚠️ 需要 root（Magisk / KernelSU 等）。没有 root 就跳过，用上面的办法。
+
+同目录 `android-switch-to-macos.sh`：写 SPMI SDAM `0x7149`
+一次性标志 `0xA2`（下次进 macOS），selector 开机时消费它直进
+macOS，之后自动恢复默认，不改任何分区文件。写法适配自
+Snapdragon8Elite-Hackintosh 的 `tooling/switch/bootflag.sh`
+（BSD-2-Clause-Patent）：安卓 root 后经 nvmem 节点
+（`sdam@7100` 偏移 `0x49`）读写标志字节；标志不是我们写的值
+就拒绝覆盖，写完读回对上才重启。OPPO Pad Mini 的安卓侧
+opd-switch 改 efisp SuperFb 槽位，与它的 BDS.efi 强耦合，
+sheng 没有，未采用。
+
+```sh
+# 先只读看一眼（不改任何东西）
+sh android-switch-to-macos.sh show
+# 只写标志、不重启（验证写得进去、读得回来）
+sh android-switch-to-macos.sh --no-reboot
+# 正式一键：写标志 + 重启进 macOS
+sh android-switch-to-macos.sh
+```
+
+真机待验证：HyperOS root 后 `sdam@7100` 的 nvmem 节点是否存在、
+可写，写 `0xA2` 后是否直进 macOS。验证顺序就按上面三步来。
+
+## 需要 root 的方案二：改 esp 配置（兜底）
+
+> ⚠️ 同样需要 root。改错 esp 分区文件可能导致开机菜单异常，
+> 动手前先备份。方案一能用就别用这个。
 
 思路和 macOS 侧 app 对称：安卓 root 后能挂载 esp 分区，
 把 `EFI/UniXNU/unixnu.toml` 的 `[boot] default` 改回 macOS 项
@@ -57,13 +83,13 @@ reboot
 - 若改坏了：进 TWRP 挂载 esp，把 `.bak-android` 或 macOS 侧留的
   `.bak-switch` 备份拷回 `unixnu.toml`；或按 `docs/一键安装.md`
   重新拷贝 esp-bundle 的 `EFI/`。
-- 另一种 root 思路是直接写 SPMI SDAM `0x7149` 一次性标志
-  （`0xA2` = 下次进 macOS，见 `firmware/selector/bootflag.h`），
-  但安卓侧写 SDAM 的可靠入口（nvmem 节点等）本仓库未验证，
-  且写错可能影响 ABL 重启原因，**不建议**，真机验证前不要尝试。
+- 不要自己手工 dd 写 SDAM：用方案一的脚本（它只写 `0x7149`
+  一个字节并读回校验）；`0x7148` 是 ABL 的重启原因寄存器，
+  绝不要碰。
 
 ## 真机待验证点
 
-1. HyperOS root 后 `/dev/block/by-name/esp` 是否存在、vfat 挂载是否可写。
-2. 安卓侧改 `default` 后重启，菜单是否按预期自动进 macOS。
-3. 上面 SDAM 直写方案在 sheng 安卓侧是否有安全入口（未验证，勿试）。
+1. HyperOS root 后 `sdam@7100` 的 nvmem 节点是否存在、可写，
+   脚本 `show` / `--no-reboot` / 正式重启三步是否如预期。
+2. HyperOS root 后 `/dev/block/by-name/esp` 是否存在、vfat 挂载是否可写。
+3. 安卓侧改 `default` 后重启，菜单是否按预期自动进 macOS。

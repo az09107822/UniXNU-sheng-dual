@@ -17,34 +17,53 @@
 第一次用时系统可能问「是否允许控制 System Events」和管理员密码
 （挂载 esp 分区），点允许、输密码即可。密码由系统处理，app 看不到。
 
-## 原理（以及为什么不是更直接的办法）
+## 原理：两条路，优先真·一次性标志
 
 开机菜单里选 HyperOS 时，UEFI 写一个一次性标志到 SPMI SDAM `0x7149`
-再重启，pre-UEFI selector 看到标志就直进安卓
+再重启，pre-UEFI selector 看到标志就直进安卓、并把标志清掉
 （`scripts/patch-uefi-multiboot.py`、`firmware/selector/bootflag.h`）。
+一键切系统的目标就是让 app 也能写这个标志。研究了两个同类项目：
 
-但 macOS 里的普通程序**写不了这个标志**：SPMI 是裸机硬件寄存器，
-macOS 用户层没有入口；仓库里也没有已实现的 macOS sysctl/kext
-写标志接口（`bootflag.h` 注释里提到的 "macOS sysctl" writer 尚不存在）。
+- **Snapdragon8Elite-Hackintosh**（mccding，MIT；bootflag 相关文件
+  BSD-2-Clause-Patent）：kext 注册 sysctl `machdep.piano_bootflag`，
+  读 = 标志字节，写 = 请求号（1 = 下次进安卓，3 = 清一次性，
+  5 = 默认 macOS），写要 root 且受启动参数 `piano-bootflag-write=1`
+  把关，kext 内部读-校验-写-读回。安卓侧 root 后经 nvmem 节点
+  （`sdam@7100` 偏移 `0x49`）写同一字节。sheng 的 selector 已采用
+  同一份 `bootflag.h` 编码，缺的只是 macOS 内核侧这个 sysctl。
+- **OPPO Pad Mini**（GuangYiDing，BSD-2-Clause-Patent）：macOS 侧
+  同样靠自制内核 sysctl（`kern.opd2515_reboot_gbl`）写 SDAM；
+  安卓侧 opd-switch 改 efisp 的 SuperFb 槽位——那是它 BDS.efi
+  独有的，sheng 没有，抄不了，只借鉴「先体检、写后读回」的纪律
+  和大按钮二次确认的界面思路。
 
-所以本 app 走次优但可行的路：
+所以本 app 这样走：
 
-1. 找到 esp 分区（FAT32，卷标 `SHENGESP`）：先看 `/Volumes` 下有没有
-   已挂载且含 `EFI/UniXNU/unixnu.toml` 的卷；没有就用
-   `diskutil list -plist` 找卷标 `SHENGESP` 并 `diskutil mount` 挂载
-   （需要时弹管理员密码框）。
-2. 校验 toml 里确实有 `id = "android"` 这一项（没有就停，不乱改）。
-3. 把 `[boot]` 段的 `default` 改成 `"android"`，`timeout` 至少 8 秒；
-   原值记在文件头一行 `# switch-to-android prev_default=...` 注释里，
-   并备份原文件为 `unixnu.toml.bak-switch`（只备份第一次）。
-4. 写完读回校验、`sync`、尽量卸载 esp，然后用 System Events 重启。
+1. **路 1（优先，真一次性）**：先探测 `machdep.piano_bootflag`
+   sysctl。在就写请求 1（先直接写，没权限弹管理员密码框），
+   读回校验后重启：这次直进安卓，下次自动回 macOS，不用恢复。
+   sheng 内核侧 sysctl 落地后自动生效，app 不用改。
+2. **路 2（兜底，现在实际走的）**：改 esp 配置。只认卷标正好是
+   `SHENGESP` 的卷（用 `diskutil info` 核实卷标，别的含
+   `unixnu.toml` 的卷不碰）；没挂载就 `diskutil mount`
+   （需要时弹管理员密码框）。校验 toml 里确有 `id = "android"`
+   后，把 `[boot]` 的 `default` 改成 `"android"`、`timeout`
+   至少 8 秒；原值先校验合法才记进文件头
+   `# switch-to-android prev_default=...` 注释，并备份
+   `unixnu.toml.bak-switch`（只备份第一次）。写入是原子的
+   （同目录临时文件 + rename），写完整文件读回校验，
+   不对就把原文写回去。最后 `sync`、尽量卸载 esp、重启。
+   toml 解析认 CRLF、BOM、段头后注释（如 `[boot] # 说明`）。
 
 ## 为什么要恢复（重要）
 
 改 `default` 不是一次性标志：改完之后**每次开机默认都是安卓**，
 直到恢复为止。为了不把人困在安卓里：
 
-- app 每次打开时，若 esp 已挂载且默认还是安卓，会自动恢复原值；
+- app 每次打开时，会主动尝试挂载 esp 检查（不用管理员密码的那种
+  挂载；挂不上会大白话说明，不静默跳过），默认还是安卓就自动
+  恢复原值（恢复值先校验：必须是菜单里真有的项、timeout 合法，
+  非法不写、改用 macOS 项或停下提示）；
 - 也可以随时点「恢复默认进 macOS」按钮；
 - 所以建议加入登录项：每次进 macOS 都会自动恢复，
   效果接近「只切这一次」。
@@ -58,7 +77,8 @@ macOS 用户层没有入口；仓库里也没有已实现的 macOS sysctl/kext
 | 没找到 esp / SHENGESP | app 会问要不要现在重启、自己选。重启后开机菜单里选 HyperOS；或开机按住**音量上**直进安卓 |
 | 没给自动化权限、不能自动重启 | 点左上角苹果菜单 →「重新启动…」，菜单出现后等几秒自动进安卓 |
 | 写不进 toml | 没有改动任何东西，按上面手动办法选 |
-| 写完校验没通过 | 先不要重启，找人检查 esp 里的 `unixnu.toml`（备份在同目录 `.bak-switch`） |
+| 写完校验没通过 | app 已尽量把原文件写回去；先不要重启，找人检查 esp 里的 `unixnu.toml`（备份在同目录 `.bak-switch`） |
+| 打开 app 说没能自动检查 | esp 没挂上（挂载可能要管理员密码，打开时不弹框）。点「恢复默认进 macOS」会弹密码框挂载并恢复 |
 
 手动办法永远可用：**开机按住音量上 = 直进安卓**；
 正常开机进菜单，用音量键移动、电源键确认。
@@ -84,6 +104,9 @@ macOS 用户层没有入口；仓库里也没有已实现的 macOS sysctl/kext
 ## 文件
 
 - `SwitchToAndroid.swift` — app 源码（单文件，AppKit）
+- `android-switch-to-macos.sh` — 安卓侧（root）一键切回 macOS 脚本，
+  写 SDAM 一次性标志，适配自 Snapdragon8Elite-Hackintosh 的
+  bootflag.sh（BSD-2-Clause-Patent，文件头有来源声明）
 - `build.sh` — macOS 上 `swiftc` 编译成 `切到安卓.app`
 - `安卓切macOS.md` — 反方向（安卓里切回 macOS）的说明
 

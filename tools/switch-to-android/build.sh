@@ -14,12 +14,22 @@ if ! command -v swiftc >/dev/null 2>&1; then
     exit 1
 fi
 
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+# 先编译到临时位置，全部成功后才替换旧版；失败不毁旧版。
+BUILD_TMP=$(mktemp -d "./.sheng-build.XXXXXX")
+APP_TMP="$BUILD_TMP/$APP"
+cleanup_build_tmp() {
+    case "${BUILD_TMP:-}" in
+        ./.sheng-build.*|*/.sheng-build.*) [ -n "$BUILD_TMP" ] && [ -d "$BUILD_TMP" ] && rm -rf -- "$BUILD_TMP" ;;
+    esac
+}
+trap cleanup_build_tmp EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir -p "$APP_TMP/Contents/MacOS"
 
-swiftc -O -framework AppKit -o "$APP/Contents/MacOS/$BIN" SwitchToAndroid.swift
+swiftc -O -target arm64-apple-macos13.0 -framework AppKit -o "$APP_TMP/Contents/MacOS/$BIN" SwitchToAndroid.swift
 
-cat > "$APP/Contents/Info.plist" <<'PLIST'
+cat > "$APP_TMP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -46,8 +56,21 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# 本地 ad-hoc 签名，避免 Gatekeeper 直接拦下（失败也不致命）
-codesign --force --deep --sign - "$APP" 2>/dev/null || true
+# 本地 ad-hoc 签名，避免 Gatekeeper 直接拦下；签名失败即停，不交付没签好的包。
+if ! codesign --force --deep --sign - "$APP_TMP"; then
+    echo "错误：签名失败，停止，旧版未动。" >&2
+    exit 1
+fi
+
+# 编译+签名都成功后才替换旧版；替换失败把旧版挪回来。
+if [ -e "$APP" ] || [ -L "$APP" ]; then
+    mv "$APP" "$BUILD_TMP/old.app"
+fi
+if ! mv "$APP_TMP" "$APP"; then
+    if [ -e "$BUILD_TMP/old.app" ]; then mv "$BUILD_TMP/old.app" "$APP"; fi
+    echo "错误：新版替换旧版失败，已保留旧版。" >&2
+    exit 1
+fi
 
 echo "好了：$APP"
 echo "双击打开即可。建议拖到「应用程序」文件夹，并加入登录项（见 README）。"
