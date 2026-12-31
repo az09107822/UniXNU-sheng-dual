@@ -46,3 +46,9 @@ firmware/wcn7850/*.bin
 *.key
 .env
 local.toml
+
+# sheng-tools build products
+*.app/
+sheng-tools-out/
+sheng-tools.zip
+sheng-tools.zip.sha256
