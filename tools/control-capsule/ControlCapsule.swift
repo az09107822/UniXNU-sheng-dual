@@ -18,8 +18,14 @@
 //   3. 锁屏要点两次确认（第一次只提示），防误触；切安卓只打开
 //      「切到安卓」工具，由它自己的二次确认决定是否重启，本程序
 //      永远不直接重启/关机。
-//   4. 收起后屏幕右下角有大按钮、菜单栏有「胶囊」入口，随时能找回。
+//   4. 收起后屏幕左下角有大按钮、菜单栏有「胶囊」入口，随时能找回
+//      （虚拟键盘的小按钮在右下角，两者永不重叠）。
 //   5. 单实例；窗口位置每次显示都夹回屏幕内。
+//   6. 与虚拟键盘互通显隐（DistributedNotificationCenter，通知名见下
+//      常量）：键盘显示时胶囊自动收起为左下角小按钮，键盘收起后
+//      恢复展开（若是被自动收起的；手动收起的不自作主张展开）。
+//      「⌨ 键盘开关」只发 toggle 通知切换键盘显隐，不再杀键盘进程；
+//      键盘没在跑时才启动它，且不抢前台（activates=false）。
 //
 // 工具查找顺序：~/sheng-tools/ → ~/Applications/ → /Applications/ →
 // 本程序所在文件夹（工具并排放在一起时也能找到）。
@@ -29,6 +35,34 @@ import Foundation
 
 private let kBundleID = "local.sheng.control-capsule"
 private let kVirtualKeyboardBundleID = "org.unixnu.sheng-virtual-keyboard"
+
+// 与虚拟键盘互通的分布式通知（与 tools/virtual-keyboard 同一套名字）：
+// keyboard.shown/hidden=键盘状态（本程序监听），keyboard.toggle/show/
+// hide/query=给键盘的命令（本程序发出）；capsule.* 同理反向。
+// 双方都是 accessory 程序、几乎从不成为 active，NSApplication 会自动
+// 挂起分布式通知投递，所以监听用 .deliverImmediately、发送也带
+// deliverImmediately: true，否则通知会被攒着不送。
+private let kKeyboardShownNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.shown")
+private let kKeyboardHiddenNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.hidden")
+private let kKeyboardToggleNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.toggle")
+private let kKeyboardQueryNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.query")
+private let kCapsuleShownNotification =
+    Notification.Name("org.unixnu.sheng.capsule.shown")
+private let kCapsuleHiddenNotification =
+    Notification.Name("org.unixnu.sheng.capsule.hidden")
+private let kCapsuleShowNotification =
+    Notification.Name("org.unixnu.sheng.capsule.show")
+private let kCapsuleQueryNotification =
+    Notification.Name("org.unixnu.sheng.capsule.query")
+
+private func postDistributed(_ name: Notification.Name) {
+    DistributedNotificationCenter.default().postNotificationName(
+        name, object: kBundleID, userInfo: nil, deliverImmediately: true)
+}
 
 // MARK: - 永不抢焦点的悬浮面板（借鉴 OPPO OPDNonActivatingPanel 的思路重写）
 
@@ -122,12 +156,21 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     /// 两次确认状态（锁屏/亮度设置）：动作名 + 过期时间。
     private var pendingConfirm: (action: String, expiry: Date)?
     private var doctorRunning = false
+    /// 胶囊是被键盘显示自动收起的（键盘收起后要恢复展开）。
+    /// 手动收起/手动展开都会清掉它，不自作主张。
+    private var autoCollapsedByKeyboard = false
+    /// 上次启动键盘的时间：启动后 2 秒内再点开关不发 toggle，
+    /// 免得键盘还没开始监听、通知丢了还误以为已切换。
+    private var lastKeyboardLaunch: Date?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildStatusItem()
         buildOrb()
         buildCapsule()
+        registerDistributedObservers() // 先监听再显示/询问，回复不漏接
         showCapsule()
+        // 键盘若已在显示，问一声，它回 shown 后胶囊自动收起。
+        postDistributed(kKeyboardQueryNotification)
         // 健康检查（2 秒一次）：想显示却被系统收走就放回来，不抢焦点。
         pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) {
             [weak self] _ in
@@ -143,13 +186,15 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
 
     @objc private func screenChanged() {
         clampToScreen(panel)
-        clampToScreen(orbPanel)
+        positionOrb() // 旋转/改分辨率后小按钮回到左下角，不与键盘（右下）重叠
     }
 
     // MARK: 菜单栏入口（收起后永远能从这里找回）
 
     private func buildStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // 固定 autosaveName：菜单栏位置被系统记住，重复启动不堆重复图标。
+        statusItem.autosaveName = "local.sheng.control-capsule.statusItem"
         statusItem.button?.title = "胶囊"
         statusItem.button?.font = NSFont.boldSystemFont(ofSize: 14)
         let menu = NSMenu()
@@ -174,10 +219,16 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         button.style(background: NSColor.systemIndigo, foreground: .white, fontSize: 24)
         button.onPress = { [weak self] in self?.showCapsule() }
         orbPanel.contentView = button
-        if let screen = NSScreen.main {
-            let v = screen.visibleFrame
-            orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 148, y: v.minY + 16))
-        }
+        positionOrb()
+    }
+
+    /// 收起小按钮的固定位置：可见区左下角（132x64，左边距/下边距 16）。
+    /// 虚拟键盘的小按钮固定在右下角（x = v.maxX - 148），永不重叠。
+    /// 小按钮不可拖动，每次收起/屏幕变化都回到这里，保证错开不漂移。
+    private func positionOrb() {
+        guard let orbPanel, let screen = NSScreen.main else { return }
+        let v = screen.visibleFrame
+        orbPanel.setFrameOrigin(NSPoint(x: v.minX + 16, y: v.minY + 16))
     }
 
     // MARK: 胶囊本体（上方大字体提示 + 下方一排大按钮）
@@ -254,19 +305,70 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         clampToScreen(panel)
     }
 
-    private func showCapsule() {
+    /// 展开胶囊。autoRestore=true 是键盘收起后的自动恢复；
+    /// 手动展开（点小按钮/菜单）清掉自动收起标记，之后键盘
+    /// 显隐不再替用户做主（除非键盘再次显示时胶囊正展开着）。
+    private func showCapsule(autoRestore: Bool = false) {
+        if !autoRestore { autoCollapsedByKeyboard = false }
         shouldShowCapsule = true
         orbPanel.orderOut(nil)
         clampToScreen(panel)
         panel.orderFrontRegardless() // 只放到前面，不激活、不抢焦点
+        postDistributed(kCapsuleShownNotification)
     }
 
-    private func minimizeCapsule() {
+    /// 收起为左下角小按钮。autoByKeyboard=true 是键盘显示时的
+    /// 自动收起（键盘收起后恢复）；手动收起清掉标记，不自动恢复。
+    private func minimizeCapsule(autoByKeyboard: Bool = false) {
+        autoCollapsedByKeyboard = autoByKeyboard
         shouldShowCapsule = false
         pendingConfirm = nil
         panel.orderOut(nil)
-        clampToScreen(orbPanel)
+        positionOrb() // 回到左下角，与键盘小按钮（右下）错开
         orbPanel.orderFrontRegardless()
+        postDistributed(kCapsuleHiddenNotification)
+    }
+
+    // MARK: 分布式通知（与虚拟键盘显隐互通）
+
+    private func registerDistributedObservers() {
+        let center = DistributedNotificationCenter.default()
+        let pairs: [(Notification.Name, Selector)] = [
+            (kKeyboardShownNotification, #selector(keyboardShown)),
+            (kKeyboardHiddenNotification, #selector(keyboardHidden)),
+            (kCapsuleShowNotification, #selector(capsuleShowRequested)),
+            (kCapsuleQueryNotification, #selector(capsuleQueryRequested)),
+        ]
+        for (name, selector) in pairs {
+            center.addObserver(self, selector: selector, name: name,
+                               object: nil, suspensionBehavior: .deliverImmediately)
+        }
+    }
+
+    /// 键盘显示了：胶囊正展开就自动收起为左下角小按钮，
+    /// 不和键盘抢底部空间；本来就是小按钮（手动收起）则不动，
+    /// 键盘收起后也不会自作主张展开。
+    @objc private func keyboardShown() {
+        if shouldShowCapsule && panel.isVisible {
+            minimizeCapsule(autoByKeyboard: true)
+        }
+    }
+
+    /// 键盘收起了：只有被键盘自动收起的胶囊才恢复展开。
+    @objc private func keyboardHidden() {
+        if autoCollapsedByKeyboard {
+            autoCollapsedByKeyboard = false
+            showCapsule(autoRestore: true)
+        }
+    }
+
+    /// 重复打开胶囊 app 时新实例发来的：把胶囊展开找回。
+    @objc private func capsuleShowRequested() { showCapsule() }
+
+    /// 键盘启动时问胶囊在不在显示：如实回 shown/hidden。
+    @objc private func capsuleQueryRequested() {
+        postDistributed(shouldShowCapsule && panel.isVisible
+            ? kCapsuleShownNotification : kCapsuleHiddenNotification)
     }
 
     private func clampToScreen(_ window: NSWindow?) {
@@ -325,10 +427,13 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     }
 
     /// 打开一个 .app（或裸可执行文件）；失败时大字体说明，不静默。
-    private func launch(_ url: URL, displayName: String, doneMessage: String) {
+    /// activates=false 给虚拟键盘用：启动它不抢前台、不打断打字
+    /// （它自己是非激活面板，显示靠它启动后发 shown 通知）。
+    private func launch(_ url: URL, displayName: String, doneMessage: String,
+                        activates: Bool = true) {
         if url.pathExtension == "app" {
             let config = NSWorkspace.OpenConfiguration()
-            config.activates = true
+            config.activates = activates
             NSWorkspace.shared.openApplication(at: url, configuration: config) {
                 [weak self] _, error in
                 DispatchQueue.main.async {
@@ -377,13 +482,21 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
 
     // MARK: 六个按钮的动作
 
-    /// 虚拟键盘开关：开着就关掉（正常退出），关着就打开。
+    /// 虚拟键盘开关：只切换显隐，绝不杀键盘进程。
+    /// 键盘在跑就发 toggle 通知（显示中→收起为右下角小按钮，
+    /// 收起/关闭中→显示；显示后胶囊会自动收起为左下角小按钮）。
+    /// 键盘没在跑才启动它，且 activates=false 不抢前台。
     private func toggleVirtualKeyboard() {
         let running = NSRunningApplication.runningApplications(
             withBundleIdentifier: kVirtualKeyboardBundleID)
         if !running.isEmpty {
-            running.forEach { $0.terminate() }
-            say("虚拟键盘已关闭。再点一次「⌨ 键盘开关」可以重新打开。")
+            if let launched = lastKeyboardLaunch,
+               Date().timeIntervalSince(launched) < 2 {
+                say("虚拟键盘正在打开，请等一下再点。")
+                return
+            }
+            postDistributed(kKeyboardToggleNotification)
+            say("已切换虚拟键盘的显示/隐藏。键盘显示时胶囊会收起为左下角小按钮，点它能回来。")
             return
         }
         guard let url = findTool(["ShengVirtualKeyboard.app", "虚拟键盘.app",
@@ -392,8 +505,10 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
             notFound("虚拟键盘")
             return
         }
+        lastKeyboardLaunch = Date()
         launch(url, displayName: "虚拟键盘",
-               doneMessage: "虚拟键盘已打开。如果打不了字，检查它的辅助功能授权。")
+               doneMessage: "虚拟键盘已打开。如果打不了字，检查它的辅助功能授权。",
+               activates: false)
     }
 
     /// 切安卓：只打开已有工具，由它自己的二次确认决定是否重启。
@@ -530,9 +645,21 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
 
 // MARK: - 入口
 
-// 单实例：已经有一个在跑就直接退出，避免两个胶囊叠在一起。
-let running = NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID)
-if running.count > 1 {
+// 单实例：已经有一个在跑就退出，避免两个胶囊叠在一起。
+// 竞态处理：两个实例几乎同时启动时都会看到对方，旧写法 count>1
+// 会双双退出。这里以 pid 最小者为准：有比自己 pid 更小的实例就
+// 退出（它留下），自己最小就留下（对方会退出），不会双双退出。
+// 退出前若已有实例不是刚启动的竞态双胞胎（启动超过 2 秒），
+// 发 show 通知让它把胶囊展开——重复双击打开 = 找回胶囊。
+// 不激活已有实例：accessory 胶囊抢前台会打断正在打字的窗口。
+let myPID = ProcessInfo.processInfo.processIdentifier
+let others = NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID)
+    .filter { $0.processIdentifier != myPID }
+if let existing = others.min(by: { $0.processIdentifier < $1.processIdentifier }),
+   existing.processIdentifier < myPID {
+    if let launched = existing.launchDate, Date().timeIntervalSince(launched) > 2 {
+        postDistributed(kCapsuleShowNotification)
+    }
     exit(0)
 }
 
