@@ -122,6 +122,16 @@ func readHeat() -> String? {
     }
 }
 
+// MARK: - mach host port（用完必须 deallocate，否则每 5 秒漏一个）
+
+/// mach_host_self() 返回一个 send right，用完不释放会一直泄漏
+/// port 引用。所有 host_* 调用都走这里，defer 里统一释放。
+func withHostPort<T>(_ body: (mach_port_t) -> T) -> T {
+    let port = mach_host_self()
+    defer { _ = mach_port_deallocate(mach_task_self_, port) }
+    return body(port)
+}
+
 // MARK: - CPU 占用
 
 final class CPUMeter {
@@ -132,9 +142,11 @@ final class CPUMeter {
         var info = host_cpu_load_info()
         var count = mach_msg_type_number_t(
             MemoryLayout<host_cpu_load_info>.size / MemoryLayout<integer_t>.size)
-        let kr = withUnsafeMutablePointer(to: &info) { ptr in
-            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-                host_statistics(mach_host_self(), HOST_CPU_LOAD_INFO, $0, &count)
+        let kr = withHostPort { host in
+            withUnsafeMutablePointer(to: &info) { ptr in
+                ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                    host_statistics(host, HOST_CPU_LOAD_INFO, $0, &count)
+                }
             }
         }
         guard kr == KERN_SUCCESS else { return nil }
@@ -171,17 +183,20 @@ func fmtGB(_ bytes: UInt64) -> String {
 func readMemory() -> String? {
     guard let total = sysctlUInt64("hw.memsize"), total > 0 else { return nil }
     var pageSize: vm_size_t = 0
-    guard host_page_size(mach_host_self(), &pageSize) == KERN_SUCCESS,
-          pageSize > 0 else { return nil }
-
     var info = vm_statistics64()
     var count = mach_msg_type_number_t(
         MemoryLayout<vm_statistics64>.size / MemoryLayout<integer_t>.size)
-    let kr = withUnsafeMutablePointer(to: &info) { ptr in
-        ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
-            host_statistics64(mach_host_self(), HOST_VM_INFO64, $0, &count)
+    // page size 和 VM 统计共用同一个 host port，一次拿、用完释放。
+    let kr = withHostPort { host -> kern_return_t in
+        let pageKr = host_page_size(host, &pageSize)
+        guard pageKr == KERN_SUCCESS, pageSize > 0 else { return pageKr }
+        return withUnsafeMutablePointer(to: &info) { ptr in
+            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                host_statistics64(host, HOST_VM_INFO64, $0, &count)
+            }
         }
     }
+    guard pageSize > 0 else { return nil }
     guard kr == KERN_SUCCESS else { return nil }
     let pages = UInt64(info.active_count) + UInt64(info.wire_count) +
                 UInt64(info.compressor_page_count)
