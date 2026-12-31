@@ -82,7 +82,7 @@ func readBattery() -> Battery? {
 func parseKeyValues(_ text: String) -> [String: String] {
     var out: [String: String] = [:]
     for token in text.split(whereSeparator: { $0 == " " || $0 == "\n" || $0 == "\t" }) {
-        let parts = token.split(separator: "=", maxSplits: 1)
+        let parts = token.split(separator: Character("="), maxSplits: 1)
         if parts.count == 2 {
             out[String(parts[0])] = String(parts[1])
         }

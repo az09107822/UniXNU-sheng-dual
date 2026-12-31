@@ -155,7 +155,7 @@ func regexLikeSlug(_ t: String) -> Bool {
         pattern: #"^[a-z]{2,}(-[a-z]{2,})+(-[0-9]{2,})?$"#),
         re.firstMatch(in: t, range: NSRange(t.startIndex..., in: t)) != nil
     else { return false }
-    let lengths = t.split(separator: "-").map { $0.count }
+    let lengths = t.split(separator: Character("-")).map { $0.count }
     return Set(lengths).count > 1
 }
 
