@@ -9,6 +9,10 @@ SDAM 0x7149 + pre-UEFI sheng-selector) or Fastboot (via SPMI SDAM 0x7148):
   - Maps GCC/UFS MMIO and makes FDT initrd optional in uefi-sheng MemoryMapLib.c
   - Wires ShengBootFlag.h + action="android" and action="fastboot" into UniXNULib
   - Adds [ui] background BMP support to UniXNULib (Ui.c/UiOcLike.c/Config.c)
+  - Adds the esp dual-slot OTA guard to UniXNULib Config.c: counts
+    unconfirmed trial boots in \\EFI\\boot-state and, after max_failures
+    (default 2), defaults the menu to the previous version (xnu-prev).
+    See scripts/esp-ota/README.md; disable with --no-ota-guard.
   - Patches ShengUfs/RootLayout.h to prefer a dedicated partition label (default: unixnu)
 """
 from __future__ import annotations
@@ -376,6 +380,269 @@ UniXNUUiDrawBackground (
 '''
 
 
+OTA_GUARD_C = r'''
+//
+// esp dual-slot OTA guard (scripts/esp-ota/ in UniXNU-sheng-dual).
+//
+// prepare-next.sh stages a new bundle as a trial: the menu defaults to
+// the new entry, the previous version stays bootable as a fallback entry
+// (xnu-prev, kernel under \EFI.prev), and \EFI\boot-state records
+// state=trial with an attempt counter. Each arrival at the menu during
+// a trial increments the counter in place (fixed-width format, same byte
+// length, so no truncate is needed); once attempts exceeds max_failures
+// (2 failed trial boots), this boot defaults to the fallback entry and
+// the state becomes rolled-back. promote.sh (run after the trial reaches
+// the desktop) sets state=stable and counting stops. A missing or
+// unrecognised state file is a no-op and is never overwritten.
+//
+// Counting menu arrivals, not kernel launches, is deliberate: it needs
+// no success signal from macOS, at the cost of also counting a boot
+// where the user picks Android from the menu. The scripts' README tells
+// the user to promote promptly after a successful trial boot.
+//
+// Credit: two-failure automatic fallback follows the BootGuard idea in
+// Snapdragon8Elite-Hackintosh (MIT) and OPPO Pad Mini's dual-slot OTA
+// (BSD-2-Clause-Patent); this implementation is original to this repo.
+// NOTE: UniXNULib is read-only by design (Volume.c); this guard is the
+// one place that writes, and only to \EFI\boot-state / \EFI\boot-count
+// on the config volume. If the write fails, the in-memory fallback for
+// this boot still applies, but counting may not persist (logged).
+//
+#define SHENG_OTA_STATE_PATH  L"\\EFI\\boot-state"
+#define SHENG_OTA_COUNT_PATH  L"\\EFI\\boot-count"
+
+STATIC
+BOOLEAN
+ShengOtaWriteFile (
+  IN EFI_HANDLE    Volume,
+  IN CONST CHAR16  *Path,
+  IN CONST CHAR8   *Data,
+  IN UINTN         Size
+  )
+{
+  EFI_SIMPLE_FILE_SYSTEM_PROTOCOL  *Fs;
+  EFI_FILE_PROTOCOL                *Root;
+  EFI_FILE_PROTOCOL                *File;
+  UINTN                            Written;
+
+  if (EFI_ERROR (gBS->HandleProtocol (Volume, &gEfiSimpleFileSystemProtocolGuid, (VOID **)&Fs)) ||
+      EFI_ERROR (Fs->OpenVolume (Fs, &Root)))
+  {
+    return FALSE;
+  }
+
+  if (EFI_ERROR (Root->Open (Root, &File, (CHAR16 *)Path, EFI_FILE_MODE_READ | EFI_FILE_MODE_WRITE, 0))) {
+    Root->Close (Root);
+    return FALSE;
+  }
+
+  Written = Size;
+  if (EFI_ERROR (File->SetPosition (File, 0)) ||
+      EFI_ERROR (File->Write (File, &Written, (VOID *)Data)) ||
+      (Written != Size) ||
+      EFI_ERROR (File->Flush (File)))
+  {
+    File->Close (File);
+    Root->Close (Root);
+    return FALSE;
+  }
+
+  File->Close (File);
+  Root->Close (Root);
+  return TRUE;
+}
+
+STATIC
+BOOLEAN
+ShengOtaParseDigit (
+  IN  CONST CHAR8  *Text,
+  IN  CONST CHAR8  *Key,
+  OUT UINTN        *Value
+  )
+{
+  CONST CHAR8  *P = AsciiStrStr (Text, Key);
+
+  if ((P == NULL) || (P[AsciiStrLen (Key)] < '0') || (P[AsciiStrLen (Key)] > '9')) {
+    return FALSE;
+  }
+
+  *Value = (UINTN)(P[AsciiStrLen (Key)] - '0');
+  return TRUE;
+}
+
+STATIC
+VOID
+ShengOtaParseId (
+  IN  CONST CHAR8  *Text,
+  IN  CONST CHAR8  *Key,
+  IN  CONST CHAR8  *Fallback,
+  OUT CHAR8        *Out,
+  IN  UINTN        OutSize
+  )
+{
+  CONST CHAR8  *P = AsciiStrStr (Text, Key);
+  UINTN        Index = 0;
+
+  if (P != NULL) {
+    P += AsciiStrLen (Key);
+    while ((P[Index] != '\0') && (P[Index] != ' ') && (P[Index] != '\t') &&
+           (P[Index] != '\r') && (P[Index] != '\n') && (Index + 1 < OutSize))
+    {
+      Out[Index] = P[Index];
+      Index++;
+    }
+  }
+
+  Out[Index] = '\0';
+  if (Index == 0) {
+    AsciiStrCpyS (Out, OutSize, Fallback);
+  }
+}
+
+STATIC
+VOID
+ShengOtaBootGuard (
+  IN OUT UNIXNU_CONFIG  *Config
+  )
+{
+  CHAR8        *Text;
+  UINTN        Size;
+  UINTN        Attempts;
+  UINTN        MaxFailures;
+  CHAR8        DefaultId[32];
+  CHAR8        FallbackId[32];
+  CONST CHAR8  *TargetId;
+  BOOLEAN      RolledBack;
+  UINTN        Index;
+  CHAR8        Out[192];
+  CHAR8        Count[3];
+  UINTN        Pad;
+
+  if ((Config->Volume == NULL) || (Config->EntryCount == 0)) {
+    return;
+  }
+
+  Text = NULL;
+  if (EFI_ERROR (UniXNUReadFile (Config->Volume, SHENG_OTA_STATE_PATH, (VOID **)&Text, &Size)) ||
+      (Text == NULL))
+  {
+    return;
+  }
+
+  if ((Size == 0) || (Size > 512) || (AsciiStrStr (Text, "state=") == NULL)) {
+    UniXNULog ("ota: ignoring unrecognised boot-state (%u bytes)", (UINT32)Size);
+    FreePool (Text);
+    return;
+  }
+
+  if (AsciiStrStr (Text, "state=trial") == NULL) {
+    FreePool (Text);
+    return;
+  }
+
+  Attempts = 0;
+  (VOID)ShengOtaParseDigit (Text, "attempts=", &Attempts);
+  MaxFailures = 2;
+  if (!ShengOtaParseDigit (Text, "max_failures=", &MaxFailures) || (MaxFailures == 0)) {
+    MaxFailures = 2;
+  }
+
+  ShengOtaParseId (Text, "default_id=", "xnu", DefaultId, sizeof (DefaultId));
+  ShengOtaParseId (Text, "fallback_id=", "xnu-prev", FallbackId, sizeof (FallbackId));
+  FreePool (Text);
+
+  if (Attempts < 9) {
+    Attempts++;
+  }
+
+  RolledBack = (Attempts > MaxFailures);
+  TargetId   = RolledBack ? FallbackId : DefaultId;
+
+  for (Index = 0; Index < Config->EntryCount; Index++) {
+    if ((Config->Entries[Index].Id != NULL) &&
+        (AsciiStrCmp (Config->Entries[Index].Id, TargetId) == 0) &&
+        (Config->Entries[Index].Confirm == NULL))
+    {
+      Config->DefaultIndex = Index;
+      break;
+    }
+  }
+
+  if (Index == Config->EntryCount) {
+    UniXNULog ("ota: entry '%a' not found; keeping menu default", TargetId);
+  }
+
+  if (RolledBack) {
+    AsciiStrCpyS (Config->Notice, sizeof (Config->Notice),
+                  "OTA trial failed: booting previous version");
+    UniXNULog ("ota: %u unconfirmed trial boots (max %u), defaulting to '%a'",
+               (UINT32)Attempts, (UINT32)MaxFailures, FallbackId);
+  } else {
+    UniXNULog ("ota: trial boot %u of %u, defaulting to '%a'",
+               (UINT32)Attempts, (UINT32)MaxFailures, DefaultId);
+  }
+
+  //
+  // Rewrite boot-state in the fixed-width format the scripts write
+  // (state padded to 12 chars), so the length never changes.
+  //
+  AsciiSPrint (Out, sizeof (Out), "state=%a", RolledBack ? "rolled-back" : "trial");
+  for (Pad = AsciiStrLen (Out); Pad < 18; Pad++) {
+    AsciiStrCatS (Out, sizeof (Out), " ");
+  }
+
+  AsciiSPrint (Out + AsciiStrLen (Out), sizeof (Out) - AsciiStrLen (Out),
+               "\nattempts=%u\nmax_failures=%u\ndefault_id=%a\nfallback_id=%a\n",
+               (UINT32)Attempts, (UINT32)MaxFailures, DefaultId, FallbackId);
+  if (!ShengOtaWriteFile (Config->Volume, SHENG_OTA_STATE_PATH, Out, AsciiStrLen (Out))) {
+    UniXNULog ("ota: WARNING could not write boot-state; attempt count may not persist");
+  }
+
+  Count[0] = (CHAR8)('0' + Attempts);
+  Count[1] = '\n';
+  Count[2] = '\0';
+  (VOID)ShengOtaWriteFile (Config->Volume, SHENG_OTA_COUNT_PATH, Count, 2);
+}
+
+'''
+
+
+def patch_ota_guard(unilib: Path) -> None:
+    """esp dual-slot OTA guard: count trial boots in Config.c (strict anchors).
+
+    Anchors verified against companion-pins core commit
+    114d5fa7cfd0a8108a5c40e95dea0fd6c6aa1197 (package/UniXNUPkg/Library/
+    UniXNULib/Config.c): each occurs exactly once there. replace_once
+    raises (build fails) if an anchor is missing or ambiguous, and is a
+    no-op when the patch is already present (idempotent).
+    """
+    config_c = unilib / "Config.c"
+    replace_once(
+        config_c,
+        "VOID\nUniXNUConfigLoad (\n",
+        OTA_GUARD_C + "VOID\nUniXNUConfigLoad (\n",
+        "Config.c OTA guard helper",
+    )
+    replace_once(
+        config_c,
+        "        Config->DefaultIndex = Safe;\n"
+        "        break;\n"
+        "      }\n"
+        "    }\n"
+        "  }\n"
+        "}\n",
+        "        Config->DefaultIndex = Safe;\n"
+        "        break;\n"
+        "      }\n"
+        "    }\n"
+        "  }\n"
+        "\n"
+        "  ShengOtaBootGuard (Config);\n"
+        "}\n",
+        "Config.c OTA guard call",
+    )
+
+
 def replace_count(path: Path, old: str, new: str, label: str, count: int) -> None:
     text = path.read_text(encoding="utf-8")
     if new in text:
@@ -566,7 +833,7 @@ def patch_uefi_sheng(uefi: Path) -> None:
             replace_once(mm_c, old, new, label)
 
 
-def patch_unixnu_lib(unixnu: Path) -> None:
+def patch_unixnu_lib(unixnu: Path, ota_guard: bool = True) -> None:
     unilib = unixnu / "package/UniXNUPkg/Library/UniXNULib"
     shutil.copyfile(DEVICE_ROOT / "firmware/selector/bootflag.h", unilib / "ShengBootFlag.h")
 
@@ -595,6 +862,9 @@ def patch_unixnu_lib(unixnu: Path) -> None:
     )
 
     patch_background(unilib)
+
+    if ota_guard:
+        patch_ota_guard(unilib)
 
     boot_c = unilib / "Boot.c"
     replace_once(
@@ -675,11 +945,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--uefi", type=Path, required=True)
     ap.add_argument("--device", type=Path, default=DEVICE_ROOT)
     ap.add_argument("--macos-part", default="unixnu", help="GPT partition label for macOS (default: unixnu)")
+    ap.add_argument("--no-ota-guard", action="store_true",
+                    help="skip the esp dual-slot OTA trial counter (scripts/esp-ota/)")
     args = ap.parse_args(argv)
     patch_uefi_sheng(args.uefi)
-    patch_unixnu_lib(args.unixnu)
+    patch_unixnu_lib(args.unixnu, ota_guard=not args.no_ota_guard)
     patch_sheng_ufs(args.device, args.macos_part)
-    print(f"PASS: multiboot patches applied (macos_part={args.macos_part})")
+    print(f"PASS: multiboot patches applied (macos_part={args.macos_part}, ota_guard={not args.no_ota_guard})")
     return 0
 
 
