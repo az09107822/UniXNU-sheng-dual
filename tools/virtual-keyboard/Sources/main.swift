@@ -33,6 +33,11 @@
 //  11. 停靠/悬浮两形态（借鉴 iPadOS 键盘停靠底部与悬浮小键盘两种形态）：
 //      停靠 = 贴屏幕底部、占满可见宽度、不可拖动；悬浮 = 可拖动小窗。
 //      两种形态下“✕ 关闭”都在顶栏最右、永远可用，面板永不抢焦点。
+//  12. 与控制胶囊互通显隐（DistributedNotificationCenter，通知名见下
+//      常量）：收起小按钮固定在屏幕右下角，胶囊的小按钮在左下角，
+//      两者永不重叠；键盘显示时胶囊自动收起为小按钮，键盘收起后
+//      胶囊恢复到被自动收起前的样子。胶囊的「键盘开关」只发
+//      toggle 通知切换显隐，不再杀本进程。
 //
 // 中文输入不在本程序里做：按键发给当前 App，由系统拼音或鼠须管（Rime）
 // 组合出候选词，候选条出现在光标附近；键盘上的“选1…选5/翻页”大按钮
@@ -44,6 +49,38 @@ import Carbon
 // MARK: - 常量
 
 private let kBundleID = "org.unixnu.sheng-virtual-keyboard"
+
+// MARK: - 与控制胶囊互通的分布式通知
+// 状态通知（本程序发出，胶囊监听）：shown=键盘本体显示，hidden=收起/关闭。
+// 命令通知（胶囊发出，本程序监听）：toggle=切换显隐，show/hide=显式显/隐，
+// query=询问当前状态（本程序回 shown/hidden）。capsule.* 同理反向。
+// 双方都是 accessory 程序、几乎从不成为 active，NSApplication 会自动
+// 挂起分布式通知投递，所以监听必须用 .deliverImmediately、发送也带
+// deliverImmediately: true，否则通知会被攒着不送。
+private let kKeyboardShownNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.shown")
+private let kKeyboardHiddenNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.hidden")
+private let kKeyboardToggleNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.toggle")
+private let kKeyboardShowNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.show")
+private let kKeyboardHideNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.hide")
+private let kKeyboardQueryNotification =
+    Notification.Name("org.unixnu.sheng.keyboard.query")
+private let kCapsuleShownNotification =
+    Notification.Name("org.unixnu.sheng.capsule.shown")
+private let kCapsuleHiddenNotification =
+    Notification.Name("org.unixnu.sheng.capsule.hidden")
+private let kCapsuleQueryNotification =
+    Notification.Name("org.unixnu.sheng.capsule.query")
+
+private func postDistributed(_ name: Notification.Name) {
+    DistributedNotificationCenter.default().postNotificationName(
+        name, object: kBundleID, userInfo: nil, deliverImmediately: true)
+}
+
 /// 合成事件标记（借鉴 OPPO KeySender 的 eventSourceUserData 打标做法），
 /// 方便将来排查“这个按键是不是虚拟键盘发的”。
 private let kSyntheticEventTag: Int64 = 0x53484B42 // "SHKB"
@@ -369,6 +406,10 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     private var lastStatusText = ""
     /// 最近一次“最前面”的非本程序 App，仅用于状态显示；发键时重新确认。
     private var lastTargetName = ""
+    /// 胶囊当前是否展开（听 capsule.shown/hidden 更新）。小按钮位置已
+    /// 左右错开，这里只记录状态、不据此收起键盘：胶囊展开时用户可能
+    /// 正要按它的「键盘开关」，把键盘收掉反而碍事。
+    private var capsuleExpanded = false
 
     // MARK: 生命周期
 
@@ -377,7 +418,9 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         buildStatusItem()
         buildOrb()
         buildKeyboard()
+        registerDistributedObservers() // 先监听再显示，shown 通知不漏发
         showKeyboard()
+        postDistributed(kCapsuleQueryNotification) // 问胶囊当前显隐
         startPolling()
         // 屏幕变化（旋转/改分辨率）后把窗口夹回屏幕内。
         NotificationCenter.default.addObserver(
@@ -409,13 +452,15 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         } else {
             clampToScreen(panel)
         }
-        clampToScreen(orbPanel)
+        positionOrb() // 旋转/改分辨率后小按钮回到右下角，不与胶囊（左下）重叠
     }
 
     // MARK: 菜单栏入口（关闭键盘后永远能从这里找回）
 
     private func buildStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        // 固定 autosaveName：菜单栏位置被系统记住，重复启动不堆重复图标。
+        statusItem.autosaveName = "org.unixnu.sheng-virtual-keyboard.statusItem"
         statusItem.button?.title = "键盘"
         statusItem.button?.font = NSFont.boldSystemFont(ofSize: 14)
         let menu = NSMenu()
@@ -447,10 +492,16 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         button.style(background: NSColor.systemBlue, foreground: .white, fontSize: 24)
         button.onPress = { [weak self] in self?.showKeyboard() }
         orbPanel.contentView = button
-        if let screen = NSScreen.main {
-            let v = screen.visibleFrame
-            orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 148, y: v.minY + 16))
-        }
+        positionOrb()
+    }
+
+    /// 收起小按钮的固定位置：可见区右下角（132x64，右边距/下边距 16）。
+    /// 胶囊的小按钮固定在左下角（x = v.minX + 16），两者永不重叠。
+    /// 小按钮不可拖动，每次收起/屏幕变化都回到这里，保证错开不漂移。
+    private func positionOrb() {
+        guard let orbPanel, let screen = NSScreen.main else { return }
+        let v = screen.visibleFrame
+        orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 148, y: v.minY + 16))
     }
 
     // MARK: 键盘本体
@@ -648,14 +699,17 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         // orderFrontRegardless 只把窗口放到前面，不激活本程序、不抢焦点。
         panel.orderFrontRegardless()
         refreshStatus(force: true)
+        // 通知胶囊自动收起为左下角小按钮，不和键盘抢底部空间。
+        postDistributed(kKeyboardShownNotification)
     }
 
     private func minimizeKeyboard() {
         shouldShowKeyboard = false
         clearOneShot()
         panel.orderOut(nil)
-        clampToScreen(orbPanel)
+        positionOrb() // 回到右下角，与胶囊小按钮（左下）错开
         orbPanel.orderFrontRegardless()
+        postDistributed(kKeyboardHiddenNotification)
     }
 
     private func closeKeyboard() {
@@ -664,6 +718,55 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         clearOneShot()
         panel.orderOut(nil)
         orbPanel.orderOut(nil)
+        postDistributed(kKeyboardHiddenNotification)
+    }
+
+    // MARK: 分布式通知（胶囊的键盘开关 / 显隐互通）
+
+    private func registerDistributedObservers() {
+        let center = DistributedNotificationCenter.default()
+        let pairs: [(Notification.Name, Selector)] = [
+            (kKeyboardToggleNotification, #selector(keyboardToggleRequested)),
+            (kKeyboardShowNotification, #selector(keyboardShowRequested)),
+            (kKeyboardHideNotification, #selector(keyboardHideRequested)),
+            (kKeyboardQueryNotification, #selector(keyboardQueryRequested)),
+            (kCapsuleShownNotification, #selector(capsuleShown)),
+            (kCapsuleHiddenNotification, #selector(capsuleHidden)),
+        ]
+        for (name, selector) in pairs {
+            center.addObserver(self, selector: selector, name: name,
+                               object: nil, suspensionBehavior: .deliverImmediately)
+        }
+    }
+
+    /// 胶囊「⌨ 键盘开关」：只切换显隐，绝不退出进程。收起形态是
+    /// 右下角小按钮（不是全关），点它或再按胶囊开关都能回来。
+    @objc private func keyboardToggleRequested() {
+        if shouldShowKeyboard && panel.isVisible {
+            minimizeKeyboard()
+        } else {
+            showKeyboard()
+        }
+    }
+
+    @objc private func keyboardShowRequested() { showKeyboard() }
+    @objc private func keyboardHideRequested() { minimizeKeyboard() }
+
+    /// 胶囊启动时问键盘在不在显示：如实回 shown/hidden。
+    @objc private func keyboardQueryRequested() {
+        postDistributed(shouldShowKeyboard && panel.isVisible
+            ? kKeyboardShownNotification : kKeyboardHiddenNotification)
+    }
+
+    @objc private func capsuleShown() {
+        capsuleExpanded = true
+        NSLog("ShengVirtualKeyboard: capsule expanded=%@",
+              capsuleExpanded ? "yes" : "no")
+    }
+
+    @objc private func capsuleHidden() {
+        capsuleExpanded = false
+        NSLog("ShengVirtualKeyboard: capsule collapsed")
     }
 
     private func toggleSize() {
@@ -866,9 +969,21 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
 // MARK: - 入口
 
-// 单实例：已经有一个在跑就直接退出，避免两个键盘叠在一起。
-let running = NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID)
-if running.count > 1 {
+// 单实例：已经有一个在跑就退出，避免两个键盘叠在一起。
+// 竞态处理：两个实例几乎同时启动时都会看到对方，旧写法 count>1
+// 会双双退出。这里以 pid 最小者为准：有比自己 pid 更小的实例就
+// 退出（它留下），自己最小就留下（对方会退出），不会双双退出。
+// 退出前若已有实例不是刚启动的竞态双胞胎（启动超过 2 秒），
+// 发 show 通知让它把键盘显示出来——重复双击打开 = 找回键盘，
+// 而不是毫无反应。不激活已有实例：accessory 键盘抢前台会打断打字。
+let myPID = ProcessInfo.processInfo.processIdentifier
+let others = NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID)
+    .filter { $0.processIdentifier != myPID }
+if let existing = others.min(by: { $0.processIdentifier < $1.processIdentifier }),
+   existing.processIdentifier < myPID {
+    if let launched = existing.launchDate, Date().timeIntervalSince(launched) > 2 {
+        postDistributed(kKeyboardShowNotification)
+    }
     exit(0)
 }
 
