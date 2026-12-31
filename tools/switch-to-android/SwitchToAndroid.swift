@@ -33,6 +33,19 @@
 //    原 default；挂不上就大白话说明，并可点「恢复默认进 macOS」
 //    （那条路会弹管理员密码框）。建议把本 app 加入登录项。
 //
+// OTA 试启动拦截：esp 双槽 OTA（scripts/esp-ota/）试启动期间，
+// EFI/boot-state（注意：在 EFI/ 下，不在 EFI/UniXNU/ 下；与
+// esp-ota 脚本和 selector guard 的约定一致）记着 state=trial，
+// 每次到开机菜单计数 +1，没及时 promote 升格就会自动退回旧版。
+// 所以切安卓前先读这个文件：还在 trial 就弹窗拦下、不重启，
+// 提示先确认新版正常并升格；读不到/看不懂时不误拦，弹窗说明
+// 无法确认、让用户二次确认后可继续。已自动退回旧版
+// （state=rolled-back）时不劝 promote（那会把坏的新版升格），
+// 只提醒先 rollback 收尾，确认后可继续。
+//
+// 单实例：启动时若已有同 bundle id 的实例在跑，激活它并退出，
+// 避免两个窗口同时改 esp 配置互相打架。
+//
 // 任何一步失败都不会硬来：弹大白话提示，并给出手动办法
 // （普通重启后在开机菜单里选 HyperOS，或开机按住音量上直进安卓）。
 // 安卓侧反方向见同目录 android-switch-to-macos.sh 与 安卓切macOS.md。
@@ -261,6 +274,127 @@ func unmountIfOurs(_ esp: ESPMount) {
     if esp.mountedByUs {
         _ = runCmd("/usr/sbin/diskutil", ["unmount", esp.mount])
     }
+}
+
+// MARK: - OTA 试启动状态（esp 的 EFI/boot-state）
+//
+// 约定路径：<esp>/EFI/boot-state（同目录还有 EFI/boot-count 镜像），
+// 与 scripts/esp-ota/lib.sh 的 OTA_STATE、patch-uefi-multiboot.py
+// guard 的 \EFI\boot-state 一致；不在 EFI/UniXNU/ 下面。
+// 规范格式是 key=value 每行一个、state 值补空格到 12 字符；
+// 读取时做与 lib.sh 相同的规范化：去 BOM、CRLF/CR、键值两边
+// 空白，值取第一个词（补的空格自然去掉）。重复键值冲突、
+// 不认识的 state、文件读不出都算 unknown，绝不猜。
+
+enum OTAState {
+    case none                    // esp 能读且没有 boot-state：没在试启动
+    case stable                  // 已升格
+    case trial(attempts: Int?)   // 试启动中，还没升格
+    case rolledBack              // 已自动退回旧版，还没收尾
+    case unknown(String)         // 读不到/看不懂（大白话原因）
+}
+
+/// 解析 boot-state 文本。纯函数，方便对照 lib.sh 的 ota_state_classify。
+func parseOTAState(_ raw: String) -> OTAState {
+    var values: [String: String] = [:]
+    var stateConflict = false
+    var attemptsConflict = false
+    for rawLine in normalizeToml(raw).components(separatedBy: "\n") {
+        let line = rawLine.trimmingCharacters(in: .whitespaces)
+        guard let eq = line.firstIndex(of: "=") else { continue }
+        let key = String(line[..<eq])
+            .trimmingCharacters(in: .whitespaces)
+        let rest = String(line[line.index(after: eq)...])
+            .trimmingCharacters(in: .whitespaces)
+        let value = rest.split(whereSeparator: { $0.isWhitespace })
+            .first.map(String.init) ?? ""
+        guard !key.isEmpty else { continue }
+        // 与 lib.sh 一致：只有 state 重复冲突才判 unknown；
+        // attempts 冲突只是次数不可信，不影响拦截结论。
+        if let old = values[key], old != value {
+            if key == "state" { stateConflict = true }
+            if key == "attempts" { attemptsConflict = true }
+        }
+        if values[key] == nil { values[key] = value }
+    }
+    if stateConflict {
+        return .unknown("开机状态文件里有互相矛盾的记录")
+    }
+    switch values["state"] {
+    case "trial":
+        let attempts = attemptsConflict ? nil :
+            values["attempts"].flatMap { v -> Int? in
+                (v.count == 1 && v.first?.isNumber == true) ? Int(v) : nil
+            }
+        return .trial(attempts: attempts)
+    case "stable":
+        return .stable
+    case "rolled-back":
+        return .rolledBack
+    default:
+        return .unknown("开机状态文件看不懂")
+    }
+}
+
+/// 读已挂载 esp 的 OTA 状态。boot-state 不存在但 boot-count 还在，
+/// 说明标记被删了一半，算 unknown，不当成「没在试启动」。
+func readOTAState(espMount mount: String) -> OTAState {
+    let fm = FileManager.default
+    let statePath = mount + "/EFI/boot-state"
+    guard fm.fileExists(atPath: statePath) else {
+        if fm.fileExists(atPath: mount + "/EFI/boot-count") {
+            return .unknown("开机状态文件缺了一半")
+        }
+        return .none
+    }
+    guard let raw = try? String(contentsOfFile: statePath,
+                                encoding: .utf8) else {
+        return .unknown("开机状态文件读不出来")
+    }
+    return parseOTAState(raw)
+}
+
+/// 切安卓前的 OTA 检查结论。
+enum OTASwitchCheck {
+    case clear                       // 确认不在试启动，可直接切
+    case blockedTrial(attempts: Int?) // 试启动中：拦下，不重启
+    case needsConfirm(title: String, body: String) // 无法确认/已退回：二次确认
+}
+
+/// 把 OTA 状态翻译成切安卓前的结论。大白话文案集中在这里。
+func otaSwitchCheck(for state: OTAState) -> OTASwitchCheck {
+    switch state {
+    case .none, .stable:
+        return .clear
+    case .trial(let attempts):
+        return .blockedTrial(attempts: attempts)
+    case .rolledBack:
+        return .needsConfirm(
+            title: "新版已经自动退回旧版了",
+            body: "上次更新的新版没确认成功，系统已经自动用回旧版，" +
+                  "但还没收尾。\n\n建议先按更新说明跑 rollback 收尾，" +
+                  "不要运行 promote（那会把没确认的新版变成正式版）。\n\n" +
+                  "现在还是要切到安卓吗？")
+    case .unknown(let reason):
+        return .needsConfirm(
+            title: "没法确认是不是在试启动新版",
+            body: "\(reason)，所以没法确认新版是不是还在试启动、" +
+                  "还没升格。\n\n如果确实在试启动，现在切到安卓，" +
+                  "回来时可能被当成试启动失败，自动退回旧版。\n\n" +
+                  "确定现在还是要切到安卓吗？")
+    }
+}
+
+/// 切安卓前检查：尝试挂载 esp（不弹管理员密码框）读 boot-state。
+/// 挂不上也算 unknown（二次确认），不误拦。必须在后台线程调用。
+func checkOTAStateBeforeSwitch() -> OTASwitchCheck {
+    let (esp, mountError) = mountESP(allowAdminPrompt: false)
+    guard let esp = esp else {
+        return otaSwitchCheck(for: .unknown(
+            mountError ?? "开机菜单分区没挂上"))
+    }
+    defer { unmountIfOurs(esp) }
+    return otaSwitchCheck(for: readOTAState(espMount: esp.mount))
 }
 
 // MARK: - unixnu.toml 编辑（只动 [boot] 段的 default / timeout）
@@ -626,6 +760,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             defer { unmountIfOurs(esp) }
 
+            // 顺带看一眼 OTA 状态：试启动中就提醒尽快升格，
+            // 切安卓时也会被拦下（见 doSwitch）。
+            switch readOTAState(espMount: esp.mount) {
+            case .trial:
+                flagNote += "\n注意：新版还在试启动、还没升格。" +
+                            "确认用着正常后请尽快运行 promote 升格；" +
+                            "升格前切安卓会被拦下。"
+            case .rolledBack:
+                flagNote += "\n注意：新版已自动退回旧版、还没收尾。" +
+                            "请按更新说明跑 rollback，不要 promote。"
+            case .none, .stable, .unknown:
+                break
+            }
+
             guard let text = readTomlFile(esp.toml) else {
                 DispatchQueue.main.async {
                     self?.busy = false
@@ -758,8 +906,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// 切安卓入口：先查 OTA 试启动状态，再决定拦下、二次确认还是
+    /// 直接切。trial 时弹窗说明并停下，绝不重启；读不到时弹窗
+    /// 说明无法确认，用户二次确认后才继续（不误拦）。
     func doSwitch() {
         guard !busy else { return }
+        busy = true
+        setStatus("正在检查新版试启动状态…")
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let check = checkOTAStateBeforeSwitch()
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                switch check {
+                case .clear:
+                    self.proceedSwitch(otaUnknownConfirmed: false)
+                case .blockedTrial(let attempts):
+                    self.busy = false
+                    let tried = attempts.map {
+                        "（已经试启动了 \($0) 次）"
+                    } ?? ""
+                    let body = "新版系统还在试启动\(tried)，还没确认升格。\n\n" +
+                        "现在切到安卓，回来时可能被当成试启动失败，" +
+                        "自动退回旧版。\n\n" +
+                        "请先确认新版用着正常，按更新说明运行 promote " +
+                        "升格成正式版，再来切安卓。\n" +
+                        "这次没有重启，什么都没改。"
+                    self.setStatus("先别切：新版还在试启动，还没升格。\n" +
+                                   "确认新版正常并升格后，再切安卓。")
+                    self.showNotice(title: "先别切到安卓", body: body)
+                case .needsConfirm(let title, let body):
+                    self.confirm(title: title, body: body,
+                                 yesTitle: "确定，切到安卓",
+                                 onNo: { [weak self] in
+                                     self?.busy = false
+                                     self?.setStatus("已取消，没有重启。")
+                                 }) { [weak self] in
+                        self?.proceedSwitch(otaUnknownConfirmed: true)
+                    }
+                }
+            }
+        }
+    }
+
+    /// 真正执行切换（OTA 检查已通过，或用户已二次确认无法确认）。
+    /// otaUnknownConfirmed 为 false 时，路 2 挂上 esp 后还会复查
+    /// 一次 boot-state：万一那时才读出 trial，仍然拦下不重启。
+    func proceedSwitch(otaUnknownConfirmed: Bool) {
         busy = true
         setStatus("正在准备…")
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -821,6 +1013,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                      offerRestart: true)
                 return
             }
+            // 复查 OTA 状态：切前检查时 esp 可能没挂上（unknown），
+            // 现在挂上了就能读准。读出 trial 必须拦下，且不许
+            // offerRestart 绕过拦截；读出无法确认而用户还没二次
+            // 确认过，也停下，让用户再点一次走确认流程。
+            switch otaSwitchCheck(for: readOTAState(espMount: esp.mount)) {
+            case .clear:
+                break
+            case .blockedTrial:
+                unmountIfOurs(esp)
+                fail("先别切：新版还在试启动，还没升格。\n" +
+                     "请先确认新版用着正常，按更新说明运行 promote " +
+                     "升格成正式版，再来切安卓。\n" +
+                     "这次没有重启，什么都没改。",
+                     offerRestart: false)
+                return
+            case .needsConfirm where !otaUnknownConfirmed:
+                unmountIfOurs(esp)
+                fail("没法确认新版是不是还在试启动。\n" +
+                     "请再点一次「切到安卓」，看清弹窗后再决定。\n" +
+                     "这次没有重启，什么都没改。",
+                     offerRestart: false)
+                return
+            case .needsConfirm:
+                break   // 用户已二次确认，继续
+            }
             guard let text = readTomlFile(esp.toml) else {
                 unmountIfOurs(esp)
                 fail("开机菜单文件读不出来，自动切换用不了。", offerRestart: true)
@@ -872,8 +1089,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// 大按钮二次确认（sheet）
+    /// 大按钮二次确认（sheet）。onNo 可选，取消时回调（比如解锁按钮）。
     func confirm(title: String, body: String, yesTitle: String,
+                 onNo: (() -> Void)? = nil,
                  onYes: @escaping () -> Void) {
         let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 380),
                              styleMask: [.titled], backing: .buffered, defer: false)
@@ -902,6 +1120,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let no = ConfirmButton(title: "不要，取消") { [weak self] in
             self?.window.endSheet(panel)
+            onNo?()
         }
         no.font = .systemFont(ofSize: 24)
         no.bezelStyle = .rounded
@@ -909,6 +1128,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         content.addSubview(no)
 
         window.beginSheet(panel, completionHandler: nil)
+    }
+
+    /// 单按钮大字提示（sheet），用于 OTA trial 拦截这类
+    /// 「只有知道了、没有绕过选项」的场合。
+    func showNotice(title: String, body: String) {
+        let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 380),
+                             styleMask: [.titled], backing: .buffered, defer: false)
+        let content = panel.contentView!
+
+        let t = NSTextField(labelWithString: title)
+        t.font = .boldSystemFont(ofSize: 28)
+        t.alignment = .center
+        t.frame = NSRect(x: 20, y: 310, width: 520, height: 45)
+        content.addSubview(t)
+
+        let b = NSTextField(wrappingLabelWithString: body)
+        b.font = .systemFont(ofSize: 20)
+        b.alignment = .center
+        b.frame = NSRect(x: 30, y: 140, width: 500, height: 165)
+        content.addSubview(b)
+
+        let ok = ConfirmButton(title: "知道了") { [weak self] in
+            self?.window.endSheet(panel)
+        }
+        ok.font = .boldSystemFont(ofSize: 26)
+        ok.bezelStyle = .rounded
+        ok.frame = NSRect(x: 60, y: 40, width: 440, height: 75)
+        content.addSubview(ok)
+
+        window.beginSheet(panel, completionHandler: nil)
+    }
+
+    /// 已有实例时再次打开 app（登录项 + 手动双击等）：把窗口带到前面。
+    func applicationShouldHandleReopen(_ sender: NSApplication,
+                                       hasVisibleWindows flag: Bool) -> Bool {
+        if window != nil {
+            window.makeKeyAndOrderFront(nil)
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        return true
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(
@@ -927,6 +1186,21 @@ final class ConfirmButton: NSButton {
     }
     required init?(coder: NSCoder) { fatalError("init(coder:) 未实现") }
     @objc func fire() { handler() }
+}
+
+// 单实例：已有同 bundle id 的实例在跑就激活它、本进程退出，
+// 避免两个窗口同时挂载 esp、改 unixnu.toml 互相打架。
+// bundle id 与 build.sh 写的 Info.plist 一致；裸二进制运行时
+// Bundle.main 没有 id，退回这个常量，仍能找到正式 app 的实例。
+let switchBundleID = Bundle.main.bundleIdentifier
+    ?? "local.sheng.switch-to-android"
+let ownPID = ProcessInfo.processInfo.processIdentifier
+if let existing = NSRunningApplication
+    .runningApplications(withBundleIdentifier: switchBundleID)
+    .first(where: { $0.processIdentifier != ownPID && !$0.isTerminated }) {
+    existing.unhide()
+    existing.activate(options: [.activateAllWindows])
+    exit(0)
 }
 
 let app = NSApplication.shared
