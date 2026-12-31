@@ -151,6 +151,27 @@ final class BigKeyButton: NSButton {
     }
 }
 
+/// 把窗口钳制到可见区内。窗口比可见区还大时优先保住右上角
+/// （「✕ 关闭」在顶栏最右）：右边缘和上边缘贴齐可见区，
+/// 关闭按钮永远点得到。拖拽、旋转、改分辨率后都走这里。
+func clampWindowToVisible(_ window: NSWindow) {
+    guard let screen = window.screen ?? NSScreen.main else { return }
+    let v = screen.visibleFrame
+    let f = window.frame
+    var origin = f.origin
+    if f.width <= v.width {
+        origin.x = min(max(origin.x, v.minX), v.maxX - f.width)
+    } else {
+        origin.x = v.maxX - f.width   // 太宽：保右边缘（关闭按钮）
+    }
+    if f.height <= v.height {
+        origin.y = min(max(origin.y, v.minY), v.maxY - f.height)
+    } else {
+        origin.y = v.maxY - f.height  // 太高：保上边缘（顶栏）
+    }
+    window.setFrameOrigin(origin)
+}
+
 // MARK: - 可拖拽顶栏（只有顶栏空白处能拖，键不会被拖动误触）
 
 final class DragBarView: NSView {
@@ -182,6 +203,14 @@ final class DragBarView: NSView {
         let mouse = NSEvent.mouseLocation
         window.setFrameOrigin(NSPoint(x: mouse.x - dragOffset.x,
                                       y: mouse.y - dragOffset.y))
+        // 拖的过程中就钳制，键盘（含右上角关闭按钮）拖不出屏幕。
+        clampWindowToVisible(window)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        // 松手再钳一次，兜底任何拖拽中的位置漂移。
+        if draggable, let window { clampWindowToVisible(window) }
+        super.mouseUp(with: event)
     }
 }
 
@@ -313,13 +342,17 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     private var orbPanel: NonActivatingPanel!
     private var statusItem: NSStatusItem!
     private var statusLabel: NSTextField!
-    private var modifierButtons: [String: BigKeyButton] = [:]
+    private var modifierButtons: [String: [BigKeyButton]] = [:]  // 一个修饰键可有多个按钮（左右 Shift）
 
     /// 用户意图：键盘应该显示吗。健康检查只按这个恢复显示，绝不自己抢焦点。
     private var shouldShowKeyboard = true
     /// 一次性修饰键状态。
     private var oneShot: Set<String> = []
     private var oneShotExpiry: Timer?
+    /// 一次性修饰键的截止时间。定时器之外，2 秒健康检查也会按
+    /// 它兜底清理：定时器在事件跟踪/系统休眠等情况下没准时
+    /// 触发时，修饰键也不会一直卡着。
+    private var oneShotDeadline: Date?
     /// 键盘大小倍率（大/小两档），记住上次选择。
     private var scale: CGFloat {
         get { CGFloat(UserDefaults.standard.double(forKey: "scale")) }
@@ -365,6 +398,12 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     @objc private func screenChanged() {
         if docked {
             // 停靠宽度跟着屏幕走（旋转/改分辨率后重新贴满底部）。
+            buildKeyboard()
+            if shouldShowKeyboard { showKeyboard() }
+        } else if let v = NSScreen.main?.visibleFrame,
+                  panel.frame.width > v.width || panel.frame.height > v.height {
+            // 旋转/改分辨率后键盘比屏幕还大（关闭按钮会出屏）：
+            // 按新屏幕尺寸重建缩小，再钳制到可见区。
             buildKeyboard()
             if shouldShowKeyboard { showKeyboard() }
         } else {
@@ -420,18 +459,35 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         let s = scale
         // 悬浮：宽度不超过屏幕可见宽度，窄屏/竖屏时自动缩小，保证关闭按钮在屏内。
         // 停靠：占满可见宽度贴底部（iPadOS 停靠键盘形态），变大/变小只影响高度。
-        let screenWidth = NSScreen.main?.visibleFrame.width ?? 1200
+        let visible = NSScreen.main?.visibleFrame
+        let screenWidth = visible?.width ?? 1200
         let width = docked ? screenWidth : min(1020 * s, screenWidth - 16)
         let unit = width / 14.0            // 每行约 14 个键宽
-        let keyHeight: CGFloat = 62 * s
         let gap: CGFloat = 6
         let topBarHeight: CGFloat = 58
         let statusHeight: CGFloat = 40
-        let candidateHeight: CGFloat = 56 * s
-        let shortcutHeight: CGFloat = 54 * s   // 编辑栏、终端栏各一行
-        let rowsHeight = CGFloat(keyRows.count) * (keyHeight + gap)
-        let height = topBarHeight + statusHeight + candidateHeight
-            + (shortcutHeight + gap) * 2 + rowsHeight + gap * 3
+        // 高度先按倍率算；超过可见高度（横屏矮屏/大倍率）就等比
+        // 缩小可变部分，保证顶栏和关闭按钮一定在屏幕内。
+        func layoutHeight(_ scale: CGFloat) -> CGFloat {
+            let keyH: CGFloat = 62 * scale
+            let candH: CGFloat = 56 * scale
+            let shortH: CGFloat = 54 * scale
+            return topBarHeight + statusHeight + candH
+                + (shortH + gap) * 2
+                + CGFloat(keyRows.count) * (keyH + gap) + gap * 3
+        }
+        var fitScale = s
+        if let visibleHeight = visible?.height {
+            var guardCount = 0
+            while layoutHeight(fitScale) > visibleHeight, guardCount < 4 {
+                fitScale *= visibleHeight / layoutHeight(fitScale)
+                guardCount += 1
+            }
+        }
+        let keyHeight: CGFloat = 62 * fitScale
+        let candidateHeight: CGFloat = 56 * fitScale
+        let shortcutHeight: CGFloat = 54 * fitScale   // 编辑栏、终端栏各一行
+        let height = layoutHeight(fitScale)
 
         let oldOrigin = panel?.frame.origin
         panel?.orderOut(nil)
@@ -550,7 +606,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                 let captured = def
                 btn.onPress = { [weak self] in self?.handleKey(captured) }
                 if let action = def.action, isModifier {
-                    modifierButtons[action] = btn
+                    modifierButtons[action, default: []].append(btn)
                 }
                 root.addSubview(btn)
                 x += unit * CGFloat(def.units)
@@ -571,6 +627,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
             panel.setFrameOrigin(NSPoint(x: v.midX - width / 2, y: v.minY + 12))
         }
         clampToScreen(panel)
+        refreshModifierColors()   // 重建后已按下的修饰键继续亮着
         refreshStatus(force: true)
     }
 
@@ -626,12 +683,8 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     }
 
     private func clampToScreen(_ window: NSWindow?) {
-        guard let window, let screen = NSScreen.main else { return }
-        let v = screen.visibleFrame
-        var origin = window.frame.origin
-        origin.x = min(max(origin.x, v.minX), max(v.minX, v.maxX - window.frame.width))
-        origin.y = min(max(origin.y, v.minY), max(v.minY, v.maxY - window.frame.height))
-        window.setFrameOrigin(origin)
+        guard let window else { return }
+        clampWindowToVisible(window)
     }
 
     // MARK: 按键处理
@@ -659,27 +712,38 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         } else {
             oneShot.insert(name)
         }
-        // 10 秒不用自动松开，防止修饰键卡住。
+        // 10 秒不用自动松开，防止修饰键卡住。定时器放 common
+        // 模式，按键跟踪循环里也能触发；截止时间供轮询兜底。
         oneShotExpiry?.invalidate()
+        oneShotExpiry = nil
+        oneShotDeadline = oneShot.isEmpty ? nil : Date(timeIntervalSinceNow: 10)
         if !oneShot.isEmpty {
-            oneShotExpiry = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) {
+            let timer = Timer(timeInterval: 10, repeats: false) {
                 [weak self] _ in self?.clearOneShot()
             }
+            RunLoop.main.add(timer, forMode: .common)
+            oneShotExpiry = timer
         }
         refreshModifierColors()
+        refreshStatus(force: true)   // 状态栏同步显示已按下的修饰键
     }
 
     private func clearOneShot() {
+        let hadAny = !oneShot.isEmpty
         oneShot.removeAll()
         oneShotExpiry?.invalidate()
         oneShotExpiry = nil
+        oneShotDeadline = nil
         refreshModifierColors()
+        if hadAny { refreshStatus(force: true) }
     }
 
     private func refreshModifierColors() {
-        for (name, button) in modifierButtons {
-            button.setBackground(oneShot.contains(name)
-                ? NSColor.systemOrange : NSColor(white: 0.82, alpha: 1))
+        for (name, buttons) in modifierButtons {
+            for button in buttons {
+                button.setBackground(oneShot.contains(name)
+                    ? NSColor.systemOrange : NSColor(white: 0.82, alpha: 1))
+            }
         }
     }
 
@@ -688,17 +752,23 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     /// 不合并、也不吃掉用户已点亮的一次性修饰键，避免 ^C 变成 ^⇧C 之类。
     private func sendKey(_ code: CGKeyCode, extraFlags: CGEventFlags = [],
                          ignoreOneShot: Bool = false) {
+        // 发键失败也松开一次性修饰键，不让它悄悄留给下一个键
+        // （快捷键栏 ignoreOneShot 时不动用户的修饰键状态）。
+        func failSend(_ message: String) {
+            if !ignoreOneShot { clearOneShot() }
+            setStatus(message)
+        }
         guard AXIsProcessTrusted() else {
-            setStatus("还没授权：点菜单栏“键盘”→“打开辅助功能设置”，把本程序的开关打开")
+            failSend("还没授权：点菜单栏“键盘”→“打开辅助功能设置”，把本程序的开关打开")
             return
         }
         guard !IsSecureEventInputEnabled() else {
-            setStatus("现在是密码输入框，系统不让虚拟键盘打字；请用物理键盘或先退出密码框")
+            failSend("现在是密码输入框，系统不让虚拟键盘打字；请用物理键盘或先退出密码框")
             return
         }
         guard let front = NSWorkspace.shared.frontmostApplication,
               front.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
-            setStatus("先点一下要打字的窗口，再按键盘")
+            failSend("先点一下要打字的窗口，再按键盘")
             return
         }
         var flags = extraFlags
@@ -715,7 +785,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
               let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
               let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false)
         else {
-            setStatus("按键发送失败，请再按一次；反复失败就重启虚拟键盘")
+            failSend("按键发送失败，请再按一次；反复失败就重启虚拟键盘")
             return
         }
         down.flags = flags
@@ -739,7 +809,12 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
             // 健康检查：用户想让键盘显示、它却不见了（被系统收走等）就放回来。
             // 只 orderFrontRegardless，不激活、不抢焦点；2 秒一次不会死循环。
             if self.shouldShowKeyboard && !self.panel.isVisible {
+                clampWindowToVisible(self.panel)
                 self.panel.orderFrontRegardless()
+            }
+            // 修饰键超时兜底：定时器没触发（休眠唤醒等）时这里清。
+            if let deadline = self.oneShotDeadline, deadline <= Date() {
+                self.clearOneShot()
             }
             self.refreshStatus(force: false)
         }
@@ -754,7 +829,13 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         } else {
             let ime = currentInputSourceName()
             let target = lastTargetName.isEmpty ? "" : " · 打字到：\(lastTargetName)"
-            text = "输入法：\(ime)\(target) · 拼音候选词出现在光标附近，点“选1…选5”或空格选词"
+            let modNames = ["shift": "⇧ 大写/符号", "ctrl": "⌃", "cmd": "⌘", "alt": "⌥"]
+            let armed = ["shift", "ctrl", "cmd", "alt"]
+                .filter { oneShot.contains($0) }
+                .compactMap { modNames[$0] }
+            let modText = armed.isEmpty ? ""
+                : " · 已按下 \(armed.joined(separator: "+"))（只对下一个键有效）"
+            text = "输入法：\(ime)\(target)\(modText) · 拼音候选词出现在光标附近，点“选1…选5”或空格选词"
         }
         if force || text != lastStatusText {
             setStatus(text)
