@@ -199,6 +199,22 @@ jobs:
           DEVELOPER_DIR="$XCODE_DEV" xcodebuild -version
           DEVELOPER_DIR="$XCODE_DEV" xcrun --sdk iphoneos --show-sdk-version
 
+      # Build the user tools EARLY and non-fatally: a tools failure must
+      # never kill the multiboot/esp-bundle build. On success the zip is
+      # copied into esp-bundle below; on failure we warn and ship the ESP
+      # bundle without tools (build-tools.yml still goes red on its own).
+      - name: build sheng-tools (early, non-fatal)
+        id: sheng_tools
+        if: inputs.include_tools
+        continue-on-error: true
+        run: sh device/scripts/build-sheng-tools.sh sheng-tools-out
+
+      - name: warn if sheng-tools build failed
+        if: inputs.include_tools && steps.sheng_tools.outcome == 'failure'
+        run: |
+          echo "::warning::sheng-tools build failed; esp-bundle will ship WITHOUT the tools zip. The multiboot build itself continues."
+          echo "⚠️ sheng-tools 工具包构建失败，本次 esp-bundle 不带工具包；引导本身不受影响。看上面 build sheng-tools 步骤的日志。" >> "$GITHUB_STEP_SUMMARY"
+
       - name: tools
         run: |
           brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup blacktop/tap/ipsw unifdef zstd openssl@3 glslang
@@ -388,22 +404,52 @@ jobs:
           print("Updated ESP unixnu.toml with HyperOS and Fastboot actions")
           PY
 
-      # Compile the user tools (virtual keyboard, control capsule, switch,
-      # status, clipboard, OCR + doctor/lan-drop/esp-ota scripts) and ship
-      # them inside the ESP bundle as a single zip: FAT32 would strip exec
-      # bits from unpacked .apps, a zip preserves them. Total is a few MB,
-      # far below the 2 GiB esp partition and the 4 GiB FAT32 file limit.
-      # On the tablet, macos-first-setup.sh finds
-      # /Volumes/*/sheng-tools/sheng-tools.zip and installs to ~/sheng-tools.
-      - name: build sheng-tools into ESP bundle
-        if: inputs.include_tools
+      # Ship the early-built user tools inside the ESP bundle as a single
+      # zip: FAT32 would strip exec bits from unpacked .apps, a zip
+      # preserves them. Total is a few MB, far below the 2 GiB esp
+      # partition and the 4 GiB FAT32 file limit. On the tablet,
+      # macos-first-setup.sh finds
+      # /Volumes/SHENGESP/sheng-tools/sheng-tools.zip (SHENGESP volume
+      # label only) and installs to ~/sheng-tools. If the early tools
+      # build failed this step is skipped and esp-bundle ships without
+      # tools instead of the whole multiboot failing.
+      - name: copy sheng-tools into ESP bundle
+        if: inputs.include_tools && steps.sheng_tools.outcome == 'success'
         run: |
-          sh device/scripts/build-sheng-tools.sh sheng-tools-out
           mkdir -p esp-bundle/sheng-tools
           cp sheng-tools-out/sheng-tools.zip esp-bundle/sheng-tools/
           cp sheng-tools-out/sheng-tools.zip.sha256 esp-bundle/sheng-tools/
           cp sheng-tools-out/sheng-tools/使用说明.txt esp-bundle/sheng-tools/
           du -sh esp-bundle esp-bundle/sheng-tools
+
+      # Upload the ESP bundle (and UEFI selector) BEFORE the long/fragile
+      # root-storage build, so a later failure cannot lose them.
+      - name: multiboot UEFI and selector
+        uses: actions/upload-artifact@v4
+        with:
+          name: multiboot-uefi-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
+          retention-days: 1
+          if-no-files-found: error
+          path: multiboot-uefi/
+
+      - name: ESP bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp-bundle-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
+          retention-days: 1
+          if-no-files-found: error
+          path: esp-bundle/
+
+      - name: sheng-tools (prebuilt user tools)
+        if: inputs.include_tools && steps.sheng_tools.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sheng-tools-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
+          retention-days: 30
+          if-no-files-found: error
+          path: |
+            sheng-tools-out/sheng-tools.zip
+            sheng-tools-out/sheng-tools.zip.sha256
 
       - name: build root storage
         if: inputs.build_root_storage && inputs.os == 'macos'
@@ -432,33 +478,6 @@ jobs:
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
           key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g
-
-      - name: multiboot UEFI and selector
-        uses: actions/upload-artifact@v4
-        with:
-          name: multiboot-uefi-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
-          retention-days: 1
-          if-no-files-found: error
-          path: multiboot-uefi/
-
-      - name: ESP bundle
-        uses: actions/upload-artifact@v4
-        with:
-          name: esp-bundle-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
-          retention-days: 1
-          if-no-files-found: error
-          path: esp-bundle/
-
-      - name: sheng-tools (prebuilt user tools)
-        if: inputs.include_tools
-        uses: actions/upload-artifact@v4
-        with:
-          name: sheng-tools-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
-          retention-days: 30
-          if-no-files-found: error
-          path: |
-            sheng-tools-out/sheng-tools.zip
-            sheng-tools-out/sheng-tools.zip.sha256
 
       - name: root storage
         if: inputs.build_root_storage && inputs.os == 'macos'

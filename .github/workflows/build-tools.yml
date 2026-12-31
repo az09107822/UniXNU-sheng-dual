@@ -33,7 +33,16 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: 编译并打包全部工具
+        id: build_tools
         run: sh scripts/build-sheng-tools.sh sheng-tools-out
+
+      # 本 workflow 的职责就是工具包，失败要红；但把后果说清：
+      # multiboot 里工具构建是非致命的，esp-bundle 不会因此丢。
+      - name: 构建失败说明
+        if: failure() && steps.build_tools.outcome == 'failure'
+        run: |
+          echo "::warning::sheng-tools 构建失败（看上一步日志）。multiboot 构建不受影响，esp-bundle 照常产出，只是可能不带工具包。"
+          echo "⚠️ sheng-tools 构建失败。multiboot/esp-bundle 不受影响，只是可能不带工具包。" >> "$GITHUB_STEP_SUMMARY"
 
       - name: 产物清单（写进运行摘要）
         run: |
