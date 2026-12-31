@@ -63,14 +63,14 @@ func readBattery() -> Battery? {
         guard let desc = IOPSGetPowerSourceDescription(info, ps)?
                 .takeUnretainedValue() as? [String: Any],
               let cur = desc[kIOPSCurrentCapacityKey as String] as? Int,
-              let max = desc[kIOPSMaxCapacityKey as String] as? Int,
-              max > 0 else {
+              let maxCap = desc[kIOPSMaxCapacityKey as String] as? Int,
+              maxCap > 0 else {
             continue
         }
         let charging = (desc[kIOPSIsChargingKey as String] as? Bool) ?? false
         let state = desc[kIOPSPowerSourceStateKey as String] as? String
         let onAC = (state == (kIOPSACPowerValue as String))
-        let pct = min(100, max(0, cur * 100 / max))
+        let pct = min(100, max(0, cur * 100 / maxCap))
         return Battery(percent: pct, charging: charging, onAC: onAC)
     }
     return nil
