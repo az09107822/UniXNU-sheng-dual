@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- LaunchAgent 模板：开机自启 + 崩溃自恢复。
+     KeepAlive/SuccessfulExit=false 的意思是：只有崩溃（非正常退出）才重启，
+     用户从菜单栏“退出虚拟键盘”（正常退出）不会被拉回来。
+     ThrottleInterval=15 防止崩溃死循环时疯狂重启。
+     __APP_PATH__ 由 install-launch-agent.sh 替换为 .app 的真实路径。 -->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>org.unixnu.sheng-virtual-keyboard</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>__APP_PATH__/Contents/MacOS/ShengVirtualKeyboard</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>ThrottleInterval</key>
+    <integer>15</integer>
+    <key>LimitLoadToSessionType</key>
+    <array>
+        <string>Aqua</string>
+    </array>
+</dict>
+</plist>
