@@ -7,6 +7,8 @@
 # 思路借鉴 OPPO-Pad-Mini-macOS-Release 的只读诊断采集
 # （GuangYiDing，BSD-2-Clause-Patent）与 Snapdragon8Elite-Hackintosh
 # 的 doctor.sh（mccding，MIT），采集项换成 sheng 的。
+# 含充电诊断段：kern.unixnu_charger_diag / kern.unixnu_charge_limit
+# （非 0 时警告并给出关闭命令）与 pmset 待机耗电设置检查，均为只读。
 set -u
 
 REPORT="$HOME/Desktop/sheng-诊断报告.txt"
@@ -54,8 +56,30 @@ SPOTLIGHT=$(get mdutil -s /System/Volumes/Data)
 MDS_CPU=$(get ps -Ao %cpu,comm | awk '$2 ~ /mds|mdworker/ {s+=$1} END {printf "%.0f", s+0}')
 MDS_CPU=${MDS_CPU:-0}
 
-BATTERY=$(get pmset -g batt | sed -n 's/.*\([0-9]*\)%;.*/\1/p' | head -1)
+PMSET_BATT=$(get pmset -g batt)
+# 注意：不能用 sed 's/.*\([0-9]*\)%;.*/\1/'，贪婪 .* 会把数字吃掉只剩空。
+BATTERY=$(printf '%s\n' "$PMSET_BATT" | grep -o '[0-9][0-9]*%' | head -1 | tr -d '%')
 TOPCPU=$(get ps -Ao %cpu,comm -r | head -6 | tail -5)
+
+# --- 充电诊断采集 -----------------------------------------------------------
+# kern.unixnu_charger_diag 是内核只读充电遥测（多行 key=value 文本，见
+# package/BootDiagExport.c）；旧版本系统没有这个字段，读不到就跳过、不报警。
+# kern.unixnu_charge_limit 是可选充电上限：0=关，60..95=充到该百分比停充
+# （读不用权限，改要 sudo）。
+CHARGER_DIAG=$(get sysctl -n kern.unixnu_charger_diag)
+CHARGE_LIMIT=$(get sysctl -n kern.unixnu_charge_limit)
+CHARGER_ON=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^charger: on=\([0-9-]*\).*/\1/p' | head -1)
+CHARGER_PCT=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^battery:.* pct=\([0-9-]*\).*/\1/p' | head -1)
+# pmset 读不到电量时，用内核充电诊断里的电量百分比兜底。
+if [ -z "${BATTERY:-}" ]; then
+  case "${CHARGER_PCT:-}" in ''|*[!0-9]*) ;; *) BATTERY=$CHARGER_PCT;; esac
+fi
+# pmset 当前电源设置（待机耗电相关项在下面判断）
+PMSET=$(get pmset -g)
+pmset_val() { printf '%s\n' "$PMSET" | awk -v k="$1" '$1 == k {print $2; exit}'; }
+PM_POWERNAP=$(pmset_val powernap)
+PM_TCPKEEPALIVE=$(pmset_val tcpkeepalive)
+PM_DISPLAYSLEEP=$(pmset_val displaysleep)
 
 raw "=== sheng-doctor 原始数据 $(date) ==="
 raw "开机时长(小时): $UP_HOURS"
@@ -66,6 +90,9 @@ raw "disp_diag: ${DISP:-无此字段}"
 raw "Spotlight: ${SPOTLIGHT:-未知}"
 raw "mds/mdworker CPU%: $MDS_CPU"
 raw "电量%: ${BATTERY:-未知}"
+raw "charger_diag: ${CHARGER_DIAG:-无此字段}"
+raw "charge_limit: ${CHARGE_LIMIT:-无此字段}"
+raw "pmset: powernap=${PM_POWERNAP:-?} tcpkeepalive=${PM_TCPKEEPALIVE:-?} displaysleep=${PM_DISPLAYSLEEP:-?}"
 raw "占用最高的进程:"
 raw "$TOPCPU"
 
@@ -92,15 +119,58 @@ if [ -n "${MEM_PRESSURE:-}" ] && [ "$MEM_PRESSURE" -ge 2 ] 2>/dev/null; then
   CONCLUSION="$CONCLUSION
 • 内存压力大。关掉几个应用再试。"
 fi
+# --- 充电结论 ---------------------------------------------------------------
+case "${CHARGE_LIMIT:-}" in ''|*[!0-9]*) CHARGE_LIMIT_NUM=0;; *) CHARGE_LIMIT_NUM=$CHARGE_LIMIT;; esac
+case "${BATTERY:-}" in ''|*[!0-9]*) BATTERY_NUM=-1;; *) BATTERY_NUM=$BATTERY;; esac
+CHARGE_STATE="未知（这个版本系统没有充电诊断字段）"
+if [ -n "${CHARGER_ON:-}" ]; then
+  if [ "$CHARGER_ON" = "1" ]; then
+    CHARGE_STATE="插着充电器"
+  else
+    CHARGE_STATE="没插充电器（或充电器没在供电）"
+  fi
+fi
+if [ "$CHARGE_LIMIT_NUM" -ne 0 ]; then
+  CONCLUSION="$CONCLUSION
+• ⚠️ 开了充电上限：充到 ${CHARGE_LIMIT_NUM}% 就停充、不再往上充，这是保护电池的设置，不是坏了。想充满到 100%，在终端运行这一行关掉它：sudo sysctl -w kern.unixnu_charge_limit=0"
+  if [ "$BATTERY_NUM" -ge "$CHARGE_LIMIT_NUM" ] && [ "${CHARGER_ON:-}" = "1" ]; then
+    CONCLUSION="$CONCLUSION
+• 现在电量已经到上限了，所以插着充电器也不涨电量，正常现象。"
+  fi
+fi
+# “没在充电”要有证据：内核诊断 on!=1，或 pmset 明说 discharging；
+# 两样都读不到时不乱下结论。
+NOT_CHARGING=0
+if [ -n "${CHARGER_ON:-}" ] && [ "$CHARGER_ON" != "1" ]; then NOT_CHARGING=1; fi
+case "${PMSET_BATT:-}" in *discharging*) NOT_CHARGING=1;; esac
+if [ "$NOT_CHARGING" = "1" ] && [ "$BATTERY_NUM" -ge 0 ] && [ "$BATTERY_NUM" -lt 20 ]; then
+  CONCLUSION="$CONCLUSION
+• 电量只剩 ${BATTERY_NUM}%，而且没在充电。检查一下充电线有没有插紧、充电头有没有电。"
+fi
+if [ -z "${CHARGER_DIAG:-}" ]; then
+  CONCLUSION="$CONCLUSION
+• 这个版本系统读不到充电诊断细节（旧版本没有这个字段），充电这项先跳过，不代表充电有问题。"
+fi
+# 待机耗电：powernap/tcpkeepalive 开着会在熄屏时后台唤醒联网，掉电快；
+# displaysleep=0 是屏幕永不熄灭，也费电。
+if [ "${PM_POWERNAP:-}" = "1" ] || [ "${PM_TCPKEEPALIVE:-}" = "1" ]; then
+  CONCLUSION="$CONCLUSION
+• 熄屏后台唤醒还开着（powernap=${PM_POWERNAP:-?}、tcpkeepalive=${PM_TCPKEEPALIVE:-?}），待机时可能掉电快。运行 macos-first-setup.sh 的省电段可以关掉，或手动：sudo pmset -a powernap 0 和 sudo pmset -a tcpkeepalive 0"
+fi
+if [ "${PM_DISPLAYSLEEP:-}" = "0" ]; then
+  CONCLUSION="$CONCLUSION
+• 屏幕设置成永不熄灭，很费电也容易发热。建议改成几分钟自动熄屏：sudo pmset -a displaysleep 5"
+fi
+
 if [ -z "$CONCLUSION" ]; then
   CONCLUSION="
-• 没发现索引、发热、内存这三类问题。如果拖窗口或滑 Dock 时卡，那是官方已知的显示驱动问题，还没完全修好，不是你弄坏的。把这个报告发给帮你的人确认。"
+• 没发现索引、发热、内存、充电这几类问题。如果拖窗口或滑 Dock 时卡，那是官方已知的显示驱动问题，还没完全修好，不是你弄坏的。把这个报告发给帮你的人确认。"
 fi
 
 {
   say "========== 诊断结论 =========="
   say "开机时长：约 $UP_HOURS 小时"
-  say "电量：${BATTERY:-未知}%"
+  say "电量：${BATTERY:-未知}%，充电状态：$CHARGE_STATE，充电上限：${CHARGE_LIMIT:-未知}（0=没开）"
   say "可用内存：约 $free_gib GiB，硬盘当内存用了 ${SWAP_USED} MB"
   say "$CONCLUSION"
   say ""
