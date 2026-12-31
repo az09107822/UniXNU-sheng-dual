@@ -149,3 +149,64 @@ fastboot flash boot_a boot-8gb.img
 ## Record and License
 
 See [porting.toml](porting.toml) for subsystem records. Licensed under [BSD-2-Clause-Patent](LICENSE).
+
+---
+
+## 项目说明（中文）
+
+### 这是什么
+
+这是小米平板 6S Pro（代号 sheng，骁龙 8 Gen 2）上 **安卓（HyperOS）+ macOS 27.3 双系统**的项目仓库。基于上游 UniXNU/UniXNU-sheng，在它之上增加了开机选系统菜单和一整套日常好用工具。两个系统共存：开机时在菜单里选进安卓还是 macOS，数据互不影响。
+
+目标设备：小米平板 6S Pro 12.4，16GB 内存 / 1TB 存储，Bootloader 已解锁。分区布局为安卓 userdata 约 128GiB + macOS unixnu 约 839GiB + esp 引导分区 2GiB。
+
+### 功能列表
+
+- **爪子图选系统菜单（MieJianguo）**：开机显示爪子图背景和 MieJianguo 标题，音量键移动、电源键确认，可选 macOS / 安卓 / Fastboot。菜单字体只支持英文，所以标题用拼音。
+- **苹果账号修复**：修复 macOS 里苹果账号“无法登录/连接服务器失败”的问题（上游 issue #350 的已验证方案）。代价：iCloud 端到端加密数据（密码、健康、地图）不同步，这是已知取舍。
+- **新序列号**：换了独立序列号，不再和所有人共用默认序列号。种子只存在仓库 Secret 里，不进聊天和代码。
+- **一键诊断**：平板卡的时候运行 `sheng-doctor.sh`，自动判断是索引、发热、内存还是显示驱动的问题，并检查充电状态，输出大白话结论。
+- **一键切系统**：macOS 里大按钮点一下切到安卓；安卓侧也有切回 macOS 的脚本。方案抄写自骁龙8Elite项目的一键启动（一次性标志、写后读回确认才重启）。
+- **控制条**：底部悬浮大按钮条，键盘开关、切安卓、诊断、状态、锁屏、亮度一键直达。
+- **虚拟键盘 + 中文**：大按键悬浮键盘，不抢焦点，带复制/粘贴快捷栏；中文界面 + 系统拼音输入法（可选鼠须管）。
+- **状态栏监控**：菜单栏显示电量和热不热。
+- **剪贴板历史**：复制过的内容大字体列表，尽量不记密码。
+- **截图识字**：框选截图，中文文字自动识别并复制。
+- **局域网快传**：手机浏览器打开平板地址，大按钮传文件、传文字。按用户决定保持原样（无密码，仅限自家 Wi-Fi 使用）。
+- **更新自动回滚**：新版引导启动失败会自动退回旧版菜单，不用救砖。
+
+### 怎么下载编译好的工具包
+
+功能都在项目里编译好，不用自己编译：
+
+1. 打开仓库的 **Actions** 页，点 **build-tools（sheng 小工具）**，选最新一次成功的运行。
+2. 在页面底部 **Artifacts** 下载 `sheng-tools`。
+3. 解压后把 `sheng-tools` 文件夹放到平板 macOS 的个人文件夹（`~/sheng-tools`）。
+4. 运行 `sh ~/sheng-tools/macos-first-setup.sh`，工具自动装好并开机自动出现。
+
+构建开机引导（multiboot）时，工具包也会自动放进 esp 引导包，进 macOS 后运行设置脚本会自动找到并安装。
+
+### 安装步骤（大白话）
+
+全新安装双系统看 [docs/一键安装.md](docs/一键安装.md)，里面有 Windows 一键脚本和每一步说明。记住三条铁律：
+
+1. macOS 根镜像**只刷 unixnu 分区，永远不刷 userdata**（刷错安卓数据全没）。
+2. 新引导先用 `fastboot boot` 临时测试能进菜单、能进桌面，确认正常再正式写入。
+3. 每一步不可逆操作前先备份（GPT、原厂 boot、旧 esp），失败停下来，不要连环重试。
+
+### 已知问题
+
+- **充电慢/充不进、待机耗电**：官方已知问题（上游 #382 合盖不充电、#356 熄屏掉电、#392 限充口径、#390 关机插电自启），还没修好。缓解：醒着充、直连原装充电器、不用扩展坞、关掉充电上限（`sudo sysctl -w kern.unixnu_charge_limit=0`）；长时间不用关机并拔线。
+- **Dock/窗口动画卡顿**：官方已知问题（#357/#366），显示驱动还在优化。
+- **升级后重新授权**：工具是临时签名，每次更新后虚拟键盘的辅助功能、截图识字的屏幕录制权限可能要重新打开一次。
+- 睡眠是显示待机，不是真深睡，待机耗电比安卓高。
+
+### 借鉴来源与许可证
+
+本仓库许可证为 BSD-2-Clause-Patent。借鉴并注明来源的项目：
+
+- [GuangYiDing/OPPO-Pad-Mini-macOS-Release](https://github.com/GuangYiDing/OPPO-Pad-Mini-macOS-Release)（BSD-2-Clause-Patent）：虚拟键盘、控制胶囊、一键诊断思路。
+- [mccding/Snapdragon8Elite-Hackintosh](https://github.com/mccding/Snapdragon8Elite-Hackintosh)（MIT）：一键切系统、自动回滚思路。其 GPL 的人脸识别代码未引入。
+- [ctop007/Puar](https://github.com/ctop007/Puar)（MIT）：局域网快传、剪贴板历史、截图识字思路。其 GPL 代理核心未引入。
+
+更新记录见 [CHANGELOG.md](CHANGELOG.md)。
