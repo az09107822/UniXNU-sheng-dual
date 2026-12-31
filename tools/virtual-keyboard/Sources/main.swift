@@ -1,0 +1,691 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+//
+// ShengVirtualKeyboard — 大按钮悬浮虚拟键盘（sheng / 小米平板 6S Pro，macOS）
+//
+// 设计来源与借鉴（见 ../LICENSE-NOTICE.md）：
+//   GuangYiDing/OPPO-Pad-Mini-macOS-Release（BSD-2-Clause-Patent）的
+//   OPDTouchControl 虚拟键盘是“用户层 App”方案：非激活 NSPanel 悬浮窗 +
+//   CGEvent postToPid 发键（TouchEnhancements/KeySender.swift）、
+//   canBecomeKey=false 永不抢焦点（Keyboard/OPDKeyboardPanel.swift 的
+//   OPDNonActivatingPanel）。本文件借鉴这两个思路重新实现一个极简版，
+//   不复制其代码，不依赖其 HID 桥 / 焦点监控 / IPC / 私有 API。
+//
+// 防御性设计（针对“OPPO 方案有 bug、具体未知”）：
+//   1. 不装任何事件拦截（无 CGEventTap / 全局监听）：物理键盘完全不受影响，
+//      本程序崩了也不会把系统输入带崩。
+//   2. 面板永不成为 key/main window：不抢焦点，也就不会和目标 App 抢焦点死循环。
+//   3. “收起/关闭”按钮永远在顶栏最右、最大、最显眼；关闭后菜单栏还有
+//      “键盘”入口可以重新打开；收起后屏幕角落有大按钮可点回来。
+//   4. 修饰键（Shift/Ctrl/Cmd/Alt）都是一次性的：按完一个键自动松开，
+//      10 秒不用也自动松开，不会卡住修饰键。
+//   5. 长按重复（退格）有次数上限，松手/收起/关闭立即停。
+//   6. 只往“当前最前面的 App”发键；目标不明确时宁可不发并在状态栏说明，
+//      绝不往后台 App 乱打字。密码框（安全输入）时不发键并说明。
+//   7. 崩溃自恢复靠 LaunchAgent KeepAlive(SuccessfulExit=false)+节流
+//      （见 ../install-launch-agent.sh）；手动退出（正常退出）不会被拉起。
+//   8. 单实例：重复打开不会出现两个键盘打架。
+//   9. 窗口位置每次显示都夹回屏幕内，换分辨率/旋转后不会丢到屏幕外。
+//
+// 中文输入不在本程序里做：按键发给当前 App，由系统拼音或鼠须管（Rime）
+// 组合出候选词，候选条出现在光标附近；键盘上的“选1…选5/翻页”大按钮
+// 只是替你按数字键/翻页键。详见 ../README.md。
+
+import AppKit
+import Carbon
+
+// MARK: - 常量
+
+private let kBundleID = "org.unixnu.sheng-virtual-keyboard"
+/// 合成事件标记（借鉴 OPPO KeySender 的 eventSourceUserData 打标做法），
+/// 方便将来排查“这个按键是不是虚拟键盘发的”。
+private let kSyntheticEventTag: Int64 = 0x53484B42 // "SHKB"
+
+// MARK: - 永不抢焦点的悬浮面板（借鉴 OPDNonActivatingPanel 的思路）
+
+final class NonActivatingPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+}
+
+func makePanel(size: NSSize) -> NonActivatingPanel {
+    let panel = NonActivatingPanel(
+        contentRect: NSRect(origin: .zero, size: size),
+        styleMask: [.borderless, .nonactivatingPanel],
+        backing: .buffered,
+        defer: false
+    )
+    panel.isFloatingPanel = true
+    panel.level = .floating
+    panel.hidesOnDeactivate = false
+    panel.isReleasedWhenClosed = false
+    panel.backgroundColor = .clear
+    panel.isOpaque = false
+    panel.hasShadow = true
+    // 所有桌面空间 + 全屏 App 上都能显示；不参与窗口循环，避免抢焦点。
+    panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+    return panel
+}
+
+// MARK: - 大按钮
+
+final class BigKeyButton: NSButton {
+    var onPress: (() -> Void)?
+    /// 是否支持长按重复（只有退格开）。
+    var repeatable = false
+    private var repeatTimer: Timer?
+    private var repeatCount = 0
+    /// 长按重复硬上限：防止触控卡住时无限删字。
+    private let maxRepeats = 120
+
+    func style(background: NSColor, foreground: NSColor, fontSize: CGFloat) {
+        isBordered = false
+        wantsLayer = true
+        layer?.backgroundColor = background.cgColor
+        layer?.cornerRadius = 12
+        layer?.borderWidth = 1
+        layer?.borderColor = NSColor(white: 0, alpha: 0.25).cgColor
+        let buttonFont = NSFont.boldSystemFont(ofSize: fontSize)
+        font = buttonFont
+        contentTintColor = foreground
+        // 用 attributedTitle 锁定字色/字号/居中，避免深浅色模式下字看不清。
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        attributedTitle = NSAttributedString(string: title, attributes: [
+            .font: buttonFont,
+            .foregroundColor: foreground,
+            .paragraphStyle: paragraph,
+        ])
+        setButtonType(.momentaryPushIn)
+    }
+
+    func setBackground(_ color: NSColor) {
+        layer?.backgroundColor = color.cgColor
+    }
+
+    private func stopRepeat() {
+        repeatTimer?.invalidate()
+        repeatTimer = nil
+        repeatCount = 0
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        // 按下立刻发键（触控打字要跟手），不走 NSButton 的抬起触发。
+        isHighlighted = true
+        onPress?()
+        if repeatable {
+            stopRepeat()
+            // 先等 0.45 秒再开始重复，之后每 0.09 秒一次；common 模式保证
+            // 在下面的事件跟踪循环里也能触发。
+            let timer = Timer(timeInterval: 0.09, repeats: true) { [weak self] _ in
+                guard let self else { return }
+                self.repeatCount += 1
+                if self.repeatCount > self.maxRepeats {
+                    self.stopRepeat()
+                    return
+                }
+                self.onPress?()
+            }
+            timer.fireDate = Date(timeIntervalSinceNow: 0.45)
+            RunLoop.main.add(timer, forMode: .common)
+            repeatTimer = timer
+        }
+        // 跟踪到抬手为止；手指滑出按钮再抬手也能正确结束，不会卡住。
+        while let next = window?.nextEvent(matching: [.leftMouseUp, .leftMouseDragged]) {
+            if next.type == .leftMouseUp { break }
+        }
+        stopRepeat()
+        isHighlighted = false
+    }
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+        if newWindow == nil { stopRepeat() }
+        super.viewWillMove(toWindow: newWindow)
+    }
+}
+
+// MARK: - 可拖拽顶栏（只有顶栏空白处能拖，键不会被拖动误触）
+
+final class DragBarView: NSView {
+    var titleText: String = ""
+    private var dragOffset: NSPoint = .zero
+
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.boldSystemFont(ofSize: 17),
+            .foregroundColor: NSColor.labelColor,
+        ]
+        let text = titleText as NSString
+        let size = text.size(withAttributes: attrs)
+        text.draw(at: NSPoint(x: 14, y: (bounds.height - size.height) / 2), withAttributes: attrs)
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        guard let window else { return }
+        let mouse = NSEvent.mouseLocation
+        dragOffset = NSPoint(x: mouse.x - window.frame.origin.x,
+                             y: mouse.y - window.frame.origin.y)
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let window else { return }
+        let mouse = NSEvent.mouseLocation
+        window.setFrameOrigin(NSPoint(x: mouse.x - dragOffset.x,
+                                      y: mouse.y - dragOffset.y))
+    }
+}
+
+// MARK: - 键位定义（ANSI 键码）
+
+private struct KeyDef {
+    let label: String
+    let code: CGKeyCode?      // nil = 功能键，看 action
+    var units: Double = 1     // 宽度（1 = 一个标准键宽）
+    var action: String? = nil // shift/ctrl/cmd/alt/ime/minimize/close/size/ax
+    var repeatable = false
+    var extraFlags: CGEventFlags = []
+}
+
+private let keyRows: [[KeyDef]] = [
+    // 数字行（拼音选词也用这排数字）
+    [KeyDef(label: "1", code: 18), KeyDef(label: "2", code: 19),
+     KeyDef(label: "3", code: 20), KeyDef(label: "4", code: 21),
+     KeyDef(label: "5", code: 23), KeyDef(label: "6", code: 22),
+     KeyDef(label: "7", code: 26), KeyDef(label: "8", code: 28),
+     KeyDef(label: "9", code: 25), KeyDef(label: "0", code: 29),
+     KeyDef(label: "-", code: 27), KeyDef(label: "=", code: 24),
+     KeyDef(label: "⌫ 删除", code: 51, units: 2, repeatable: true)],
+    [KeyDef(label: "Q", code: 12), KeyDef(label: "W", code: 13),
+     KeyDef(label: "E", code: 14), KeyDef(label: "R", code: 15),
+     KeyDef(label: "T", code: 17), KeyDef(label: "Y", code: 16),
+     KeyDef(label: "U", code: 32), KeyDef(label: "I", code: 34),
+     KeyDef(label: "O", code: 31), KeyDef(label: "P", code: 35),
+     KeyDef(label: "[", code: 33), KeyDef(label: "]", code: 30),
+     KeyDef(label: "\\", code: 42)],
+    [KeyDef(label: "A", code: 0), KeyDef(label: "S", code: 1),
+     KeyDef(label: "D", code: 2), KeyDef(label: "F", code: 3),
+     KeyDef(label: "G", code: 5), KeyDef(label: "H", code: 4),
+     KeyDef(label: "J", code: 38), KeyDef(label: "K", code: 40),
+     KeyDef(label: "L", code: 37), KeyDef(label: ";", code: 41),
+     KeyDef(label: "'", code: 39),
+     KeyDef(label: "⏎ 回车", code: 36, units: 2)],
+    [KeyDef(label: "⇧ 大写/符号", code: nil, units: 2, action: "shift"),
+     KeyDef(label: "Z", code: 6), KeyDef(label: "X", code: 7),
+     KeyDef(label: "C", code: 8), KeyDef(label: "V", code: 9),
+     KeyDef(label: "B", code: 11), KeyDef(label: "N", code: 45),
+     KeyDef(label: "M", code: 46), KeyDef(label: ",", code: 43),
+     KeyDef(label: ".", code: 47), KeyDef(label: "/", code: 44),
+     KeyDef(label: "⇧", code: nil, units: 1, action: "shift")],
+    [KeyDef(label: "中 / 英", code: nil, units: 1.6, action: "ime"),
+     KeyDef(label: "⌘", code: nil, units: 1.1, action: "cmd"),
+     KeyDef(label: "⌥", code: nil, units: 1.1, action: "alt"),
+     KeyDef(label: "⌃", code: nil, units: 1.1, action: "ctrl"),
+     KeyDef(label: "空格（选第一个词）", code: 49, units: 5.1),
+     KeyDef(label: "←", code: 123), KeyDef(label: "→", code: 124),
+     KeyDef(label: "↑", code: 126), KeyDef(label: "↓", code: 125)],
+]
+
+// MARK: - 输入法切换（公开 Carbon TIS API，不模拟快捷键）
+
+private func tisString(_ source: TISInputSource, _ key: CFString) -> String? {
+    guard let raw = TISGetInputSourceProperty(source, key) else { return nil }
+    return Unmanaged<CFString>.fromOpaque(raw).takeUnretainedValue() as String
+}
+
+private func currentInputSourceName() -> String {
+    guard let unmanaged = TISCopyCurrentKeyboardInputSource() else { return "未知" }
+    let source = unmanaged.takeRetainedValue()
+    return tisString(source, kTISPropertyLocalizedName) ?? "未知"
+}
+
+private func isChineseSource(_ source: TISInputSource) -> Bool {
+    let id = (tisString(source, kTISPropertyInputSourceID) ?? "").lowercased()
+    let name = (tisString(source, kTISPropertyLocalizedName) ?? "").lowercased()
+    let hints = ["scim", "pinyin", "rime", "squirrel", "shuangpin", "wubi",
+                 "拼音", "鼠须管", "双拼", "五笔", "简体"]
+    return hints.contains { id.contains($0) || name.contains($0) }
+}
+
+/// 在“中文输入法”和“英文键盘”之间切换。找不到中文输入法时返回 false，
+/// 由调用方在状态栏用大白话提示去系统设置里添加。
+private func toggleChineseEnglish() -> Bool {
+    guard let unmanaged = TISCreateInputSourceList(nil, false) else { return false }
+    let list = unmanaged.takeRetainedValue() as! [TISInputSource]
+    let selectable = list.filter { source in
+        guard tisString(source, kTISPropertyInputSourceCategory)
+                == (kTISCategoryKeyboardInputSource as String) else { return false }
+        guard let raw = TISGetInputSourceProperty(source, kTISPropertyInputSourceIsSelectCapable)
+        else { return false }
+        return CFBooleanGetValue(Unmanaged<CFBoolean>.fromOpaque(raw).takeUnretainedValue())
+    }
+    guard let currentUnmanaged = TISCopyCurrentKeyboardInputSource() else { return false }
+    let current = currentUnmanaged.takeRetainedValue()
+    let currentIsChinese = isChineseSource(current)
+    // 当前是中文 -> 切到第一个英文键盘；当前是英文 -> 切到第一个中文输入法。
+    let target = selectable.first { isChineseSource($0) != currentIsChinese }
+    guard let target else { return false }
+    return TISSelectInputSource(target) == noErr
+}
+
+// MARK: - 主控制器
+
+final class KeyboardController: NSObject, NSApplicationDelegate {
+    private var panel: NonActivatingPanel!
+    private var orbPanel: NonActivatingPanel!
+    private var statusItem: NSStatusItem!
+    private var statusLabel: NSTextField!
+    private var modifierButtons: [String: BigKeyButton] = [:]
+
+    /// 用户意图：键盘应该显示吗。健康检查只按这个恢复显示，绝不自己抢焦点。
+    private var shouldShowKeyboard = true
+    /// 一次性修饰键状态。
+    private var oneShot: Set<String> = []
+    private var oneShotExpiry: Timer?
+    /// 键盘大小倍率（大/小两档），记住上次选择。
+    private var scale: CGFloat {
+        get { CGFloat(UserDefaults.standard.double(forKey: "scale")) }
+        set { UserDefaults.standard.set(Double(newValue), forKey: "scale") }
+    }
+    private var pollTimer: Timer?
+    private var lastStatusText = ""
+    /// 最近一次“最前面”的非本程序 App，仅用于状态显示；发键时重新确认。
+    private var lastTargetName = ""
+
+    // MARK: 生命周期
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if scale <= 0 { scale = 1.0 }
+        buildStatusItem()
+        buildOrb()
+        buildKeyboard()
+        showKeyboard()
+        startPolling()
+        // 屏幕变化（旋转/改分辨率）后把窗口夹回屏幕内。
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(screenChanged),
+            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        // 没授权时先说清楚，并弹一次系统授权框（只在启动时弹，不循环弹）。
+        if !AXIsProcessTrusted() {
+            requestAccessibility()
+        }
+        refreshStatus(force: true)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        pollTimer?.invalidate()
+        oneShotExpiry?.invalidate()
+    }
+
+    @objc private func screenChanged() {
+        clampToScreen(panel)
+        clampToScreen(orbPanel)
+    }
+
+    // MARK: 菜单栏入口（关闭键盘后永远能从这里找回）
+
+    private func buildStatusItem() {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.button?.title = "键盘"
+        statusItem.button?.font = NSFont.boldSystemFont(ofSize: 14)
+        let menu = NSMenu()
+        menu.addItem(withTitle: "显示键盘", action: #selector(menuShow), keyEquivalent: "")
+        menu.addItem(withTitle: "收起键盘", action: #selector(menuHide), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "打开辅助功能设置（授权）",
+                     action: #selector(menuOpenAccessibility), keyEquivalent: "")
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "退出虚拟键盘", action: #selector(menuQuit), keyEquivalent: "")
+        for item in menu.items { item.target = self }
+        statusItem.menu = menu
+    }
+
+    @objc private func menuShow() { showKeyboard() }
+    @objc private func menuHide() { minimizeKeyboard() }
+    @objc private func menuOpenAccessibility() { openAccessibilitySettings() }
+    @objc private func menuQuit() { NSApp.terminate(nil) } // 正常退出，LaunchAgent 不会拉起
+
+    // MARK: 收起后的小按钮（屏幕右下角大按钮，点它键盘回来）
+
+    private func buildOrb() {
+        orbPanel = makePanel(size: NSSize(width: 132, height: 64))
+        let button = BigKeyButton(frame: NSRect(x: 0, y: 0, width: 132, height: 64))
+        button.title = "⌨ 键盘"
+        button.style(background: NSColor.systemBlue, foreground: .white, fontSize: 24)
+        button.onPress = { [weak self] in self?.showKeyboard() }
+        orbPanel.contentView = button
+        if let screen = NSScreen.main {
+            let v = screen.visibleFrame
+            orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 148, y: v.minY + 16))
+        }
+    }
+
+    // MARK: 键盘本体
+
+    private func buildKeyboard() {
+        let s = scale
+        // 宽度不超过屏幕可见宽度，窄屏/竖屏时自动缩小，保证关闭按钮在屏内。
+        let screenWidth = NSScreen.main?.visibleFrame.width ?? 1200
+        let width = min(1020 * s, screenWidth - 16)
+        let unit = width / 14.0            // 每行约 14 个键宽
+        let keyHeight: CGFloat = 62 * s
+        let gap: CGFloat = 6
+        let topBarHeight: CGFloat = 58
+        let statusHeight: CGFloat = 40
+        let candidateHeight: CGFloat = 56 * s
+        let rowsHeight = CGFloat(keyRows.count) * (keyHeight + gap)
+        let height = topBarHeight + statusHeight + candidateHeight + rowsHeight + gap * 2
+
+        let oldOrigin = panel?.frame.origin
+        panel?.orderOut(nil)
+        panel = makePanel(size: NSSize(width: width, height: height))
+        modifierButtons = [:]
+
+        let root = NSView(frame: NSRect(x: 0, y: 0, width: width, height: height))
+        let backdrop = NSVisualEffectView(frame: root.bounds)
+        backdrop.material = .hudWindow
+        backdrop.blendingMode = .behindWindow
+        backdrop.state = .active
+        backdrop.wantsLayer = true
+        backdrop.layer?.cornerRadius = 18
+        backdrop.layer?.masksToBounds = true
+        root.addSubview(backdrop)
+
+        // —— 顶栏：左边拖拽区，右边永远是 大/小、收起、关闭 ——
+        let topY = height - topBarHeight
+        let dragBar = DragBarView(frame: NSRect(x: 0, y: topY, width: width, height: topBarHeight))
+        dragBar.titleText = "虚拟键盘（按住这里拖动）"
+        root.addSubview(dragBar)
+
+        let closeW: CGFloat = 132, minW: CGFloat = 132, sizeW: CGFloat = 104
+        let btnH: CGFloat = 46
+        let btnY = topY + (topBarHeight - btnH) / 2
+        let closeBtn = makeButton(title: "✕ 关闭", frame: NSRect(
+            x: width - closeW - 10, y: btnY, width: closeW, height: btnH),
+            background: .systemRed, foreground: .white, fontSize: 22)
+        closeBtn.onPress = { [weak self] in self?.closeKeyboard() }
+        root.addSubview(closeBtn)
+
+        let minBtn = makeButton(title: "— 收起", frame: NSRect(
+            x: width - closeW - minW - 20, y: btnY, width: minW, height: btnH),
+            background: NSColor(white: 0.85, alpha: 1), foreground: .black, fontSize: 22)
+        minBtn.onPress = { [weak self] in self?.minimizeKeyboard() }
+        root.addSubview(minBtn)
+
+        let sizeBtn = makeButton(title: s > 1.05 ? "变小" : "变大", frame: NSRect(
+            x: width - closeW - minW - sizeW - 30, y: btnY, width: sizeW, height: btnH),
+            background: NSColor(white: 0.85, alpha: 1), foreground: .black, fontSize: 20)
+        sizeBtn.onPress = { [weak self] in self?.toggleSize() }
+        root.addSubview(sizeBtn)
+
+        // —— 状态栏：一行大白话（授权/输入法/目标 App）——
+        statusLabel = NSTextField(labelWithString: "")
+        statusLabel.frame = NSRect(x: 14, y: topY - statusHeight,
+                                   width: width - 28, height: statusHeight)
+        statusLabel.font = NSFont.systemFont(ofSize: 17)
+        statusLabel.textColor = .labelColor
+        statusLabel.lineBreakMode = .byTruncatingTail
+        root.addSubview(statusLabel)
+
+        // —— 候选条：替你按选词数字键/翻页键（候选词本身在光标附近）——
+        var y = topY - statusHeight - candidateHeight
+        let candidateDefs: [(String, CGKeyCode)] = [
+            ("选 1", 18), ("选 2", 19), ("选 3", 20), ("选 4", 21), ("选 5", 23),
+            ("◀ 上一页", 27), ("下一页 ▶", 24),
+        ]
+        let candUnit = (width - gap * CGFloat(candidateDefs.count + 1)) / CGFloat(candidateDefs.count)
+        for (index, def) in candidateDefs.enumerated() {
+            let x = gap + CGFloat(index) * (candUnit + gap)
+            let btn = makeButton(title: def.0,
+                                 frame: NSRect(x: x, y: y, width: candUnit, height: candidateHeight - gap),
+                                 background: NSColor.systemTeal, foreground: .white, fontSize: 20)
+            let code = def.1
+            btn.onPress = { [weak self] in self?.sendKey(code) }
+            root.addSubview(btn)
+        }
+
+        // —— 按键行 ——
+        for row in keyRows {
+            y -= (keyHeight + gap)
+            var x = gap
+            for def in row {
+                let w = unit * CGFloat(def.units) - gap
+                let isModifier = ["shift", "ctrl", "cmd", "alt"].contains(def.action ?? "")
+                let btn = makeButton(
+                    title: def.label,
+                    frame: NSRect(x: x, y: y, width: w, height: keyHeight),
+                    background: isModifier || def.action == "ime"
+                        ? NSColor(white: 0.82, alpha: 1) : .white,
+                    foreground: .black,
+                    fontSize: def.label.count > 3 ? 19 : 26)
+                btn.repeatable = def.repeatable
+                let captured = def
+                btn.onPress = { [weak self] in self?.handleKey(captured) }
+                if let action = def.action, isModifier {
+                    modifierButtons[action] = btn
+                }
+                root.addSubview(btn)
+                x += unit * CGFloat(def.units)
+            }
+        }
+
+        panel.contentView = root
+        if let oldOrigin {
+            panel.setFrameOrigin(oldOrigin)
+        } else if let screen = NSScreen.main {
+            let v = screen.visibleFrame
+            panel.setFrameOrigin(NSPoint(x: v.midX - width / 2, y: v.minY + 12))
+        }
+        clampToScreen(panel)
+        refreshStatus(force: true)
+    }
+
+    private func makeButton(title: String, frame: NSRect, background: NSColor,
+                            foreground: NSColor, fontSize: CGFloat) -> BigKeyButton {
+        let button = BigKeyButton(frame: frame)
+        button.title = title
+        button.style(background: background, foreground: foreground, fontSize: fontSize)
+        return button
+    }
+
+    // MARK: 显示 / 收起 / 关闭
+
+    private func showKeyboard() {
+        shouldShowKeyboard = true
+        orbPanel.orderOut(nil)
+        clampToScreen(panel)
+        // orderFrontRegardless 只把窗口放到前面，不激活本程序、不抢焦点。
+        panel.orderFrontRegardless()
+        refreshStatus(force: true)
+    }
+
+    private func minimizeKeyboard() {
+        shouldShowKeyboard = false
+        clearOneShot()
+        panel.orderOut(nil)
+        clampToScreen(orbPanel)
+        orbPanel.orderFrontRegardless()
+    }
+
+    private func closeKeyboard() {
+        // 真正关掉键盘窗口；菜单栏“键盘”还在，随时能重新打开。
+        shouldShowKeyboard = false
+        clearOneShot()
+        panel.orderOut(nil)
+        orbPanel.orderOut(nil)
+    }
+
+    private func toggleSize() {
+        scale = scale > 1.05 ? 1.0 : 1.18
+        buildKeyboard()
+        if shouldShowKeyboard { showKeyboard() }
+    }
+
+    private func clampToScreen(_ window: NSWindow?) {
+        guard let window, let screen = NSScreen.main else { return }
+        let v = screen.visibleFrame
+        var origin = window.frame.origin
+        origin.x = min(max(origin.x, v.minX), max(v.minX, v.maxX - window.frame.width))
+        origin.y = min(max(origin.y, v.minY), max(v.minY, v.maxY - window.frame.height))
+        window.setFrameOrigin(origin)
+    }
+
+    // MARK: 按键处理
+
+    private func handleKey(_ def: KeyDef) {
+        switch def.action {
+        case "shift", "ctrl", "cmd", "alt":
+            toggleOneShot(def.action!)
+        case "ime":
+            if toggleChineseEnglish() {
+                refreshStatus(force: true)
+            } else {
+                setStatus("没找到中文输入法：请先按 README 在系统设置里添加“简体拼音”或鼠须管")
+            }
+        default:
+            if let code = def.code {
+                sendKey(code, extraFlags: def.extraFlags)
+            }
+        }
+    }
+
+    private func toggleOneShot(_ name: String) {
+        if oneShot.contains(name) {
+            oneShot.remove(name)
+        } else {
+            oneShot.insert(name)
+        }
+        // 10 秒不用自动松开，防止修饰键卡住。
+        oneShotExpiry?.invalidate()
+        if !oneShot.isEmpty {
+            oneShotExpiry = Timer.scheduledTimer(withTimeInterval: 10, repeats: false) {
+                [weak self] _ in self?.clearOneShot()
+            }
+        }
+        refreshModifierColors()
+    }
+
+    private func clearOneShot() {
+        oneShot.removeAll()
+        oneShotExpiry?.invalidate()
+        oneShotExpiry = nil
+        refreshModifierColors()
+    }
+
+    private func refreshModifierColors() {
+        for (name, button) in modifierButtons {
+            button.setBackground(oneShot.contains(name)
+                ? NSColor.systemOrange : NSColor(white: 0.82, alpha: 1))
+        }
+    }
+
+    /// 发一个按键给当前最前面的 App。任何一步不确定就停下并说明，绝不乱发。
+    private func sendKey(_ code: CGKeyCode, extraFlags: CGEventFlags = []) {
+        guard AXIsProcessTrusted() else {
+            setStatus("还没授权：点菜单栏“键盘”→“打开辅助功能设置”，把本程序的开关打开")
+            return
+        }
+        guard !IsSecureEventInputEnabled() else {
+            setStatus("现在是密码输入框，系统不让虚拟键盘打字；请用物理键盘或先退出密码框")
+            return
+        }
+        guard let front = NSWorkspace.shared.frontmostApplication,
+              front.processIdentifier != ProcessInfo.processInfo.processIdentifier else {
+            setStatus("先点一下要打字的窗口，再按键盘")
+            return
+        }
+        var flags = extraFlags
+        if oneShot.contains("shift") { flags.insert(.maskShift) }
+        if oneShot.contains("ctrl") { flags.insert(.maskControl) }
+        if oneShot.contains("cmd") { flags.insert(.maskCommand) }
+        if oneShot.contains("alt") { flags.insert(.maskAlternate) }
+
+        // privateState 事件源 + postToPid：借鉴 OPPO KeySender 的做法，
+        // 事件只进目标 App，不经过全局拦截，物理键盘状态不受影响。
+        guard let source = CGEventSource(stateID: .privateState),
+              let down = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: false)
+        else {
+            setStatus("按键发送失败，请再按一次；反复失败就重启虚拟键盘")
+            return
+        }
+        down.flags = flags
+        up.flags = flags
+        down.setIntegerValueField(.eventSourceUserData, value: kSyntheticEventTag)
+        up.setIntegerValueField(.eventSourceUserData, value: kSyntheticEventTag)
+        down.postToPid(front.processIdentifier)
+        up.postToPid(front.processIdentifier)
+        lastTargetName = front.localizedName ?? ""
+        clearOneShot() // 一次性修饰键用完即松
+    }
+
+    // MARK: 状态栏与健康检查（2 秒一次，不忙等、不抢焦点）
+
+    private func startPolling() {
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) {
+            [weak self] _ in
+            guard let self else { return }
+            // 健康检查：用户想让键盘显示、它却不见了（被系统收走等）就放回来。
+            // 只 orderFrontRegardless，不激活、不抢焦点；2 秒一次不会死循环。
+            if self.shouldShowKeyboard && !self.panel.isVisible {
+                self.panel.orderFrontRegardless()
+            }
+            self.refreshStatus(force: false)
+        }
+    }
+
+    private func refreshStatus(force: Bool) {
+        let text: String
+        if !AXIsProcessTrusted() {
+            text = "⚠️ 还没授权：菜单栏“键盘”→“打开辅助功能设置”，打开本程序开关后就能打字"
+        } else if IsSecureEventInputEnabled() {
+            text = "🔒 密码输入中：系统不让虚拟键盘打字（正常现象）"
+        } else {
+            let ime = currentInputSourceName()
+            let target = lastTargetName.isEmpty ? "" : " · 打字到：\(lastTargetName)"
+            text = "输入法：\(ime)\(target) · 拼音候选词出现在光标附近，点“选1…选5”或空格选词"
+        }
+        if force || text != lastStatusText {
+            setStatus(text)
+        }
+    }
+
+    private func setStatus(_ text: String) {
+        lastStatusText = text
+        statusLabel?.stringValue = text
+    }
+
+    // MARK: 辅助功能授权
+
+    private func requestAccessibility() {
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
+            as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+    }
+
+    private func openAccessibilitySettings() {
+        requestAccessibility()
+        if let url = URL(string:
+            "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}
+
+// MARK: - 入口
+
+// 单实例：已经有一个在跑就直接退出，避免两个键盘叠在一起。
+let running = NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID)
+if running.count > 1 {
+    exit(0)
+}
+
+// 未捕获异常只记日志，不弹窗卡死；真正的崩溃恢复靠 LaunchAgent 节流重启。
+NSSetUncaughtExceptionHandler { exception in
+    NSLog("ShengVirtualKeyboard uncaught exception: \(exception)")
+}
+
+let app = NSApplication.shared
+app.setActivationPolicy(.accessory) // 不占 Dock、不抢前台
+let controller = KeyboardController()
+app.delegate = controller
+app.run()
