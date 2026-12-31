@@ -12,9 +12,33 @@
 set -u
 
 REPORT="$HOME/Desktop/sheng-诊断报告.txt"
-TMP=$(mktemp -d 2>/dev/null || echo /tmp)
-RAW="$TMP/sheng-doctor-raw.txt"
-: > "$RAW"
+# 临时目录只能用 mktemp 新建的、带固定前缀的目录；建不出来就不用临时目录，
+# 绝不回退到 /tmp 这类现成目录（以前回退后结尾 rm -rf 会删掉整个 /tmp）。
+TMP=$(mktemp -d "${TMPDIR:-/tmp}/sheng-doctor.XXXXXX" 2>/dev/null) || TMP=""
+case "$TMP" in
+  */sheng-doctor.*) ;;
+  *) TMP="" ;;
+esac
+if [ -n "$TMP" ] && [ -d "$TMP" ]; then
+  RAW="$TMP/sheng-doctor-raw.txt"
+  : > "$RAW" 2>/dev/null || RAW=/dev/null
+else
+  TMP=""
+  RAW=/dev/null
+fi
+# 删除临时目录前再校验：非空、是目录、路径带 sheng-doctor. 前缀，三样都满足才删。
+cleanup_tmp() {
+  case "${TMP:-}" in
+    */sheng-doctor.*)
+      if [ -n "$TMP" ] && [ -d "$TMP" ]; then
+        rm -rf -- "$TMP" 2>/dev/null || true
+      fi
+      ;;
+  esac
+}
+trap cleanup_tmp EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 say() { printf '%s\n' "$*"; }
 raw() { printf '%s\n' "$*" >> "$RAW"; }
@@ -167,17 +191,39 @@ if [ -z "$CONCLUSION" ]; then
 • 没发现索引、发热、内存、充电这几类问题。如果拖窗口或滑 Dock 时卡，那是官方已知的显示驱动问题，还没完全修好，不是你弄坏的。把这个报告发给帮你的人确认。"
 fi
 
-{
+# 先把完整报告拼好再保存；保存成功才说已保存，失败如实说，不假装。
+print_report() {
   say "========== 诊断结论 =========="
   say "开机时长：约 $UP_HOURS 小时"
   say "电量：${BATTERY:-未知}%，充电状态：$CHARGE_STATE，充电上限：${CHARGE_LIMIT:-未知}（0=没开）"
   say "可用内存：约 $free_gib GiB，硬盘当内存用了 ${SWAP_USED} MB"
   say "$CONCLUSION"
-  say ""
-  say "报告已保存到桌面：sheng-诊断报告.txt"
+}
+REPORT_SAVED=""
+if [ -n "$TMP" ]; then
+  FULL_REPORT="$TMP/sheng-doctor-report.txt"
+  if { print_report; printf '\n'; cat "$RAW"; } > "$FULL_REPORT" 2>/dev/null; then
+    cat "$FULL_REPORT"
+    mkdir -p "$HOME/Desktop" 2>/dev/null || true
+    if cp "$FULL_REPORT" "$REPORT" 2>/dev/null; then
+      REPORT_SAVED="$REPORT"
+    elif cp "$FULL_REPORT" "$HOME/sheng-诊断报告.txt" 2>/dev/null; then
+      REPORT_SAVED="$HOME/sheng-诊断报告.txt"
+      say ""
+      say "桌面没能保存，报告改存到了主目录：$REPORT_SAVED"
+    fi
+  else
+    print_report
+  fi
+else
+  # 没有临时目录时直接边显示边写桌面，tee 失败就如实报告。
+  print_report | tee "$REPORT" && REPORT_SAVED="$REPORT"
+fi
+say ""
+if [ -n "$REPORT_SAVED" ]; then
+  say "报告已保存到：$REPORT_SAVED"
   say "把这个文件发给帮你的人就行。里面没有你的账号和密码。"
-} | tee "$REPORT"
-
-printf '\n' >> "$REPORT"
-cat "$RAW" >> "$REPORT"
-rm -rf "$TMP" 2>/dev/null || true
+else
+  say "⚠️ 报告没能保存成文件（桌面和主目录都写不进去，可能是空间满了或权限问题）。"
+  say "上面的诊断结论还在屏幕上，先截图或复制下来发给帮你的人；腾点空间后再运行一次本脚本。"
+fi

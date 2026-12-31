@@ -23,8 +23,18 @@ case "$OUT_DIR" in
   /*) ;;
   *) OUT_DIR="$(pwd)/$OUT_DIR" ;;
 esac
-BUNDLE="$OUT_DIR/sheng-tools"
+FINAL_BUNDLE="$OUT_DIR/sheng-tools"
 STUB=${SHENG_TOOLS_STUB:-0}
+# 输出目录护栏：拒绝把打包目录建在根目录/主目录/仓库根这类危险位置，
+# 后面替换旧包时只动 $OUT_DIR/sheng-tools 这一个明确路径。
+case "$OUT_DIR" in
+  /|"$HOME"|"$REPO_DIR")
+    echo "错误：输出目录不能是 $OUT_DIR，请换一个专门的输出目录。" >&2; exit 1 ;;
+esac
+case "$FINAL_BUNDLE" in
+  */sheng-tools) ;;
+  *) echo "错误：打包路径异常：$FINAL_BUNDLE" >&2; exit 1 ;;
+esac
 
 # 工具清单：目录名|产物 .app 相对路径（相对工具目录）
 TOOLS="
@@ -43,7 +53,18 @@ if [ "$STUB" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
 fi
 
 echo "==> [1/4] 编译 6 个 Swift 工具..."
-rm -rf "$BUNDLE"
+# 先在临时 staging 里组装，全部成功后才替换旧包；编译失败旧包/旧 zip 都保留。
+mkdir -p "$OUT_DIR"
+STAGE=$(mktemp -d "$OUT_DIR/.sheng-tools-stage.XXXXXX")
+cleanup_stage() {
+  case "${STAGE:-}" in
+    */.sheng-tools-stage.*) [ -n "$STAGE" ] && [ -d "$STAGE" ] && rm -rf -- "$STAGE" ;;
+  esac
+}
+trap cleanup_stage EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+BUNDLE="$STAGE/sheng-tools"
 mkdir -p "$BUNDLE/docs"
 for line in $TOOLS; do
   tool=${line%%|*}
@@ -76,9 +97,12 @@ for line in $TOOLS; do
         *) echo "错误：$app_name 架构是 $archs，平板需要 arm64" >&2; exit 1 ;;
       esac
     fi
-    codesign --verify --deep "$BUNDLE/$app_name" 2>/dev/null \
-      && echo "    签名校验 OK" \
-      || echo "    警告：$app_name 签名校验没通过（ad-hoc 签名，首次打开可能要右键打开）"
+    if codesign --verify --deep "$BUNDLE/$app_name" 2>/dev/null; then
+      echo "    签名校验 OK"
+    else
+      echo "错误：$app_name 签名校验没通过，停止打包（旧包保留）。" >&2
+      exit 1
+    fi
   fi
   [ -f "$REPO_DIR/tools/$tool/README.md" ] && \
     cp "$REPO_DIR/tools/$tool/README.md" "$BUNDLE/docs/$tool-README.md"
@@ -135,6 +159,17 @@ EOF
   [ "$STUB" = "1" ] && echo "STUB BUILD - 不能在平板上运行"
   true
 } > "$BUNDLE/VERSION.txt"
+
+# 组装成功，替换旧包（旧包先挪进 staging，替换失败挪回来）。
+if [ -e "$FINAL_BUNDLE" ] || [ -L "$FINAL_BUNDLE" ]; then
+  mv "$FINAL_BUNDLE" "$STAGE/old-bundle"
+fi
+if ! mv "$BUNDLE" "$FINAL_BUNDLE"; then
+  if [ -e "$STAGE/old-bundle" ]; then mv "$STAGE/old-bundle" "$FINAL_BUNDLE"; fi
+  echo "错误：新包替换旧包失败，已保留旧包。" >&2
+  exit 1
+fi
+BUNDLE="$FINAL_BUNDLE"
 
 echo "==> [3/4] 打包 zip（保留可执行权限）..."
 rm -f "$OUT_DIR/sheng-tools.zip" "$OUT_DIR/sheng-tools.zip.sha256"

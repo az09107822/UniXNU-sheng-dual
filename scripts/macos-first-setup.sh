@@ -10,7 +10,7 @@
 #   ENABLE_POWER_SAVE=0 sh macos-first-setup.sh        # 不要省电段（整段跳过）
 #   ENABLE_INSTALL_TOOLS=0 sh macos-first-setup.sh     # 不要自动装工具包
 #   ENABLE_LOGIN_ITEMS=0 sh macos-first-setup.sh       # 工具不要开机自动出现
-# 工具包：自动找已编译好的 sheng-tools（本脚本同目录 / esp 分区 / 下载文件夹），
+# 工具包：自动找已编译好的 sheng-tools（本脚本同目录 / SHENGESP 卷 / 下载文件夹），
 # 装到 ~/sheng-tools 并把常用工具加入登录项。找不到只提示，不报错。
 # 省电段里每一小项也能单独关（见下面 POWER_SAVE_* 变量）；
 # 省电段要用 sudo 改电源设置，会让你输一次开机密码（输的时候不显示，正常）。
@@ -29,6 +29,21 @@ ENABLE_LOGIN_ITEMS=${ENABLE_LOGIN_ITEMS:-1}
 POWER_SAVE_POWERNAP=${POWER_SAVE_POWERNAP:-1}          # 1=关 powernap（熄屏后台唤醒同步）
 POWER_SAVE_TCPKEEPALIVE=${POWER_SAVE_TCPKEEPALIVE:-1}  # 1=关 tcpkeepalive（熄屏保持网络唤醒）
 POWER_SAVE_DISPLAYSLEEP_MIN=${POWER_SAVE_DISPLAYSLEEP_MIN:-5}  # 几分钟自动熄屏；0=不改这一项
+
+# 幂等备份：重复运行不覆盖最初的备份。
+# backup_once <源> <备份路径>：备份已存在就跳过（保留最初那份）。
+backup_once() {
+  if [ -e "$1" ] && [ ! -e "$2" ]; then
+    cp -R "$1" "$2" && echo "已备份原来的：$1 -> $2（重复运行不会覆盖这份最初备份）"
+  fi
+}
+# backup_timestamped <文件>：备份名带时间戳，每次一份，互不覆盖。
+backup_timestamped() {
+  if [ -f "$1" ]; then
+    _bak="$1.bak-$(date +%Y%m%d-%H%M%S)-$$"
+    cp "$1" "$_bak" && echo "已备份原来的文件：$_bak"
+  fi
+}
 
 # --- 中文界面 + 拼音输入法 --------------------------------------------------
 if [ "$ENABLE_CHINESE" = "1" ]; then
@@ -66,6 +81,10 @@ if [ "$ENABLE_WALLPAPER" = "1" ]; then
   done
   if [ -n "$WALLPAPER" ]; then
     mkdir -p "$HOME/Pictures"
+    if [ -f "$HOME/Pictures/MieJianguo-wallpaper.jpg" ] && \
+       ! cmp -s "$WALLPAPER" "$HOME/Pictures/MieJianguo-wallpaper.jpg"; then
+      backup_timestamped "$HOME/Pictures/MieJianguo-wallpaper.jpg"
+    fi
     cp "$WALLPAPER" "$HOME/Pictures/MieJianguo-wallpaper.jpg"
     osascript -e "tell application \"System Events\" to set picture of every desktop to \"$HOME/Pictures/MieJianguo-wallpaper.jpg\"" 2>/dev/null || \
       echo "壁纸已保存到 ~/Pictures/MieJianguo-wallpaper.jpg，没自动生效的话在系统设置>壁纸里选它。"
@@ -106,8 +125,10 @@ fi
 
 # --- 工具包自动安装（已编译好的 sheng-tools）--------------------------------
 # 来源优先级：SHENG_TOOLS_ZIP 环境变量 > 本脚本同目录 > esp 分区
-# （/Volumes/*/sheng-tools/sheng-tools.zip，刷引导时随 esp-bundle 带过来）
+# （只认卷标为 SHENGESP 的卷：/Volumes/SHENGESP/sheng-tools/sheng-tools.zip，
+#   刷引导时随 esp-bundle 带过来；别的卷上有同名文件也不认，防装错/装到假包）
 # > ~/Downloads。装到 ~/sheng-tools，控制胶囊等工具按这个位置互相查找。
+# 工具包旁边有 .sha256 校验文件时必须先验，验不过就停装。
 if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
   TOOLS_DEST="$HOME/sheng-tools"
   SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -117,7 +138,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
     "${SHENG_TOOLS_ZIP:-}" \
     "$SCRIPT_DIR/sheng-tools.zip" \
     "$SCRIPT_DIR/../sheng-tools/sheng-tools.zip" \
-    /Volumes/*/sheng-tools/sheng-tools.zip \
+    /Volumes/SHENGESP/sheng-tools/sheng-tools.zip \
     "$HOME/Downloads/sheng-tools.zip"; do
     if [ -n "$candidate" ] && [ -f "$candidate" ]; then
       TOOLS_ZIP="$candidate"
@@ -125,7 +146,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
     fi
   done
   if [ -z "$TOOLS_ZIP" ]; then
-    for candidate in "$SCRIPT_DIR/sheng-tools" /Volumes/*/sheng-tools; do
+    for candidate in "$SCRIPT_DIR/sheng-tools" /Volumes/SHENGESP/sheng-tools; do
       if [ -d "$candidate" ] && ls "$candidate"/*.app >/dev/null 2>&1; then
         TOOLS_SRC_DIR="$candidate"
         break
@@ -136,19 +157,53 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
   if [ "$SCRIPT_DIR" = "$TOOLS_DEST" ] && ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
     echo "工具包已经在 ~/sheng-tools，不用再装。"
   elif [ -n "$TOOLS_ZIP" ]; then
-    echo "找到工具包：$TOOLS_ZIP，正在装到 ~/sheng-tools ..."
-    TMP_UNZIP=$(mktemp -d)
+    echo "找到工具包：$TOOLS_ZIP"
+    # 有 .sha256 就必须验：对不上说明文件坏了或被换过，停装，别装坏包。
+    if [ -f "$TOOLS_ZIP.sha256" ]; then
+      EXPECTED_SHA=$(awk 'NR==1 {print tolower($1)}' "$TOOLS_ZIP.sha256" 2>/dev/null || echo "")
+      ACTUAL_SHA=""
+      if command -v shasum >/dev/null 2>&1; then
+        ACTUAL_SHA=$(shasum -a 256 "$TOOLS_ZIP" 2>/dev/null | awk '{print tolower($1)}')
+      elif command -v sha256sum >/dev/null 2>&1; then
+        ACTUAL_SHA=$(sha256sum "$TOOLS_ZIP" 2>/dev/null | awk '{print tolower($1)}')
+      fi
+      case "$EXPECTED_SHA" in
+        *[!0-9a-f]*|'')
+          echo "⚠️ 工具包的校验文件（$TOOLS_ZIP.sha256）读不懂，没法确认这个包是好的，先不装了。" >&2
+          echo "把工具包和它的 .sha256 文件重新下载/拷贝一份，再运行一次本脚本。" >&2
+          exit 1 ;;
+      esac
+      if [ "${#EXPECTED_SHA}" -ne 64 ] || [ -z "$ACTUAL_SHA" ] || [ "$ACTUAL_SHA" != "$EXPECTED_SHA" ]; then
+        echo "⚠️ 工具包校验没通过：文件内容和校验码对不上，可能是下载/拷贝时坏了，也可能被换过。" >&2
+        echo "为了安全，这次不装了。把 $TOOLS_ZIP 删掉重新下载/拷贝一份，再运行一次本脚本。" >&2
+        exit 1
+      fi
+      echo "工具包校验通过（sha256 对得上），正在装到 ~/sheng-tools ..."
+    else
+      echo "（这个工具包旁边没有 .sha256 校验文件，没法验真伪，照常安装。）"
+      echo "正在装到 ~/sheng-tools ..."
+    fi
+    TMP_UNZIP=$(mktemp -d "${TMPDIR:-/tmp}/sheng-tools-unzip.XXXXXX")
     if ditto -x -k "$TOOLS_ZIP" "$TMP_UNZIP" 2>/dev/null || unzip -q -o "$TOOLS_ZIP" -d "$TMP_UNZIP"; then
       if [ -d "$TMP_UNZIP/sheng-tools" ]; then TOOLS_SRC_DIR="$TMP_UNZIP/sheng-tools"; else TOOLS_SRC_DIR="$TMP_UNZIP"; fi
+      if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
+        backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup"
+      fi
       mkdir -p "$TOOLS_DEST"
       ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
       echo "工具包已装到 ~/sheng-tools。"
     else
       echo "工具包解压失败，跳过。手动解压 $TOOLS_ZIP 到 ~/sheng-tools 也可以。"
     fi
-    rm -rf "$TMP_UNZIP"
+    case "$TMP_UNZIP" in
+      */sheng-tools-unzip.*)
+        [ -n "$TMP_UNZIP" ] && [ -d "$TMP_UNZIP" ] && rm -rf -- "$TMP_UNZIP" ;;
+    esac
   elif [ -n "$TOOLS_SRC_DIR" ]; then
     echo "找到工具文件夹：$TOOLS_SRC_DIR，正在装到 ~/sheng-tools ..."
+    if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
+      backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup"
+    fi
     mkdir -p "$TOOLS_DEST"
     ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
     echo "工具包已装到 ~/sheng-tools。"

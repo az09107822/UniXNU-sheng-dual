@@ -204,14 +204,6 @@ ShengSetBootFlagAndReset (
 '''
 
 
-def replace_once(path: Path, old: str, new: str, label: str) -> None:
-    text = path.read_text(encoding="utf-8")
-    if new in text:
-        return
-    if text.count(old) != 1:
-        raise SystemExit(f"error: {path}: expected 1 match for {label}, found {text.count(old)}")
-    path.write_text(text.replace(old, new, 1), encoding="utf-8", newline="\n")
-
 
 BACKGROUND_C = r'''
 //
@@ -480,8 +472,16 @@ ShengOtaParseId (
   IN  UINTN        OutSize
   )
 {
-  CONST CHAR8  *P = AsciiStrStr (Text, Key);
+  CONST CHAR8  *P;
   UINTN        Index = 0;
+
+  if (OutSize == 0) {
+    return;
+  }
+
+  Out[0]            = '\0';
+  Out[OutSize - 1]  = '\0';
+  P                 = AsciiStrStr (Text, Key);
 
   if (P != NULL) {
     P += AsciiStrLen (Key);
@@ -497,6 +497,12 @@ ShengOtaParseId (
   if (Index == 0) {
     AsciiStrCpyS (Out, OutSize, Fallback);
   }
+
+  //
+  // Belt and braces: whatever the copy above did, the result is
+  // NUL-terminated inside Out[0..OutSize-1].
+  //
+  Out[OutSize - 1] = '\0';
 }
 
 STATIC
@@ -506,13 +512,16 @@ ShengOtaBootGuard (
   )
 {
   CHAR8        *Text;
+  CHAR8        StateText[513];
   UINTN        Size;
+  UINTN        CopyIndex;
   UINTN        Attempts;
   UINTN        MaxFailures;
   CHAR8        DefaultId[32];
   CHAR8        FallbackId[32];
   CONST CHAR8  *TargetId;
   BOOLEAN      RolledBack;
+  BOOLEAN      Switched;
   UINTN        Index;
   CHAR8        Out[192];
   CHAR8        Count[3];
@@ -529,14 +538,33 @@ ShengOtaBootGuard (
     return;
   }
 
-  if ((Size == 0) || (Size > 512) || (AsciiStrStr (Text, "state=") == NULL)) {
+  if ((Size == 0) || (Size > 512)) {
     UniXNULog ("ota: ignoring unrecognised boot-state (%u bytes)", (UINT32)Size);
     FreePool (Text);
     return;
   }
 
+  //
+  // Copy into a local buffer and force the NUL terminator ourselves.
+  // UniXNUReadFile happens to allocate one spare zero byte today, but
+  // the string scans below must not depend on that: a boot-state file
+  // without a terminator must never be read past its end.
+  //
+  for (CopyIndex = 0; CopyIndex < Size; CopyIndex++) {
+    StateText[CopyIndex] = Text[CopyIndex];
+  }
+
+  StateText[Size]                = '\0';
+  StateText[sizeof (StateText) - 1] = '\0';
+  FreePool (Text);
+  Text = StateText;
+
+  if (AsciiStrStr (Text, "state=") == NULL) {
+    UniXNULog ("ota: ignoring unrecognised boot-state (%u bytes)", (UINT32)Size);
+    return;
+  }
+
   if (AsciiStrStr (Text, "state=trial") == NULL) {
-    FreePool (Text);
     return;
   }
 
@@ -549,7 +577,8 @@ ShengOtaBootGuard (
 
   ShengOtaParseId (Text, "default_id=", "xnu", DefaultId, sizeof (DefaultId));
   ShengOtaParseId (Text, "fallback_id=", "xnu-prev", FallbackId, sizeof (FallbackId));
-  FreePool (Text);
+  DefaultId[sizeof (DefaultId) - 1]   = '\0';
+  FallbackId[sizeof (FallbackId) - 1] = '\0';
 
   if (Attempts < 9) {
     Attempts++;
@@ -558,25 +587,44 @@ ShengOtaBootGuard (
   RolledBack = (Attempts > MaxFailures);
   TargetId   = RolledBack ? FallbackId : DefaultId;
 
+  Switched = FALSE;
   for (Index = 0; Index < Config->EntryCount; Index++) {
     if ((Config->Entries[Index].Id != NULL) &&
         (AsciiStrCmp (Config->Entries[Index].Id, TargetId) == 0) &&
         (Config->Entries[Index].Confirm == NULL))
     {
       Config->DefaultIndex = Index;
+      Switched             = TRUE;
       break;
     }
   }
 
-  if (Index == Config->EntryCount) {
+  if (!Switched) {
     UniXNULog ("ota: entry '%a' not found; keeping menu default", TargetId);
+  }
+
+  //
+  // Only a rollback that actually switched the default may be recorded
+  // as rolled-back. If the fallback entry is missing (or needs
+  // confirmation), stay in state=trial so the next boot retries the
+  // fallback instead of silently giving up on it.
+  //
+  if (RolledBack && !Switched) {
+    UniXNULog ("ota: WARNING fallback entry '%a' unavailable; staying in trial state",
+               FallbackId);
+    RolledBack = FALSE;
   }
 
   if (RolledBack) {
     AsciiStrCpyS (Config->Notice, sizeof (Config->Notice),
                   "OTA trial failed: booting previous version");
+    Config->Notice[sizeof (Config->Notice) - 1] = '\0';
     UniXNULog ("ota: %u unconfirmed trial boots (max %u), defaulting to '%a'",
                (UINT32)Attempts, (UINT32)MaxFailures, FallbackId);
+  } else if (Attempts > MaxFailures) {
+    UniXNULog ("ota: %u unconfirmed trial boots (max %u) but fallback unavailable; "
+               "keeping menu default, state stays trial",
+               (UINT32)Attempts, (UINT32)MaxFailures);
   } else {
     UniXNULog ("ota: trial boot %u of %u, defaulting to '%a'",
                (UINT32)Attempts, (UINT32)MaxFailures, DefaultId);
@@ -594,6 +642,7 @@ ShengOtaBootGuard (
   AsciiSPrint (Out + AsciiStrLen (Out), sizeof (Out) - AsciiStrLen (Out),
                "\nattempts=%u\nmax_failures=%u\ndefault_id=%a\nfallback_id=%a\n",
                (UINT32)Attempts, (UINT32)MaxFailures, DefaultId, FallbackId);
+  Out[sizeof (Out) - 1] = '\0';
   if (!ShengOtaWriteFile (Config->Volume, SHENG_OTA_STATE_PATH, Out, AsciiStrLen (Out))) {
     UniXNULog ("ota: WARNING could not write boot-state; attempt count may not persist");
   }
@@ -607,189 +656,380 @@ ShengOtaBootGuard (
 '''
 
 
-def patch_ota_guard(unilib: Path) -> None:
+
+# ---------------------------------------------------------------------------
+# Strict patch engine (S12/S13)
+#
+# Every anchor must occur exactly `count` times in the pristine file
+# (count is 1 unless a call site is genuinely duplicated upstream, e.g.
+# the two full-frame FillRect calls in Ui.c). 0 or >count occurrences is
+# a hard error: the upstream tree moved and guessing would corrupt it.
+#
+# Applied state is recognised by the exact replacement text (the
+# "signature"): re-running on a patched tree is a no-op and never
+# injects a second copy. A signature count between 1 and count-1, a
+# signature count above count (double injection), extra anchor copies
+# next to an applied signature, or a leftover fragment of a large
+# injection (partial_signatures: helper names from an interrupted or
+# older-version patch) are all hard errors.
+#
+# Items are grouped by feature. Within one group the tree must be
+# either fully pristine or fully patched; a mix is a partial
+# application and stops the run before anything is written. Between
+# groups resuming is allowed (e.g. enabling the OTA guard on a tree
+# previously patched with --no-ota-guard). All groups are preflighted
+# before any file is written, replacements are simulated in memory and
+# post-checked, and each file is replaced atomically.
+# ---------------------------------------------------------------------------
+
+import os
+
+
+# Plain classes, not dataclasses: CI loads this file via importlib
+# without registering it in sys.modules, which breaks @dataclass.
+class PatchItem:
+    __slots__ = ("group", "path", "old", "new", "label", "count",
+                 "partial_signatures")
+
+    def __init__(self, group, path, old, new, label, count=1,
+                 partial_signatures=()):
+        self.group = group
+        self.path = path
+        self.old = old
+        self.new = new
+        self.label = label
+        self.count = count
+        # Fragments that only exist once this item (or an older version
+        # of it) has been injected. Present without the full signature
+        # means a partial / legacy application: refuse to inject again.
+        self.partial_signatures = partial_signatures
+
+    @property
+    def expected_old_after(self) -> int:
+        # Anchors contained in their own replacement (e.g. an added line
+        # after the anchor line) remain visible exactly this many times.
+        return self.count * self.new.count(self.old)
+
+
+class FileCopy:
+    __slots__ = ("src", "dst", "label")
+
+    def __init__(self, src, dst, label):
+        self.src = src
+        self.dst = dst
+        self.label = label
+
+
+def _classify(item: PatchItem, text: str) -> str:
+    """Return 'applied' or 'pending'; raise SystemExit on any ambiguity."""
+    sig = text.count(item.new)
+    anchors = text.count(item.old)
+    if sig == item.count:
+        if anchors != item.expected_old_after:
+            raise SystemExit(
+                f"error: {item.path}: {item.label}: patch is present but found "
+                f"{anchors} anchor copies (expected {item.expected_old_after}); "
+                "tree is partially patched or upstream changed. "
+                "Restore a pristine tree and re-run."
+            )
+        return "applied"
+    if sig == 0:
+        for fragment in item.partial_signatures:
+            if fragment in text:
+                raise SystemExit(
+                    f"error: {item.path}: {item.label}: found fragment "
+                    f"{fragment!r} but not the full patch; partial or "
+                    "older-version application. Restore a pristine tree "
+                    "and re-run (refusing to inject a second copy)."
+                )
+        if anchors != item.count:
+            raise SystemExit(
+                f"error: {item.path}: expected {item.count} match(es) for "
+                f"{item.label}, found {anchors}; upstream anchor moved or "
+                "is ambiguous. Refusing to guess."
+            )
+        return "pending"
+    raise SystemExit(
+        f"error: {item.path}: {item.label}: found {sig} copies of the "
+        f"patched text (expected 0 or {item.count}); partial or double "
+        "application. Restore a pristine tree and re-run."
+    )
+
+
+def apply_plan(items: list[PatchItem], copies: list[FileCopy]) -> None:
+    """Preflight every item, then apply pending ones. Nothing is
+    written if preflight fails."""
+    for copy in copies:
+        if not copy.src.is_file():
+            raise SystemExit(f"error: {copy.label}: source file missing: {copy.src}")
+
+    texts: dict[Path, str] = {}
+    for item in items:
+        if item.path not in texts:
+            if not item.path.is_file():
+                raise SystemExit(f"error: {item.label}: file not found: {item.path}")
+            texts[item.path] = item.path.read_text(encoding="utf-8")
+
+    states: dict[str, set[str]] = {}
+    pending: list[PatchItem] = []
+    for item in items:
+        state = _classify(item, texts[item.path])
+        states.setdefault(item.group, set()).add(state)
+        if state == "pending":
+            pending.append(item)
+    for group, seen in states.items():
+        if len(seen) > 1:
+            labels = [i.label for i in items if i.group == group]
+            raise SystemExit(
+                f"error: patch group {group!r} is partially applied "
+                f"(items: {', '.join(labels)}). Restore a pristine tree "
+                "for this component and re-run; refusing to patch on top "
+                "of a half-applied group."
+            )
+
+    # Simulate all pending replacements in memory first.
+    for item in pending:
+        text = texts[item.path]
+        if text.count(item.old) != item.count:
+            raise SystemExit(
+                f"error: {item.path}: {item.label}: anchor count changed "
+                f"during patching (found {text.count(item.old)}, expected "
+                f"{item.count}); nothing was written."
+            )
+        texts[item.path] = text.replace(item.old, item.new, item.count)
+
+    # Post-check every item against the final in-memory text.
+    for item in items:
+        text = texts[item.path]
+        if text.count(item.new) != item.count or text.count(item.old) != item.expected_old_after:
+            raise SystemExit(
+                f"error: {item.path}: {item.label}: post-patch verification "
+                f"failed (patched copies={text.count(item.new)}, anchors="
+                f"{text.count(item.old)}); nothing was written."
+            )
+
+    # Whole-file copies (driver sources, boot-flag header). Idempotent:
+    # same content every run; verified byte-for-byte after copying.
+    for copy in copies:
+        copy.dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(copy.src, copy.dst)
+        if copy.dst.read_bytes() != copy.src.read_bytes():
+            raise SystemExit(f"error: {copy.label}: copy verification failed: {copy.dst}")
+
+    changed = {item.path for item in pending}
+    for path in sorted(changed):
+        tmp = path.with_name(path.name + ".multiboot-tmp")
+        tmp.write_text(texts[path], encoding="utf-8", newline="\n")
+        shutil.copymode(path, tmp)
+        os.replace(tmp, path)
+
+
+def _ota_guard_items(unilib: Path) -> list[PatchItem]:
     """esp dual-slot OTA guard: count trial boots in Config.c (strict anchors).
 
     Anchors verified against companion-pins core commit
     114d5fa7cfd0a8108a5c40e95dea0fd6c6aa1197 (package/UniXNUPkg/Library/
-    UniXNULib/Config.c): each occurs exactly once there. replace_once
-    raises (build fails) if an anchor is missing or ambiguous, and is a
-    no-op when the patch is already present (idempotent).
+    UniXNULib/Config.c): each occurs exactly once there.
     """
     config_c = unilib / "Config.c"
-    replace_once(
-        config_c,
-        "VOID\nUniXNUConfigLoad (\n",
-        OTA_GUARD_C + "VOID\nUniXNUConfigLoad (\n",
-        "Config.c OTA guard helper",
-    )
-    replace_once(
-        config_c,
-        "        Config->DefaultIndex = Safe;\n"
-        "        break;\n"
-        "      }\n"
-        "    }\n"
-        "  }\n"
-        "}\n",
-        "        Config->DefaultIndex = Safe;\n"
-        "        break;\n"
-        "      }\n"
-        "    }\n"
-        "  }\n"
-        "\n"
-        "  ShengOtaBootGuard (Config);\n"
-        "}\n",
-        "Config.c OTA guard call",
-    )
+    return [
+        PatchItem(
+            "unixnu-ota-guard", config_c,
+            "VOID\nUniXNUConfigLoad (\n",
+            OTA_GUARD_C + "VOID\nUniXNUConfigLoad (\n",
+            "Config.c OTA guard helper",
+            partial_signatures=("ShengOtaBootGuard", "SHENG_OTA_STATE_PATH"),
+        ),
+        PatchItem(
+            "unixnu-ota-guard", config_c,
+            "        Config->DefaultIndex = Safe;\n"
+            "        break;\n"
+            "      }\n"
+            "    }\n"
+            "  }\n"
+            "}\n",
+            "        Config->DefaultIndex = Safe;\n"
+            "        break;\n"
+            "      }\n"
+            "    }\n"
+            "  }\n"
+            "\n"
+            "  ShengOtaBootGuard (Config);\n"
+            "}\n",
+            "Config.c OTA guard call",
+            partial_signatures=("ShengOtaBootGuard (Config);",),
+        ),
+    ]
 
 
-def replace_count(path: Path, old: str, new: str, label: str, count: int) -> None:
-    text = path.read_text(encoding="utf-8")
-    if new in text:
-        return
-    if text.count(old) != count:
-        raise SystemExit(f"error: {path}: expected {count} matches for {label}, found {text.count(old)}")
-    path.write_text(text.replace(old, new), encoding="utf-8", newline="\n")
-
-
-def patch_background(unilib: Path) -> None:
+def _background_items(unilib: Path) -> list[PatchItem]:
     """[ui] background="background.bmp": BMP boot-menu background (strict anchors)."""
+    g = "unixnu-background"
     internal_h = unilib / "Internal.h"
-    replace_once(
-        internal_h,
-        "  CHAR16         *Title;\n  UINTN          Scale;",
-        "  CHAR16         *Title;\n"
-        "  CHAR16         *Background;       ///< [ui] background BMP path, NULL = solid.\n"
-        "  UINTN          Scale;",
-        "Internal.h config Background",
-    )
-    replace_once(
-        internal_h,
-        "  CHAR16                          SourceHint[96];   ///< Cached config source label for footer.\n} UNIXNU_UI;",
-        "  CHAR16                          SourceHint[96];   ///< Cached config source label for footer.\n"
-        "  EFI_GRAPHICS_OUTPUT_BLT_PIXEL   *BackgroundPixels; ///< Panel-sized cached background, NULL = solid.\n"
-        "  BOOLEAN                         BackgroundTried;   ///< Background load attempted (once).\n"
-        "} UNIXNU_UI;",
-        "Internal.h UI background cache",
-    )
-    replace_once(
-        internal_h,
-        "VOID\nUniXNUUiDrawFrame (\n  IN UNIXNU_UI      *Ui,\n  IN UNIXNU_CONFIG  *Config\n  );\n",
-        "VOID\nUniXNUUiDrawFrame (\n  IN UNIXNU_UI      *Ui,\n  IN UNIXNU_CONFIG  *Config\n  );\n"
-        "\n"
-        "//\n"
-        "// [ui] background BMP (Ui.c): draw the full-panel background (loading and\n"
-        "// caching it on first use, solid-color fallback), or redraw one region of\n"
-        "// the cached image. Rect returns FALSE when no image is cached.\n"
-        "//\n"
-        "VOID\n"
-        "UniXNUUiDrawBackground (\n"
-        "  IN UNIXNU_UI      *Ui,\n"
-        "  IN UNIXNU_CONFIG  *Config\n"
-        "  );\n"
-        "\n"
-        "BOOLEAN\n"
-        "UniXNUUiDrawBackgroundRect (\n"
-        "  IN UNIXNU_UI  *Ui,\n"
-        "  IN UINTN      X,\n"
-        "  IN UINTN      Y,\n"
-        "  IN UINTN      W,\n"
-        "  IN UINTN      H\n"
-        "  );\n",
-        "Internal.h background prototypes",
-    )
-
     config_c = unilib / "Config.c"
-    replace_once(
-        config_c,
-        '  Config->Title   = UniXNUAsciiToUnicode (TomlGetString (Ui, "title", "UniXNU"));\n',
-        '  Config->Title   = UniXNUAsciiToUnicode (TomlGetString (Ui, "title", "UniXNU"));\n'
-        '  Config->Background = MakePath (UNIXNU_CONFIG_DIR, TomlGetString (Ui, "background", NULL));\n',
-        "Config.c [ui] background",
-    )
-
     ui_c = unilib / "Ui.c"
-    replace_once(
-        ui_c,
-        "  Ui->Gop->Blt (Ui->Gop, &Color, EfiBltVideoFill, 0, 0, X, Y, W, H, 0);\n}\n",
-        "  Ui->Gop->Blt (Ui->Gop, &Color, EfiBltVideoFill, 0, 0, X, Y, W, H, 0);\n}\n" + BACKGROUND_C,
-        "Ui.c background loader",
-    )
-    replace_count(
-        ui_c,
-        "  FillRect (Ui, 0, 0, Ui->Width, Ui->Height, mBackground);\n",
-        "  UniXNUUiDrawBackground (Ui, Config);\n",
-        "Ui.c full-frame background",
-        2,
-    )
-    replace_once(
-        ui_c,
-        "  FillRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch, mBackground);\n",
-        "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch)) {\n"
-        "    FillRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch, mBackground);\n"
-        "  }\n",
-        "Ui.c portrait status background",
-    )
-    replace_once(
-        ui_c,
-        "  FillRect (Ui, 0, Y, Ui->Width, Ch, mBackground);\n",
-        "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, Ch)) {\n"
-        "    FillRect (Ui, 0, Y, Ui->Width, Ch, mBackground);\n"
-        "  }\n",
-        "Ui.c status background",
-    )
-
     oc_c = unilib / "UiOcLike.c"
-    replace_once(
-        oc_c,
-        "  FillRect (Ui, 0, 0, Ui->Width, Ui->Height, mBackground);\n",
-        "  UniXNUUiDrawBackground (Ui, Config);\n",
-        "UiOcLike.c full-frame background",
-    )
-    replace_count(
-        oc_c,
-        "    FillRect (Ui, 0, Y, Ui->Width, ClearH, mBackground);\n",
-        "    if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, ClearH))\n"
-        "      FillRect (Ui, 0, Y, Ui->Width, ClearH, mBackground);\n",
-        "UiOcLike.c status background",
-        2,
-    )
-    replace_once(
-        oc_c,
-        "  FillRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui), mBackground);\n",
-        "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui))) {\n"
-        "    FillRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui), mBackground);\n"
-        "  }\n",
-        "UiOcLike.c line2 background",
-    )
+    return [
+        PatchItem(
+            g, internal_h,
+            "  CHAR16         *Title;\n  UINTN          Scale;",
+            "  CHAR16         *Title;\n"
+            "  CHAR16         *Background;       ///< [ui] background BMP path, NULL = solid.\n"
+            "  UINTN          Scale;",
+            "Internal.h config Background",
+            partial_signatures=("CHAR16         *Background;",),
+        ),
+        PatchItem(
+            g, internal_h,
+            "  CHAR16                          SourceHint[96];   ///< Cached config source label for footer.\n} UNIXNU_UI;",
+            "  CHAR16                          SourceHint[96];   ///< Cached config source label for footer.\n"
+            "  EFI_GRAPHICS_OUTPUT_BLT_PIXEL   *BackgroundPixels; ///< Panel-sized cached background, NULL = solid.\n"
+            "  BOOLEAN                         BackgroundTried;   ///< Background load attempted (once).\n"
+            "} UNIXNU_UI;",
+            "Internal.h UI background cache",
+            partial_signatures=("BackgroundPixels", "BackgroundTried"),
+        ),
+        PatchItem(
+            g, internal_h,
+            "VOID\nUniXNUUiDrawFrame (\n  IN UNIXNU_UI      *Ui,\n  IN UNIXNU_CONFIG  *Config\n  );\n",
+            "VOID\nUniXNUUiDrawFrame (\n  IN UNIXNU_UI      *Ui,\n  IN UNIXNU_CONFIG  *Config\n  );\n"
+            "\n"
+            "//\n"
+            "// [ui] background BMP (Ui.c): draw the full-panel background (loading and\n"
+            "// caching it on first use, solid-color fallback), or redraw one region of\n"
+            "// the cached image. Rect returns FALSE when no image is cached.\n"
+            "//\n"
+            "VOID\n"
+            "UniXNUUiDrawBackground (\n"
+            "  IN UNIXNU_UI      *Ui,\n"
+            "  IN UNIXNU_CONFIG  *Config\n"
+            "  );\n"
+            "\n"
+            "BOOLEAN\n"
+            "UniXNUUiDrawBackgroundRect (\n"
+            "  IN UNIXNU_UI  *Ui,\n"
+            "  IN UINTN      X,\n"
+            "  IN UINTN      Y,\n"
+            "  IN UINTN      W,\n"
+            "  IN UINTN      H\n"
+            "  );\n",
+            "Internal.h background prototypes",
+            partial_signatures=("UniXNUUiDrawBackground",),
+        ),
+        PatchItem(
+            g, config_c,
+            '  Config->Title   = UniXNUAsciiToUnicode (TomlGetString (Ui, "title", "UniXNU"));\n',
+            '  Config->Title   = UniXNUAsciiToUnicode (TomlGetString (Ui, "title", "UniXNU"));\n'
+            # S21: MakePath returns NULL for a NULL path at the pinned core
+            # commit, but do not rely on it (an empty string would resolve
+            # to the config directory): only call it with a real path, and
+            # keep Background NULL (= solid colour) otherwise. A NULL
+            # return from MakePath (allocation failure) is also safe:
+            # LoadBackground checks Background for NULL before use.
+            "  {\n"
+            '    CONST CHAR8  *BackgroundPath = TomlGetString (Ui, "background", NULL);\n'
+            "\n"
+            "    Config->Background = ((BackgroundPath == NULL) || (BackgroundPath[0] == '\\0'))\n"
+            "                           ? NULL\n"
+            "                           : MakePath (UNIXNU_CONFIG_DIR, BackgroundPath);\n"
+            "  }\n",
+            "Config.c [ui] background",
+            partial_signatures=(
+                "Config->Background",
+                'MakePath (UNIXNU_CONFIG_DIR, TomlGetString (Ui, "background", NULL))',
+            ),
+        ),
+        PatchItem(
+            g, ui_c,
+            "  Ui->Gop->Blt (Ui->Gop, &Color, EfiBltVideoFill, 0, 0, X, Y, W, H, 0);\n}\n",
+            "  Ui->Gop->Blt (Ui->Gop, &Color, EfiBltVideoFill, 0, 0, X, Y, W, H, 0);\n}\n" + BACKGROUND_C,
+            "Ui.c background loader",
+            partial_signatures=("LoadBackground (", "UniXNUUiDrawBackgroundRect ("),
+        ),
+        PatchItem(
+            g, ui_c,
+            "  FillRect (Ui, 0, 0, Ui->Width, Ui->Height, mBackground);\n",
+            "  UniXNUUiDrawBackground (Ui, Config);\n",
+            "Ui.c full-frame background",
+            count=2,
+        ),
+        PatchItem(
+            g, ui_c,
+            "  FillRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch, mBackground);\n",
+            "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch)) {\n"
+            "    FillRect (Ui, 0, Y, Ui->Width, PORTRAIT_STATUS_ROWS * Pitch, mBackground);\n"
+            "  }\n",
+            "Ui.c portrait status background",
+        ),
+        PatchItem(
+            g, ui_c,
+            "  FillRect (Ui, 0, Y, Ui->Width, Ch, mBackground);\n",
+            "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, Ch)) {\n"
+            "    FillRect (Ui, 0, Y, Ui->Width, Ch, mBackground);\n"
+            "  }\n",
+            "Ui.c status background",
+        ),
+        PatchItem(
+            g, oc_c,
+            "  FillRect (Ui, 0, 0, Ui->Width, Ui->Height, mBackground);\n",
+            "  UniXNUUiDrawBackground (Ui, Config);\n",
+            "UiOcLike.c full-frame background",
+        ),
+        PatchItem(
+            g, oc_c,
+            "    FillRect (Ui, 0, Y, Ui->Width, ClearH, mBackground);\n",
+            "    if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, ClearH))\n"
+            "      FillRect (Ui, 0, Y, Ui->Width, ClearH, mBackground);\n",
+            "UiOcLike.c status background",
+            count=2,
+        ),
+        PatchItem(
+            g, oc_c,
+            "  FillRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui), mBackground);\n",
+            "  if (!UniXNUUiDrawBackgroundRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui))) {\n"
+            "    FillRect (Ui, 0, Y, Ui->Width, Line2ClearHeight (Ui), mBackground);\n"
+            "  }\n",
+            "UiOcLike.c line2 background",
+        ),
+    ]
 
 
-def patch_uefi_sheng(uefi: Path) -> None:
+def _uefi_items(uefi: Path) -> tuple[list[PatchItem], list[FileCopy]]:
+    g = "uefi-sheng"
     src_drv = DEVICE_ROOT / "firmware/drivers/ShengUfsBlockIoDxe"
     dst_drv = uefi / "Platforms/Xiaomi/shengPkg/Drivers/ShengUfsBlockIoDxe"
-    dst_drv.mkdir(parents=True, exist_ok=True)
-    for fname in ("ShengUfsBlockIoDxe.c", "ShengUfsBlockIoDxe.inf"):
-        shutil.copyfile(src_drv / fname, dst_drv / fname)
+    copies = [
+        FileCopy(src_drv / fname, dst_drv / fname, f"ShengUfsBlockIoDxe {fname}")
+        for fname in ("ShengUfsBlockIoDxe.c", "ShengUfsBlockIoDxe.inf")
+    ]
 
     dsc = uefi / "Platforms/Xiaomi/shengPkg/sheng.dsc"
-    replace_once(
-        dsc,
-        "  UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf",
-        "  UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf\n"
-        "  shengPkg/Drivers/ShengUfsBlockIoDxe/ShengUfsBlockIoDxe.inf",
-        "sheng.dsc ShengUfsBlockIoDxe",
-    )
-
     dxe_inc = uefi / "Platforms/Xiaomi/shengPkg/Include/DXE.inc"
-    replace_once(
-        dxe_inc,
-        "  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf",
-        "  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf\n"
-        "  INF shengPkg/Drivers/ShengUfsBlockIoDxe/ShengUfsBlockIoDxe.inf",
-        "DXE.inc ShengUfsBlockIoDxe",
-    )
-
     mm_c = uefi / "Platforms/Xiaomi/shengPkg/Library/MemoryMapLib/MemoryMapLib.c"
+    items = [
+        PatchItem(
+            g, dsc,
+            "  UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf",
+            "  UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf\n"
+            "  shengPkg/Drivers/ShengUfsBlockIoDxe/ShengUfsBlockIoDxe.inf",
+            "sheng.dsc ShengUfsBlockIoDxe",
+            partial_signatures=("ShengUfsBlockIoDxe/ShengUfsBlockIoDxe.inf",),
+        ),
+        PatchItem(
+            g, dxe_inc,
+            "  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf",
+            "  INF UniXNUPkg/Driver/UniXNURamDiskDxe/UniXNURamDiskDxe.inf\n"
+            "  INF shengPkg/Drivers/ShengUfsBlockIoDxe/ShengUfsBlockIoDxe.inf",
+            "DXE.inc ShengUfsBlockIoDxe",
+            partial_signatures=("ShengUfsBlockIoDxe/ShengUfsBlockIoDxe.inf",),
+        ),
+    ]
+    # MemoryMapLib anchors verified unique at the pinned uefi-sheng
+    # commit. The two "for (... ARRAY_SIZE (Inputs))" loops are told
+    # apart by their following line / preceding assignment, so each
+    # anchor occurs exactly once (previously the print-loop anchor
+    # matched twice and silently depended on patch order, and a missing
+    # anchor was silently skipped).
     mm_subs = [
         (
             '  {"IPC_ROUTER_TOP", 0x00400000, 0x00100000, AddDev, MMAP_IO, UNCACHEABLE, MmIO, NS_DEVICE},',
@@ -822,83 +1062,87 @@ def patch_uefi_sheng(uefi: Path) -> None:
             "Optional initrd inner loop",
         ),
         (
-            "  for (UINTN I = 0; I < ARRAY_SIZE (Inputs); I++) {",
-            "  for (UINTN I = 0; I < InputCount; I++) {",
+            "  for (UINTN I = 0; I < ARRAY_SIZE (Inputs); I++) {\n"
+            "    SHENG_RAM_RANGE Missing[SHENG_RANGE_LIMIT] = {Inputs[I]};",
+            "  for (UINTN I = 0; I < InputCount; I++) {\n"
+            "    SHENG_RAM_RANGE Missing[SHENG_RANGE_LIMIT] = {Inputs[I]};",
             "Optional initrd print loop",
         ),
     ]
-    for old, new, label in mm_subs:
-        text = mm_c.read_text(encoding="utf-8")
-        if new not in text and old in text:
-            replace_once(mm_c, old, new, label)
+    items += [PatchItem(g, mm_c, old, new, label) for old, new, label in mm_subs]
+    return items, copies
 
 
-def patch_unixnu_lib(unixnu: Path, ota_guard: bool = True) -> None:
+def _unixnu_items(unixnu: Path, ota_guard: bool = True) -> tuple[list[PatchItem], list[FileCopy]]:
     unilib = unixnu / "package/UniXNUPkg/Library/UniXNULib"
-    shutil.copyfile(DEVICE_ROOT / "firmware/selector/bootflag.h", unilib / "ShengBootFlag.h")
-
+    copies = [FileCopy(DEVICE_ROOT / "firmware/selector/bootflag.h",
+                       unilib / "ShengBootFlag.h", "ShengBootFlag.h")]
     internal_h = unilib / "Internal.h"
-    replace_once(
-        internal_h,
-        "  UniXNUActionTools\n} UNIXNU_ACTION;",
-        "  UniXNUActionTools,\n  UniXNUActionAndroid,\n  UniXNUActionFastboot\n} UNIXNU_ACTION;",
-        "Internal.h UNIXNU_ACTION",
-    )
-
     config_c = unilib / "Config.c"
-    replace_once(
-        config_c,
-        '    } else if (AsciiStrCmp (Action, "tools") == 0) {\n'
-        '      Entry->Action = UniXNUActionTools;\n'
-        '    } else {',
-        '    } else if (AsciiStrCmp (Action, "tools") == 0) {\n'
-        '      Entry->Action = UniXNUActionTools;\n'
-        '    } else if (AsciiStrCmp (Action, "android") == 0) {\n'
-        '      Entry->Action = UniXNUActionAndroid;\n'
-        '    } else if (AsciiStrCmp (Action, "fastboot") == 0) {\n'
-        '      Entry->Action = UniXNUActionFastboot;\n'
-        '    } else {',
-        "Config.c android/fastboot action",
-    )
-
-    patch_background(unilib)
-
-    if ota_guard:
-        patch_ota_guard(unilib)
-
     boot_c = unilib / "Boot.c"
-    replace_once(
-        boot_c,
-        '#include <Protocol/UniXNULoader.h>\n',
-        '#include <Protocol/UniXNULoader.h>\n' + SPMI_HELPER_C,
-        "Boot.c SPMI helper",
-    )
-    replace_once(
-        boot_c,
-        '    case UniXNUActionExit:\n'
-        '      UniXNULog ("action: exit");\n'
-        '      return EFI_SUCCESS;\n',
-        '    case UniXNUActionExit:\n'
-        '      UniXNULog ("action: exit");\n'
-        '      return EFI_SUCCESS;\n'
-        '    case UniXNUActionAndroid:\n'
-        '      UniXNULog ("action: android (SPMI SDAM 0x7149)");\n'
-        '      ShengSetBootFlagAndReset (FALSE);\n'
-        '      break;\n'
-        '    case UniXNUActionFastboot:\n'
-        '      UniXNULog ("action: fastboot (SPMI SDAM 0x7148)");\n'
-        '      ShengSetBootFlagAndReset (TRUE);\n'
-        '      break;\n',
-        "Boot.c RunAction android/fastboot",
-    )
+    items = [
+        PatchItem(
+            "unixnu-action", internal_h,
+            "  UniXNUActionTools\n} UNIXNU_ACTION;",
+            "  UniXNUActionTools,\n  UniXNUActionAndroid,\n  UniXNUActionFastboot\n} UNIXNU_ACTION;",
+            "Internal.h UNIXNU_ACTION",
+            partial_signatures=("UniXNUActionAndroid", "UniXNUActionFastboot"),
+        ),
+        PatchItem(
+            "unixnu-action", config_c,
+            '    } else if (AsciiStrCmp (Action, "tools") == 0) {\n'
+            '      Entry->Action = UniXNUActionTools;\n'
+            '    } else {',
+            '    } else if (AsciiStrCmp (Action, "tools") == 0) {\n'
+            '      Entry->Action = UniXNUActionTools;\n'
+            '    } else if (AsciiStrCmp (Action, "android") == 0) {\n'
+            '      Entry->Action = UniXNUActionAndroid;\n'
+            '    } else if (AsciiStrCmp (Action, "fastboot") == 0) {\n'
+            '      Entry->Action = UniXNUActionFastboot;\n'
+            '    } else {',
+            "Config.c android/fastboot action",
+            partial_signatures=('AsciiStrCmp (Action, "android")',
+                                'AsciiStrCmp (Action, "fastboot")'),
+        ),
+    ]
+    items += _background_items(unilib)
+    if ota_guard:
+        items += _ota_guard_items(unilib)
+    items += [
+        PatchItem(
+            "unixnu-boot-actions", boot_c,
+            '#include <Protocol/UniXNULoader.h>\n',
+            '#include <Protocol/UniXNULoader.h>\n' + SPMI_HELPER_C,
+            "Boot.c SPMI helper",
+            partial_signatures=("ShengSetBootFlagAndReset", "ShengSpmiFindSdam"),
+        ),
+        PatchItem(
+            "unixnu-boot-actions", boot_c,
+            '    case UniXNUActionExit:\n'
+            '      UniXNULog ("action: exit");\n'
+            '      return EFI_SUCCESS;\n',
+            '    case UniXNUActionExit:\n'
+            '      UniXNULog ("action: exit");\n'
+            '      return EFI_SUCCESS;\n'
+            '    case UniXNUActionAndroid:\n'
+            '      UniXNULog ("action: android (SPMI SDAM 0x7149)");\n'
+            '      ShengSetBootFlagAndReset (FALSE);\n'
+            '      break;\n'
+            '    case UniXNUActionFastboot:\n'
+            '      UniXNULog ("action: fastboot (SPMI SDAM 0x7148)");\n'
+            '      ShengSetBootFlagAndReset (TRUE);\n'
+            '      break;\n',
+            "Boot.c RunAction android/fastboot",
+            partial_signatures=("case UniXNUActionAndroid:", "case UniXNUActionFastboot:"),
+        ),
+    ]
+    return items, copies
 
 
-def patch_sheng_ufs(device: Path, part_label: str) -> None:
+def _sheng_ufs_items(device: Path, part_label: str) -> list[PatchItem]:
+    if part_label == "userdata":
+        return []
     p = device / "drivers/ShengUfs/RootLayout.h"
-    src = p.read_text(encoding="utf-8")
-    if f'"{part_label}"' in src or part_label == "userdata":
-        return
-
     old_head = '  static const char wanted[] = "userdata";\n  bool found = false;'
     new_head = (
         f'  static const char wantedDual[] = "{part_label}";\n'
@@ -935,8 +1179,35 @@ def patch_sheng_ufs(device: Path, part_label: str) -> None:
         '  }\n'
         '  if (!found || layout->userdataLast < layout->userdataFirst) {'
     )
-    for old, new in ((old_head, new_head), (old_match, new_match), (old_tail, new_tail)):
-        replace_once(p, old, new, f"ShengUfs/RootLayout.h ({part_label})")
+    # A tree already patched for a *different* label has wantedDual /
+    # foundDual fragments but not this label's signatures, so it is
+    # reported as partial/legacy instead of silently keeping the old
+    # label (the previous `if label in src: return` behaviour).
+    return [
+        PatchItem("sheng-ufs-label", p, old_head, new_head,
+                  f"ShengUfs/RootLayout.h head ({part_label})",
+                  partial_signatures=("wantedDual", "foundDual")),
+        PatchItem("sheng-ufs-label", p, old_match, new_match,
+                  f"ShengUfs/RootLayout.h match ({part_label})",
+                  partial_signatures=("matchDual",)),
+        PatchItem("sheng-ufs-label", p, old_tail, new_tail,
+                  f"ShengUfs/RootLayout.h tail ({part_label})",
+                  partial_signatures=("if (foundDual) {",)),
+    ]
+
+
+def patch_uefi_sheng(uefi: Path) -> None:
+    items, copies = _uefi_items(uefi)
+    apply_plan(items, copies)
+
+
+def patch_unixnu_lib(unixnu: Path, ota_guard: bool = True) -> None:
+    items, copies = _unixnu_items(unixnu, ota_guard=ota_guard)
+    apply_plan(items, copies)
+
+
+def patch_sheng_ufs(device: Path, part_label: str) -> None:
+    apply_plan(_sheng_ufs_items(device, part_label), [])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -948,9 +1219,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-ota-guard", action="store_true",
                     help="skip the esp dual-slot OTA trial counter (scripts/esp-ota/)")
     args = ap.parse_args(argv)
-    patch_uefi_sheng(args.uefi)
-    patch_unixnu_lib(args.unixnu, ota_guard=not args.no_ota_guard)
-    patch_sheng_ufs(args.device, args.macos_part)
+    # One combined plan: every anchor in every tree is preflighted
+    # before anything is written anywhere.
+    uefi_items, uefi_copies = _uefi_items(args.uefi)
+    unixnu_items, unixnu_copies = _unixnu_items(args.unixnu, ota_guard=not args.no_ota_guard)
+    items = uefi_items + unixnu_items + _sheng_ufs_items(args.device, args.macos_part)
+    apply_plan(items, uefi_copies + unixnu_copies)
     print(f"PASS: multiboot patches applied (macos_part={args.macos_part}, ota_guard={not args.no_ota_guard})")
     return 0
 
