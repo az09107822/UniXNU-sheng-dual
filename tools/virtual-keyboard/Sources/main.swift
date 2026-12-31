@@ -25,6 +25,14 @@
 //      （见 ../install-launch-agent.sh）；手动退出（正常退出）不会被拉起。
 //   8. 单实例：重复打开不会出现两个键盘打架。
 //   9. 窗口位置每次显示都夹回屏幕内，换分辨率/旋转后不会丢到屏幕外。
+//  10. 终端快捷键栏（^C/^D/^L/^R/Home/End/Tab/Esc）与编辑快捷键栏
+//      （复制/粘贴/剪切/全选/撤销）：借鉴 OPPO OPDTouchControl 悬浮
+//      迷你键盘“常用组合键做成大按钮、不用先按修饰键”的交互思路重写，
+//      不用其 SM8845P 驱动耦合的键盘/旋屏/锁屏实现。快捷栏按键带固定
+//      修饰键（Ctrl/Cmd），不吃掉用户已点亮的一次性修饰键。
+//  11. 停靠/悬浮两形态（借鉴 iPadOS 键盘停靠底部与悬浮小键盘两种形态）：
+//      停靠 = 贴屏幕底部、占满可见宽度、不可拖动；悬浮 = 可拖动小窗。
+//      两种形态下“✕ 关闭”都在顶栏最右、永远可用，面板永不抢焦点。
 //
 // 中文输入不在本程序里做：按键发给当前 App，由系统拼音或鼠须管（Rime）
 // 组合出候选词，候选条出现在光标附近；键盘上的“选1…选5/翻页”大按钮
@@ -147,6 +155,8 @@ final class BigKeyButton: NSButton {
 
 final class DragBarView: NSView {
     var titleText: String = ""
+    /// 停靠形态下关掉拖动（键盘贴死底部，拖不动也不会被误拖走）。
+    var draggable = true
     private var dragOffset: NSPoint = .zero
 
     override func draw(_ dirtyRect: NSRect) {
@@ -161,14 +171,14 @@ final class DragBarView: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        guard let window else { return }
+        guard draggable, let window else { return }
         let mouse = NSEvent.mouseLocation
         dragOffset = NSPoint(x: mouse.x - window.frame.origin.x,
                              y: mouse.y - window.frame.origin.y)
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let window else { return }
+        guard draggable, let window else { return }
         let mouse = NSEvent.mouseLocation
         window.setFrameOrigin(NSPoint(x: mouse.x - dragOffset.x,
                                       y: mouse.y - dragOffset.y))
@@ -223,6 +233,35 @@ private let keyRows: [[KeyDef]] = [
      KeyDef(label: "空格（选第一个词）", code: 49, units: 5.1),
      KeyDef(label: "←", code: 123), KeyDef(label: "→", code: 124),
      KeyDef(label: "↑", code: 126), KeyDef(label: "↓", code: 125)],
+]
+
+/// 快捷键栏的一颗键：键码 + 固定修饰键（不依赖一次性修饰键状态）。
+private struct ShortcutDef {
+    let label: String
+    let code: CGKeyCode
+    let flags: CGEventFlags
+}
+
+/// 编辑快捷键栏：复制/粘贴/剪切/全选/撤销，都是 Cmd+字母，一点到位。
+private let editShortcuts: [ShortcutDef] = [
+    ShortcutDef(label: "复制 ⌘C", code: 8, flags: .maskCommand),
+    ShortcutDef(label: "粘贴 ⌘V", code: 9, flags: .maskCommand),
+    ShortcutDef(label: "剪切 ⌘X", code: 7, flags: .maskCommand),
+    ShortcutDef(label: "全选 ⌘A", code: 0, flags: .maskCommand),
+    ShortcutDef(label: "撤销 ⌘Z", code: 6, flags: .maskCommand),
+]
+
+/// 终端快捷键栏（借鉴 OPPO 悬浮迷你键盘的终端键思路）：标签带大白话用途。
+/// ^C 停下正在跑的命令、^D 结束输入、^L 清屏、^R 找以前敲过的命令。
+private let terminalShortcuts: [ShortcutDef] = [
+    ShortcutDef(label: "^C 停下", code: 8, flags: .maskControl),
+    ShortcutDef(label: "^D 结束", code: 2, flags: .maskControl),
+    ShortcutDef(label: "^L 清屏", code: 37, flags: .maskControl),
+    ShortcutDef(label: "^R 找历史", code: 15, flags: .maskControl),
+    ShortcutDef(label: "Home 行首", code: 115, flags: []),
+    ShortcutDef(label: "End 行尾", code: 119, flags: []),
+    ShortcutDef(label: "Tab 补全", code: 48, flags: []),
+    ShortcutDef(label: "Esc 取消", code: 53, flags: []),
 ]
 
 // MARK: - 输入法切换（公开 Carbon TIS API，不模拟快捷键）
@@ -286,6 +325,13 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         get { CGFloat(UserDefaults.standard.double(forKey: "scale")) }
         set { UserDefaults.standard.set(Double(newValue), forKey: "scale") }
     }
+    /// 停靠（true，贴底部占满宽度）/ 悬浮（false，可拖动），记住上次选择。
+    private var docked: Bool {
+        get { UserDefaults.standard.bool(forKey: "docked") }
+        set { UserDefaults.standard.set(newValue, forKey: "docked") }
+    }
+    /// 切到停靠前悬浮窗的位置，切回来时放回原处。
+    private var floatingOrigin: NSPoint?
     private var pollTimer: Timer?
     private var lastStatusText = ""
     /// 最近一次“最前面”的非本程序 App，仅用于状态显示；发键时重新确认。
@@ -317,7 +363,13 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     }
 
     @objc private func screenChanged() {
-        clampToScreen(panel)
+        if docked {
+            // 停靠宽度跟着屏幕走（旋转/改分辨率后重新贴满底部）。
+            buildKeyboard()
+            if shouldShowKeyboard { showKeyboard() }
+        } else {
+            clampToScreen(panel)
+        }
         clampToScreen(orbPanel)
     }
 
@@ -330,6 +382,8 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(withTitle: "显示键盘", action: #selector(menuShow), keyEquivalent: "")
         menu.addItem(withTitle: "收起键盘", action: #selector(menuHide), keyEquivalent: "")
+        menu.addItem(withTitle: "切换停靠 / 悬浮", action: #selector(menuToggleDock),
+                     keyEquivalent: "")
         menu.addItem(.separator())
         menu.addItem(withTitle: "打开辅助功能设置（授权）",
                      action: #selector(menuOpenAccessibility), keyEquivalent: "")
@@ -341,6 +395,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
     @objc private func menuShow() { showKeyboard() }
     @objc private func menuHide() { minimizeKeyboard() }
+    @objc private func menuToggleDock() { toggleDock() }
     @objc private func menuOpenAccessibility() { openAccessibilitySettings() }
     @objc private func menuQuit() { NSApp.terminate(nil) } // 正常退出，LaunchAgent 不会拉起
 
@@ -363,17 +418,20 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
     private func buildKeyboard() {
         let s = scale
-        // 宽度不超过屏幕可见宽度，窄屏/竖屏时自动缩小，保证关闭按钮在屏内。
+        // 悬浮：宽度不超过屏幕可见宽度，窄屏/竖屏时自动缩小，保证关闭按钮在屏内。
+        // 停靠：占满可见宽度贴底部（iPadOS 停靠键盘形态），变大/变小只影响高度。
         let screenWidth = NSScreen.main?.visibleFrame.width ?? 1200
-        let width = min(1020 * s, screenWidth - 16)
+        let width = docked ? screenWidth : min(1020 * s, screenWidth - 16)
         let unit = width / 14.0            // 每行约 14 个键宽
         let keyHeight: CGFloat = 62 * s
         let gap: CGFloat = 6
         let topBarHeight: CGFloat = 58
         let statusHeight: CGFloat = 40
         let candidateHeight: CGFloat = 56 * s
+        let shortcutHeight: CGFloat = 54 * s   // 编辑栏、终端栏各一行
         let rowsHeight = CGFloat(keyRows.count) * (keyHeight + gap)
-        let height = topBarHeight + statusHeight + candidateHeight + rowsHeight + gap * 2
+        let height = topBarHeight + statusHeight + candidateHeight
+            + (shortcutHeight + gap) * 2 + rowsHeight + gap * 3
 
         let oldOrigin = panel?.frame.origin
         panel?.orderOut(nil)
@@ -386,36 +444,42 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         backdrop.blendingMode = .behindWindow
         backdrop.state = .active
         backdrop.wantsLayer = true
-        backdrop.layer?.cornerRadius = 18
+        backdrop.layer?.cornerRadius = docked ? 0 : 18
         backdrop.layer?.masksToBounds = true
         root.addSubview(backdrop)
 
-        // —— 顶栏：左边拖拽区，右边永远是 大/小、收起、关闭 ——
+        // —— 顶栏：左边拖拽区，右边永远是 停靠/悬浮、大/小、收起、关闭 ——
+        // 关闭按钮在最右、最大、红色，两种形态下位置不变、永远可用。
         let topY = height - topBarHeight
         let dragBar = DragBarView(frame: NSRect(x: 0, y: topY, width: width, height: topBarHeight))
-        dragBar.titleText = "虚拟键盘（按住这里拖动）"
+        dragBar.titleText = docked ? "虚拟键盘（已停靠底部）" : "虚拟键盘（按住这里拖动）"
+        dragBar.draggable = !docked
         root.addSubview(dragBar)
 
-        let closeW: CGFloat = 132, minW: CGFloat = 132, sizeW: CGFloat = 104
+        let closeW: CGFloat = 132, minW: CGFloat = 132, sizeW: CGFloat = 104, dockW: CGFloat = 132
         let btnH: CGFloat = 46
         let btnY = topY + (topBarHeight - btnH) / 2
-        let closeBtn = makeButton(title: "✕ 关闭", frame: NSRect(
-            x: width - closeW - 10, y: btnY, width: closeW, height: btnH),
-            background: .systemRed, foreground: .white, fontSize: 22)
+        var rightEdge = width - 10
+        func topButton(_ title: String, _ w: CGFloat, _ bg: NSColor, _ fg: NSColor,
+                       _ fontSize: CGFloat) -> BigKeyButton {
+            rightEdge -= w
+            let btn = makeButton(title: title,
+                                 frame: NSRect(x: rightEdge, y: btnY, width: w, height: btnH),
+                                 background: bg, foreground: fg, fontSize: fontSize)
+            rightEdge -= 10
+            root.addSubview(btn)
+            return btn
+        }
+        let closeBtn = topButton("✕ 关闭", closeW, .systemRed, .white, 22)
         closeBtn.onPress = { [weak self] in self?.closeKeyboard() }
-        root.addSubview(closeBtn)
-
-        let minBtn = makeButton(title: "— 收起", frame: NSRect(
-            x: width - closeW - minW - 20, y: btnY, width: minW, height: btnH),
-            background: NSColor(white: 0.85, alpha: 1), foreground: .black, fontSize: 22)
+        let minBtn = topButton("— 收起", minW, NSColor(white: 0.85, alpha: 1), .black, 22)
         minBtn.onPress = { [weak self] in self?.minimizeKeyboard() }
-        root.addSubview(minBtn)
-
-        let sizeBtn = makeButton(title: s > 1.05 ? "变小" : "变大", frame: NSRect(
-            x: width - closeW - minW - sizeW - 30, y: btnY, width: sizeW, height: btnH),
-            background: NSColor(white: 0.85, alpha: 1), foreground: .black, fontSize: 20)
+        let sizeBtn = topButton(s > 1.05 ? "变小" : "变大", sizeW,
+                                NSColor(white: 0.85, alpha: 1), .black, 20)
         sizeBtn.onPress = { [weak self] in self?.toggleSize() }
-        root.addSubview(sizeBtn)
+        let dockBtn = topButton(docked ? "悬浮" : "停靠底部", dockW,
+                                NSColor(white: 0.85, alpha: 1), .black, 20)
+        dockBtn.onPress = { [weak self] in self?.toggleDock() }
 
         // —— 状态栏：一行大白话（授权/输入法/目标 App）——
         statusLabel = NSTextField(labelWithString: "")
@@ -426,8 +490,33 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         statusLabel.lineBreakMode = .byTruncatingTail
         root.addSubview(statusLabel)
 
+        // —— 快捷键栏：编辑栏（紫）+ 终端栏（深灰），一点到位不用先按修饰键 ——
+        // 快捷键带固定修饰键发送，不吃掉已点亮的一次性修饰键（见 sendKey）。
+        var y = topY - statusHeight
+        func shortcutRow(_ defs: [ShortcutDef], background: NSColor, fontSize: CGFloat) {
+            y -= (shortcutHeight + gap)
+            let cell = (width - gap * CGFloat(defs.count + 1)) / CGFloat(defs.count)
+            for (index, def) in defs.enumerated() {
+                let x = gap + CGFloat(index) * (cell + gap)
+                let btn = makeButton(title: def.label,
+                                     frame: NSRect(x: x, y: y, width: cell,
+                                                   height: shortcutHeight),
+                                     background: background, foreground: .white,
+                                     fontSize: fontSize)
+                let captured = def
+                btn.onPress = { [weak self] in
+                    self?.sendKey(captured.code, extraFlags: captured.flags,
+                                  ignoreOneShot: true)
+                }
+                root.addSubview(btn)
+            }
+        }
+        shortcutRow(editShortcuts, background: .systemIndigo, fontSize: 22)
+        shortcutRow(terminalShortcuts, background: NSColor(white: 0.25, alpha: 1),
+                    fontSize: 19)
+
         // —— 候选条：替你按选词数字键/翻页键（候选词本身在光标附近）——
-        var y = topY - statusHeight - candidateHeight
+        y -= candidateHeight
         let candidateDefs: [(String, CGKeyCode)] = [
             ("选 1", 18), ("选 2", 19), ("选 3", 20), ("选 4", 21), ("选 5", 23),
             ("◀ 上一页", 27), ("下一页 ▶", 24),
@@ -469,7 +558,13 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         }
 
         panel.contentView = root
-        if let oldOrigin {
+        if docked, let screen = NSScreen.main {
+            // 停靠：贴可见区域底部、左对齐（宽度已占满可见宽度）。
+            let v = screen.visibleFrame
+            panel.setFrameOrigin(NSPoint(x: v.minX, y: v.minY))
+        } else if let floatingOrigin {
+            panel.setFrameOrigin(floatingOrigin)
+        } else if let oldOrigin {
             panel.setFrameOrigin(oldOrigin)
         } else if let screen = NSScreen.main {
             let v = screen.visibleFrame
@@ -516,6 +611,16 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
     private func toggleSize() {
         scale = scale > 1.05 ? 1.0 : 1.18
+        buildKeyboard()
+        if shouldShowKeyboard { showKeyboard() }
+    }
+
+    /// 停靠/悬浮切换：记住悬浮位置，两种形态下关闭按钮都在顶栏最右。
+    private func toggleDock() {
+        if !docked {
+            floatingOrigin = panel.frame.origin
+        }
+        docked = !docked
         buildKeyboard()
         if shouldShowKeyboard { showKeyboard() }
     }
@@ -579,7 +684,10 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     }
 
     /// 发一个按键给当前最前面的 App。任何一步不确定就停下并说明，绝不乱发。
-    private func sendKey(_ code: CGKeyCode, extraFlags: CGEventFlags = []) {
+    /// ignoreOneShot=true 给快捷键栏用：只带它自己的固定修饰键（Ctrl/Cmd），
+    /// 不合并、也不吃掉用户已点亮的一次性修饰键，避免 ^C 变成 ^⇧C 之类。
+    private func sendKey(_ code: CGKeyCode, extraFlags: CGEventFlags = [],
+                         ignoreOneShot: Bool = false) {
         guard AXIsProcessTrusted() else {
             setStatus("还没授权：点菜单栏“键盘”→“打开辅助功能设置”，把本程序的开关打开")
             return
@@ -594,10 +702,12 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
             return
         }
         var flags = extraFlags
-        if oneShot.contains("shift") { flags.insert(.maskShift) }
-        if oneShot.contains("ctrl") { flags.insert(.maskControl) }
-        if oneShot.contains("cmd") { flags.insert(.maskCommand) }
-        if oneShot.contains("alt") { flags.insert(.maskAlternate) }
+        if !ignoreOneShot {
+            if oneShot.contains("shift") { flags.insert(.maskShift) }
+            if oneShot.contains("ctrl") { flags.insert(.maskControl) }
+            if oneShot.contains("cmd") { flags.insert(.maskCommand) }
+            if oneShot.contains("alt") { flags.insert(.maskAlternate) }
+        }
 
         // privateState 事件源 + postToPid：借鉴 OPPO KeySender 的做法，
         // 事件只进目标 App，不经过全局拦截，物理键盘状态不受影响。
@@ -615,7 +725,9 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         down.postToPid(front.processIdentifier)
         up.postToPid(front.processIdentifier)
         lastTargetName = front.localizedName ?? ""
-        clearOneShot() // 一次性修饰键用完即松
+        if !ignoreOneShot {
+            clearOneShot() // 一次性修饰键用完即松（快捷键栏不吃它）
+        }
     }
 
     // MARK: 状态栏与健康检查（2 秒一次，不忙等、不抢焦点）
