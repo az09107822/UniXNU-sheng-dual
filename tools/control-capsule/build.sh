@@ -20,12 +20,22 @@ if ! command -v swiftc >/dev/null 2>&1; then
     exit 1
 fi
 
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+# 先编译到临时位置，全部成功后才替换旧版；失败不毁旧版。
+BUILD_TMP=$(mktemp -d "./.sheng-build.XXXXXX")
+APP_TMP="$BUILD_TMP/$APP"
+cleanup_build_tmp() {
+    case "${BUILD_TMP:-}" in
+        ./.sheng-build.*|*/.sheng-build.*) [ -n "$BUILD_TMP" ] && [ -d "$BUILD_TMP" ] && rm -rf -- "$BUILD_TMP" ;;
+    esac
+}
+trap cleanup_build_tmp EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+mkdir -p "$APP_TMP/Contents/MacOS"
 
-swiftc -O -framework AppKit -o "$APP/Contents/MacOS/$BIN" ControlCapsule.swift
+swiftc -O -target arm64-apple-macos13.0 -framework AppKit -o "$APP_TMP/Contents/MacOS/$BIN" ControlCapsule.swift
 
-cat > "$APP/Contents/Info.plist" <<'PLIST'
+cat > "$APP_TMP/Contents/Info.plist" <<'PLIST'
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -52,16 +62,44 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-# 本地 ad-hoc 签名，避免 Gatekeeper 直接拦下（失败也不致命）
-codesign --force --deep --sign - "$APP" 2>/dev/null || true
+# 本地 ad-hoc 签名，避免 Gatekeeper 直接拦下；签名失败即停，不交付没签好的包。
+if ! codesign --force --deep --sign - "$APP_TMP"; then
+    echo "错误：签名失败，停止，旧版未动。" >&2
+    exit 1
+fi
+
+# 编译+签名都成功后才替换旧版；替换失败把旧版挪回来。
+if [ -e "$APP" ] || [ -L "$APP" ]; then
+    mv "$APP" "$BUILD_TMP/old.app"
+fi
+if ! mv "$APP_TMP" "$APP"; then
+    if [ -e "$BUILD_TMP/old.app" ]; then mv "$BUILD_TMP/old.app" "$APP"; fi
+    echo "错误：新版替换旧版失败，已保留旧版。" >&2
+    exit 1
+fi
 
 echo "好了：$APP"
 
 if [ "${INSTALL:-0}" = "1" ]; then
     DEST="$HOME/Applications/$APP"
     mkdir -p "$HOME/Applications"
-    rm -rf "$DEST"
-    ditto "$APP" "$DEST"
+    # 先复制到临时位置，成功后才替换已安装的旧版，失败不毁旧版。
+    INSTALL_TMP=$(mktemp -d "$HOME/Applications/.sheng-install.XXXXXX")
+    if ditto "$APP" "$INSTALL_TMP/$APP" 2>/dev/null || { rm -rf -- "$INSTALL_TMP/$APP"; cp -R "$APP" "$INSTALL_TMP/$APP"; }; then
+        if [ -e "$DEST" ] || [ -L "$DEST" ]; then mv "$DEST" "$INSTALL_TMP/old.app"; fi
+        if ! mv "$INSTALL_TMP/$APP" "$DEST"; then
+            if [ -e "$INSTALL_TMP/old.app" ]; then mv "$INSTALL_TMP/old.app" "$DEST"; fi
+            echo "错误：安装替换失败，已保留旧版。" >&2
+            case "$INSTALL_TMP" in */.sheng-install.*) rm -rf -- "$INSTALL_TMP" ;; esac
+            exit 1
+        fi
+    else
+        echo "错误：复制到 ~/Applications 失败，旧版未动。" >&2
+        case "$INSTALL_TMP" in */.sheng-install.*) rm -rf -- "$INSTALL_TMP" ;; esac
+        exit 1
+    fi
+    case "$INSTALL_TMP" in */.sheng-install.*) rm -rf -- "$INSTALL_TMP" ;; esac
+
     echo "已安装到：$DEST"
 fi
 echo "双击打开即可。建议加入登录项，开机自动出现（见 README）。"

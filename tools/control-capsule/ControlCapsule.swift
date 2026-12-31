@@ -476,20 +476,40 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         return String(text[range])
     }
 
-    /// 锁屏：点两次确认。优先 CGSession 真正锁到登录界面，
-    /// 没有它就退回 pmset displaysleepnow 熄屏（是否要输密码看系统设置）。
+    /// 锁屏：点两次确认。优先 CGSession 真正锁到登录界面；
+    /// 它不存在或退出码非 0（没锁成）就退回 pmset displaysleepnow
+    /// 熄屏。结果按退出码如实报告：没锁成绝不说「已锁屏」，
+    /// 熄屏也明说只是熄屏、是否要输密码看系统设置。
     private func lockScreen() {
         guard confirmOrArm("lock", hint: "再点一次「🔒 锁屏」确认锁屏（5 秒内）。") else {
             return
         }
+        say("正在锁屏…")
         let cgSession = "/System/Library/CoreServices/Menu Extras/User.menu"
             + "/Contents/Resources/CGSession"
-        if FileManager.default.isExecutableFile(atPath: cgSession) {
-            runCommand(cgSession, ["-suspend"]) { _, _ in }
-        } else {
-            runCommand("/usr/bin/pmset", ["displaysleepnow"]) { _, _ in }
+        let fallbackToSleep: () -> Void = { [weak self] in
+            guard let self else { return }
+            self.runCommand("/usr/bin/pmset", ["displaysleepnow"]) { _, status in
+                if status == 0 {
+                    self.say("已熄屏（这不一定是锁屏：唤醒后要不要输密码，"
+                             + "看系统设置里「需要密码」的设置）。")
+                } else {
+                    self.say("锁屏失败，屏幕也没熄。请用苹果菜单 →「锁定屏幕」。")
+                }
+            }
         }
-        say("已锁屏。")
+        if FileManager.default.isExecutableFile(atPath: cgSession) {
+            runCommand(cgSession, ["-suspend"]) { [weak self] _, status in
+                guard let self else { return }
+                if status == 0 {
+                    self.say("已锁屏。")
+                } else {
+                    fallbackToSleep()
+                }
+            }
+        } else {
+            fallbackToSleep()
+        }
     }
 
     /// 亮度：macOS 没有公开的调亮度接口给普通程序（OPPO 的做法依赖其
