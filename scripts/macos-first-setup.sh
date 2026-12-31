@@ -8,6 +8,10 @@
 #   ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh  # 不要虚拟键盘
 #   ENABLE_WALLPAPER=0 sh macos-first-setup.sh         # 不要壁纸
 #   ENABLE_POWER_SAVE=0 sh macos-first-setup.sh        # 不要省电段（整段跳过）
+#   ENABLE_INSTALL_TOOLS=0 sh macos-first-setup.sh     # 不要自动装工具包
+#   ENABLE_LOGIN_ITEMS=0 sh macos-first-setup.sh       # 工具不要开机自动出现
+# 工具包：自动找已编译好的 sheng-tools（本脚本同目录 / esp 分区 / 下载文件夹），
+# 装到 ~/sheng-tools 并把常用工具加入登录项。找不到只提示，不报错。
 # 省电段里每一小项也能单独关（见下面 POWER_SAVE_* 变量）；
 # 省电段要用 sudo 改电源设置，会让你输一次开机密码（输的时候不显示，正常）。
 # 可重复运行。中文界面要注销重新登录（或重启）才生效。
@@ -19,6 +23,8 @@ ENABLE_CHINESE=${ENABLE_CHINESE:-1}
 ENABLE_VIRTUAL_KEYBOARD=${ENABLE_VIRTUAL_KEYBOARD:-1}
 ENABLE_WALLPAPER=${ENABLE_WALLPAPER:-1}
 ENABLE_POWER_SAVE=${ENABLE_POWER_SAVE:-1}
+ENABLE_INSTALL_TOOLS=${ENABLE_INSTALL_TOOLS:-1}
+ENABLE_LOGIN_ITEMS=${ENABLE_LOGIN_ITEMS:-1}
 # 省电小项（只在 ENABLE_POWER_SAVE=1 时生效，每项可单独关）：
 POWER_SAVE_POWERNAP=${POWER_SAVE_POWERNAP:-1}          # 1=关 powernap（熄屏后台唤醒同步）
 POWER_SAVE_TCPKEEPALIVE=${POWER_SAVE_TCPKEEPALIVE:-1}  # 1=关 tcpkeepalive（熄屏保持网络唤醒）
@@ -96,6 +102,90 @@ if [ "$ENABLE_POWER_SAVE" = "1" ]; then
         && echo "已设为 ${POWER_SAVE_DISPLAYSLEEP_MIN} 分钟没操作就自动熄屏。" \
         || echo "自动熄屏没改成功，跳过，不影响其他设置。" ;;
   esac
+fi
+
+# --- 工具包自动安装（已编译好的 sheng-tools）--------------------------------
+# 来源优先级：SHENG_TOOLS_ZIP 环境变量 > 本脚本同目录 > esp 分区
+# （/Volumes/*/sheng-tools/sheng-tools.zip，刷引导时随 esp-bundle 带过来）
+# > ~/Downloads。装到 ~/sheng-tools，控制胶囊等工具按这个位置互相查找。
+if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
+  TOOLS_DEST="$HOME/sheng-tools"
+  SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+  TOOLS_ZIP=""
+  TOOLS_SRC_DIR=""
+  for candidate in \
+    "${SHENG_TOOLS_ZIP:-}" \
+    "$SCRIPT_DIR/sheng-tools.zip" \
+    "$SCRIPT_DIR/../sheng-tools/sheng-tools.zip" \
+    /Volumes/*/sheng-tools/sheng-tools.zip \
+    "$HOME/Downloads/sheng-tools.zip"; do
+    if [ -n "$candidate" ] && [ -f "$candidate" ]; then
+      TOOLS_ZIP="$candidate"
+      break
+    fi
+  done
+  if [ -z "$TOOLS_ZIP" ]; then
+    for candidate in "$SCRIPT_DIR/sheng-tools" /Volumes/*/sheng-tools; do
+      if [ -d "$candidate" ] && ls "$candidate"/*.app >/dev/null 2>&1; then
+        TOOLS_SRC_DIR="$candidate"
+        break
+      fi
+    done
+  fi
+
+  if [ "$SCRIPT_DIR" = "$TOOLS_DEST" ] && ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
+    echo "工具包已经在 ~/sheng-tools，不用再装。"
+  elif [ -n "$TOOLS_ZIP" ]; then
+    echo "找到工具包：$TOOLS_ZIP，正在装到 ~/sheng-tools ..."
+    TMP_UNZIP=$(mktemp -d)
+    if ditto -x -k "$TOOLS_ZIP" "$TMP_UNZIP" 2>/dev/null || unzip -q -o "$TOOLS_ZIP" -d "$TMP_UNZIP"; then
+      if [ -d "$TMP_UNZIP/sheng-tools" ]; then TOOLS_SRC_DIR="$TMP_UNZIP/sheng-tools"; else TOOLS_SRC_DIR="$TMP_UNZIP"; fi
+      mkdir -p "$TOOLS_DEST"
+      ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
+      echo "工具包已装到 ~/sheng-tools。"
+    else
+      echo "工具包解压失败，跳过。手动解压 $TOOLS_ZIP 到 ~/sheng-tools 也可以。"
+    fi
+    rm -rf "$TMP_UNZIP"
+  elif [ -n "$TOOLS_SRC_DIR" ]; then
+    echo "找到工具文件夹：$TOOLS_SRC_DIR，正在装到 ~/sheng-tools ..."
+    mkdir -p "$TOOLS_DEST"
+    ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
+    echo "工具包已装到 ~/sheng-tools。"
+  else
+    echo "没找到已编译的工具包（sheng-tools.zip），跳过工具安装。"
+    echo "拿到工具包后放到 ~/Downloads 或 ~/sheng-tools，再运行一次本脚本即可。"
+  fi
+
+  if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
+    # FAT32/下载过来的文件可能丢可执行权限、带隔离标记，统一修好
+    chmod +x "$TOOLS_DEST"/*.sh "$TOOLS_DEST"/lan-drop/start.sh "$TOOLS_DEST"/esp-ota/*.sh 2>/dev/null || true
+    for app in "$TOOLS_DEST"/*.app; do
+      chmod +x "$app"/Contents/MacOS/* 2>/dev/null || true
+    done
+    xattr -dr com.apple.quarantine "$TOOLS_DEST" 2>/dev/null || true
+
+    if [ "$ENABLE_LOGIN_ITEMS" = "1" ]; then
+      # 开机自动出现：控制胶囊/状态/剪贴板/虚拟键盘。
+      # 截图取字不要加（开机就框选），切到安卓不要加（防误触）。
+      EXISTING=$(osascript -e 'tell application "System Events" to get the name of every login item' 2>/dev/null || echo "")
+      for app_name in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard"; do
+        app_path="$TOOLS_DEST/$app_name.app"
+        [ -d "$app_path" ] || continue
+        case ", $EXISTING," in
+          *", $app_name,"*) echo "登录项已有：$app_name" ;;
+          *)
+            if osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$app_path\", hidden:false}" >/dev/null 2>&1; then
+              echo "已加入登录项（开机自动出现）：$app_name"
+            else
+              echo "登录项没加成功：$app_name（可在系统设置>通用>登录项手动加）"
+            fi
+            ;;
+        esac
+      done
+    fi
+    echo "提醒：虚拟键盘第一次打字前，去 系统设置→隐私与安全性→辅助功能 打开 ShengVirtualKeyboard。"
+  fi
 fi
 
 echo "完成。注销重新登录（或重启）后全部生效。"
