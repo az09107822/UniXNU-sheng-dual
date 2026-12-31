@@ -81,11 +81,58 @@ fi
 
 # The trial default entry is the new bundle's id="xnu"; the fallback entry
 # is cloned from the current id="xnu". Both must exist and neither may
-# carry a Data-erasing data-reset argument.
+# carry a Data-erasing data-reset argument. The whole new bundle is
+# scanned (every toml entry, every text file, every file name) for
+# data-reset / erase-data markers before anything on the esp is touched.
 ota_toml_check_no_data_reset "$OTA_ACTIVE/unixnu.toml" xnu
 ota_toml_check_no_data_reset "$NEW_UNIXNU/unixnu.toml" xnu
-if [ -n "$(ota_toml_entry_block "$NEW_UNIXNU/unixnu.toml" xnu-prev)" ]; then
-  ota_die "new bundle already contains an entry id=\"xnu-prev\"; refusing to guess. Remove it from the bundle or rename it."
+ota_scan_data_reset_bundle "$NEW_UNIXNU"
+if [ "$(ota_toml_count_entry_id "$NEW_UNIXNU/unixnu.toml" xnu)" != "1" ]; then
+  ota_die "new bundle unixnu.toml must contain exactly one entry id=\"xnu\". Refusing to guess."
+fi
+if [ "$(ota_toml_count_entry_id "$OTA_ACTIVE/unixnu.toml" xnu)" != "1" ]; then
+  ota_die "current unixnu.toml must contain exactly one entry id=\"xnu\" to clone as xnu-prev. Refusing to guess."
+fi
+if [ "$(ota_toml_count_entry_id "$NEW_UNIXNU/unixnu.toml" xnu-prev)" != "0" ]; then
+  echo "Note: new bundle already contains xnu-prev entr(ies); they will be"
+  echo "      removed from the staged trial toml and replaced with a fresh"
+  echo "      xnu-prev cloned from the current version (no duplicate ids)."
+fi
+
+# Build and validate the xnu-prev fallback entry now, before touching
+# the esp: a clone of the *current* xnu entry, retargeted at EFI.prev.
+# Absolute paths are honoured by UniXNULib (UniXNUNormalizePath treats a
+# leading / as volume-absolute), and the kernel's companion files
+# (.adt/.vroot/.trustcache/.gpuaddon) are resolved next to kernel.macho,
+# i.e. the old ones in EFI.prev. Note: [[driver]] entries
+# (DarwinBoot.efi) stay the new bundle's; see README risk notes.
+# Any rewrite failure stops here (S17): a trial whose fallback still
+# points at the new kernel must never be activated.
+_prev_block=$(ota_toml_entry_block "$OTA_ACTIVE/unixnu.toml" xnu)
+[ -n "$_prev_block" ] || ota_die "could not read current xnu entry from $OTA_ACTIVE/unixnu.toml"
+_prev_entry=$(printf '%s\n' "$_prev_block" | sed \
+  -e 's/^\([[:space:]]*id[[:space:]]*=[[:space:]]*\)"xnu"/\1"xnu-prev"/' \
+  -e "s/^\([[:space:]]*id[[:space:]]*=[[:space:]]*\)'xnu'/\1\"xnu-prev\"/" \
+  -e 's/^\([[:space:]]*title[[:space:]]*=[[:space:]]*"\)\(.*\)"$/\1\2 (prev, OTA fallback)"/' \
+  -e 's|"Payloads/|"/EFI.prev/UniXNU/Payloads/|g' \
+  -e "s|'Payloads/|'/EFI.prev/UniXNU/Payloads/|g" \
+  -e 's|"/EFI/UniXNU/Payloads/|"/EFI.prev/UniXNU/Payloads/|g' \
+  -e "s|'/EFI/UniXNU/Payloads/|'/EFI.prev/UniXNU/Payloads/|g") \
+  || ota_die "could not build xnu-prev entry from current unixnu.toml; nothing was changed"
+case "$_prev_entry" in
+  *'id = "xnu-prev"'*|*'id="xnu-prev"'*) ;;
+  *) ota_die "could not rewrite current xnu entry id to xnu-prev; nothing was changed. Check $OTA_ACTIVE/unixnu.toml by hand." ;;
+esac
+case "$_prev_entry" in
+  *"/EFI.prev/UniXNU/Payloads/kernel.macho"*) ;;
+  *) ota_die "xnu-prev kernel path was not rewritten to /EFI.prev/UniXNU/Payloads/kernel.macho (unexpected path layout in current unixnu.toml). Refusing to prepare a trial whose fallback may boot the new kernel; nothing was changed." ;;
+esac
+case "$_prev_entry" in
+  *'"Payloads/'*|*"'Payloads/"*|*'"/EFI/UniXNU/Payloads/'*|*"'/EFI/UniXNU/Payloads/"*)
+    ota_die "xnu-prev entry still contains a path into the new bundle (Payloads/ or /EFI/UniXNU/Payloads/). Refusing to prepare; nothing was changed." ;;
+esac
+if ! printf '%s\n' "$_prev_entry" | ota_scan_data_reset_stream "xnu-prev entry"; then
+  ota_die "xnu-prev entry contains a data-reset marker. Refusing to prepare; nothing was changed."
 fi
 
 # Space check: we need room for one full backup (EFI.prev) plus one full
@@ -165,56 +212,52 @@ for _keep in "data.dbr" "Payloads/data.dbr" "Payloads/scratch-data.img" "backgro
   fi
 done
 
-# Inject the xnu-prev fallback entry into the staged unixnu.toml: a clone
-# of the *current* xnu entry, retargeted at EFI.prev. Absolute paths are
-# honoured by UniXNULib (UniXNUNormalizePath treats a leading / as
-# volume-absolute), and the kernel's companion files (.adt/.vroot/
-# .trustcache/.gpuaddon) are resolved next to kernel.macho, i.e. the old
-# ones in EFI.prev. Note: [[driver]] entries (DarwinBoot.efi) stay the
-# new bundle's; see README risk notes.
-_prev_block=$(ota_toml_entry_block "$OTA_ACTIVE/unixnu.toml" xnu)
-_prev_entry=$(printf '%s\n' "$_prev_block" | sed \
-  -e 's/^\([[:space:]]*id[[:space:]]*=[[:space:]]*\)"xnu"/\1"xnu-prev"/' \
-  -e 's/^\([[:space:]]*title[[:space:]]*=[[:space:]]*"\)\(.*\)"$/\1\2 (prev, OTA fallback)"/' \
-  -e 's|^\([[:space:]]*path[[:space:]]*=[[:space:]]*"\)Payloads/|\1/EFI.prev/UniXNU/Payloads/|' \
-  -e 's|^\([[:space:]]*initrd[[:space:]]*=[[:space:]]*"\)Payloads/|\1/EFI.prev/UniXNU/Payloads/|')
-case "$_prev_entry" in
-  *'id = "xnu-prev"'*|*'id="xnu-prev"'*) ;;
-  *) ota_die "internal error: could not build xnu-prev entry from current unixnu.toml" ;;
-esac
-case "$_prev_entry" in
-  *"/EFI.prev/UniXNU/Payloads/kernel.macho"*) ;;
-  *) ota_warn "xnu-prev path was not rewritten to EFI.prev (unexpected path layout in current unixnu.toml); check the trial menu entry by hand" ;;
-esac
-
+# Inject the xnu-prev fallback entry into the staged unixnu.toml.
+# First strip any xnu-prev entry the bundle already carried and let
+# ota_toml_set_boot_keys delete old default/fallback/max_failures keys
+# before inserting fresh ones, so the generated toml never contains
+# duplicate ids or duplicate keys (S16). Every failure here removes
+# EFI.next and stops before activation (S17): the active version and
+# the EFI.prev backup stay intact and bootable.
 _trial_toml="$OTA_NEXT/UniXNU/unixnu.toml"
+_stage_fail() {
+  rm -rf "$OTA_NEXT"
+  ota_die "$1 Trial was NOT activated; the active version and EFI.prev backup are intact."
+}
+ota_toml_strip_entry "$_trial_toml" xnu-prev \
+  || _stage_fail "could not remove old xnu-prev entry from staged unixnu.toml."
 {
   cat "$_trial_toml"
   echo
   echo "# Added by scripts/esp-ota/prepare-next.sh: previous version, kept"
   echo "# bootable during the OTA trial. Removed on the next prepare."
   printf '%s\n' "$_prev_entry"
-} > "$_trial_toml.ota-tmp" || ota_die "cannot write trial unixnu.toml"
-mv "$_trial_toml.ota-tmp" "$_trial_toml" || ota_die "cannot install trial unixnu.toml"
+} > "$_trial_toml.ota-tmp" || _stage_fail "cannot write trial unixnu.toml."
+mv "$_trial_toml.ota-tmp" "$_trial_toml" || _stage_fail "cannot install trial unixnu.toml."
 
 # Record the trial in [boot] too (fallback/max_failures are ignored by
 # older UniXNULib, read by newer BootGuard-style loaders; the selector
 # patch in this repo counts via EFI/boot-state, which is authoritative).
-# Only add keys that are not already present, and only inside [boot].
-if ! grep -q '^[[:space:]]*fallback[[:space:]]*=' "$_trial_toml"; then
-  awk '
-    /^\[boot\][[:space:]]*$/ && !done {
-      print; print "fallback = \"xnu-prev\""; print "max_failures = 2"; done=1; next
-    }
-    { print }
-  ' "$_trial_toml" > "$_trial_toml.ota-tmp" && mv "$_trial_toml.ota-tmp" "$_trial_toml" \
-    || ota_warn "could not add [boot] fallback keys (non-fatal; boot-state still governs)"
+# Old copies of these keys are deleted first: exactly one each remains,
+# and the trial default is the new xnu entry.
+ota_toml_set_boot_keys "$_trial_toml" \
+  || _stage_fail "could not set [boot] default/fallback/max_failures in trial unixnu.toml."
+
+# Verify the generated toml before it can be activated: exactly one xnu
+# and one xnu-prev, no duplicate keys/tables, no data-reset marker.
+if [ "$(ota_toml_count_entry_id "$_trial_toml" xnu)" != "1" ] || \
+   [ "$(ota_toml_count_entry_id "$_trial_toml" xnu-prev)" != "1" ]; then
+  _stage_fail "trial unixnu.toml does not contain exactly one xnu and one xnu-prev entry."
 fi
-# Make sure the trial default is the new xnu entry.
-if grep -q '^[[:space:]]*default[[:space:]]*=' "$_trial_toml"; then
-  sed 's/^[[:space:]]*default[[:space:]]*=.*/default = "xnu"/' "$_trial_toml" > "$_trial_toml.ota-tmp" \
-    && mv "$_trial_toml.ota-tmp" "$_trial_toml" || ota_die "cannot set trial default entry"
+ota_toml_check_no_duplicate_keys "$_trial_toml" \
+  || _stage_fail "trial unixnu.toml contains duplicate keys/tables (see above)."
+if ! ota_scan_data_reset_stream "$_trial_toml" < "$_trial_toml"; then
+  _stage_fail "trial unixnu.toml contains a data-reset marker (see above)."
 fi
+case "$(ota_toml_entry_block "$_trial_toml" xnu-prev)" in
+  *"/EFI.prev/UniXNU/Payloads/kernel.macho"*) ;;
+  *) _stage_fail "staged xnu-prev entry does not point at /EFI.prev/UniXNU/Payloads/kernel.macho." ;;
+esac
 
 ota_sync
 ota_manifest "$OTA_NEXT/UniXNU" "$OTA_NEXT/SHA256SUMS.txt" || ota_die "could not hash staged version"

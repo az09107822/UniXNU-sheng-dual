@@ -57,9 +57,18 @@ esp/                         ← FAT32 分区根目录
   `Payloads/scratch-data.img` 如果和现用的不同，脚本保留现用的，
   避免 seed 与已初始化的 Data 不匹配导致要求重新初始化。
   菜单背景图 `background.bmp` 同理保留现用的。
-- **带 `data-reset` 的包会被拒绝**：新版或旧版的 `xnu` 启动参数里
-  只要有会擦 Data 的 `data-reset`（`data-reset=0` 除外），脚本
-  直接停下，什么都不改。
+- **带 `data-reset` 的包会被拒绝**：`prepare-next.sh` 会扫描整个新包
+  ——`unixnu.toml` 的每一个菜单项、包内所有文本文件、以及所有文件名
+  ——只要出现会擦 Data 的标记（`data-reset` / `data_reset` /
+  `data reset` / `erase-data` / `wipe-data` / `factory-reset` /
+  「初始化数据」等，明确写 `data-reset=0` 的除外），脚本直接停下，
+  什么都不改。注释或说明文档里提到 `data-reset` 也会拒绝，请删掉
+  提及或明确写 `data-reset=0`。
+- **生成的菜单不会有重复项**：新包里若已带旧的 `xnu-prev` 项或旧的
+  `[boot] default/fallback/max_failures` 键，暂存时先删掉再注入新的，
+  并校验 `xnu` / `xnu-prev` 各恰好一个、无重复键。`xnu-prev` 的内核
+  路径若没能改写到 `EFI.prev`（例如旧版路径布局异常），脚本停下且
+  **不激活新版**，当前版本和 `EFI.prev` 备份保持可启动。
 
 ## 怎么用
 

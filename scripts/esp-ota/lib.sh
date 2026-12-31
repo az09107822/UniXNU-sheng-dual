@@ -214,22 +214,27 @@ ota_show_state() {
 }
 
 # --- toml helpers -------------------------------------------------------------
+# Entry blocks are [[entry]] tables with an id = "..." (or '...') line.
+# These helpers are deliberately simple line scanners, not a TOML parser;
+# anything they cannot recognise is treated strictly (see the duplicate
+# key check) rather than guessed at.
+
 # ota_toml_entry_block TOML ID
-# Prints the [[entry]] block whose id = "ID" (up to the next [section]).
+# Prints every [[entry]] block whose id = "ID" (up to the next [section]).
 ota_toml_entry_block() {
   awk -v want="$2" '
-    /^\[\[entry\]\][[:space:]]*$/ {
+    /^[[:space:]]*\[\[[[:space:]]*entry[[:space:]]*\]\]/ {
       if (inentry && id == want) printf "%s", buf
       inentry=1; buf=$0 ORS; id=""; next
     }
-    /^\[/ { if (inentry && id == want) printf "%s", buf; inentry=0; buf=""; next }
+    /^[[:space:]]*\[/ { if (inentry && id == want) printf "%s", buf; inentry=0; buf=""; next }
     {
       if (inentry) {
         buf = buf $0 ORS
         line = $0
         if (line ~ /^[[:space:]]*id[[:space:]]*=/) {
-          sub(/^[[:space:]]*id[[:space:]]*=[[:space:]]*"/, "", line)
-          sub(/".*$/, "", line)
+          sub(/^[[:space:]]*id[[:space:]]*=[[:space:]]*["\47]/, "", line)
+          sub(/["\47].*$/, "", line)
           id = line
         }
       }
@@ -238,21 +243,224 @@ ota_toml_entry_block() {
   ' "$1"
 }
 
+# ota_toml_count_entry_id TOML ID -> number of [[entry]] blocks with that id.
+ota_toml_count_entry_id() {
+  _ota_block=$(ota_toml_entry_block "$1" "$2")
+  if [ -z "$_ota_block" ]; then
+    echo 0
+  else
+    printf '%s\n' "$_ota_block" | grep -c '^[[:space:]]*\[\['
+  fi
+}
+
+# ota_toml_strip_entry TOML ID
+# Removes every [[entry]] block with the given id (and the prepare-next
+# comment that precedes an injected xnu-prev), in place via temp+rename.
+# Returns non-zero on failure; the file is then left unchanged.
+ota_toml_strip_entry() {
+  _ota_tmp="$1.ota-tmp"
+  awk -v want="$2" '
+    /^# Added by scripts\/esp-ota\/prepare-next\.sh/ {
+      if (inentry && id != want) printf "%s", buf
+      inentry=0; buf=""; skipcomment=1; next
+    }
+    skipcomment > 0 { skipcomment--; next }
+    /^[[:space:]]*\[\[[[:space:]]*entry[[:space:]]*\]\]/ {
+      if (inentry && id != want) printf "%s", buf
+      inentry=1; buf=$0 ORS; id=""; next
+    }
+    /^[[:space:]]*\[/ {
+      if (inentry && id != want) printf "%s", buf
+      inentry=0; buf=""; print; next
+    }
+    {
+      if (inentry) {
+        buf = buf $0 ORS
+        line = $0
+        if (line ~ /^[[:space:]]*id[[:space:]]*=/) {
+          sub(/^[[:space:]]*id[[:space:]]*=[[:space:]]*["\47]/, "", line)
+          sub(/["\47].*$/, "", line)
+          id = line
+        }
+      } else {
+        print
+      }
+    }
+    END { if (inentry && id != want) printf "%s", buf }
+  ' "$1" > "$_ota_tmp" || { rm -f "$_ota_tmp"; return 1; }
+  mv "$_ota_tmp" "$1"
+}
+
+# ota_toml_set_boot_keys TOML
+# Makes [boot] contain exactly one each of default/fallback/max_failures
+# with the trial values: every existing copy of those keys in [boot] (or
+# at the top level, where some loaders also look) is deleted first, then
+# fresh keys are inserted once. A missing [boot] section is appended.
+# Duplicate [boot] sections are refused. Returns non-zero on failure.
+ota_toml_set_boot_keys() {
+  _ota_boot_count=$(grep -c '^[[:space:]]*\[[[:space:]]*boot[[:space:]]*\]' "$1")
+  if [ "$_ota_boot_count" -gt 1 ]; then
+    echo "  duplicate [boot] sections in $1" >&2
+    return 1
+  fi
+  _ota_tmp="$1.ota-tmp"
+  awk '
+    function bootkeys() {
+      print "default = \"xnu\""
+      print "fallback = \"xnu-prev\""
+      print "max_failures = 2"
+    }
+    /^[[:space:]]*\[[[:space:]]*boot[[:space:]]*\]/ {
+      section="boot"; seenboot=1; print; bootkeys(); next
+    }
+    /^[[:space:]]*\[/ { section="other"; print; next }
+    (section == "boot" || section == "") &&
+      /^[[:space:]]*(default|fallback|max_failures)[[:space:]]*=/ { next }
+    { print }
+    END {
+      if (!seenboot) {
+        print ""
+        print "[boot]"
+        bootkeys()
+      }
+    }
+  ' "$1" > "$_ota_tmp" || { rm -f "$_ota_tmp"; return 1; }
+  mv "$_ota_tmp" "$1"
+}
+
+# ota_toml_check_no_duplicate_keys TOML
+# Refuses duplicate keys within one table and duplicate [table] headers
+# (both are invalid TOML and make the loader guess). Each [[array]]
+# instance is its own table. Returns non-zero (and prints the offender)
+# on any duplicate.
+ota_toml_check_no_duplicate_keys() {
+  awk -v file="$1" '
+    /^[[:space:]]*\[\[/ {
+      inst++; section="array" inst; next
+    }
+    /^[[:space:]]*\[/ {
+      hdr=$0
+      gsub(/[[:space:]]/, "", hdr)
+      sub(/#.*$/, "", hdr)
+      if (hdr in tables) {
+        printf "  DUPLICATE TABLE %s in %s (line %d)\n", hdr, file, NR > "/dev/stderr"
+        bad=1
+      }
+      tables[hdr]=1
+      section=hdr
+      next
+    }
+    /^[[:space:]]*[A-Za-z0-9_.-]+[[:space:]]*=/ {
+      key=$0
+      sub(/^[[:space:]]*/, "", key)
+      sub(/[[:space:]]*=.*$/, "", key)
+      id=section SUBSEP key
+      if (id in seen) {
+        printf "  DUPLICATE KEY %s in table %s of %s (line %d)\n", key, section, file, NR > "/dev/stderr"
+        bad=1
+      }
+      seen[id]=1
+    }
+    END { exit (bad ? 1 : 0) }
+  ' "$1"
+}
+
+# --- data-reset scan ----------------------------------------------------------
+# An OTA must never erase the macOS Data store. The scan is strict and
+# package-wide (S15): every entry in the bundle toml, every text file in
+# the bundle, and every file/directory name is checked for data-reset
+# style markers. The only allowed form is an explicit data-reset=0.
+# A comment or doc merely mentioning data-reset therefore also refuses
+# the bundle; remove the mention or set data-reset=0 explicitly.
+
+# ota_scan_data_reset_stream LABEL -- reads stdin, prints offenders,
+# returns non-zero if any marker is found.
+ota_scan_data_reset_stream() {
+  awk -v label="$1" '
+    function bad(tok) {
+      printf "  DATA-RESET MARKER: %s:%d: %s\n", label, NR, tok > "/dev/stderr"
+      found=1
+    }
+    BEGIN {
+      n=split("erase-data|erase_data|erase data|wipe-data|wipe_data|wipe data|format-data|format_data|format data|factory-reset|factory_reset|factory reset|datareset|初始化数据|数据初始化|清除数据|抹掉数据|恢复出厂", pats, "\\|")
+    }
+    {
+      line=tolower($0)
+      for (k=1; k<=n; k++) {
+        if (index(line, pats[k]) > 0) bad(pats[k])
+      }
+      gsub(/data[_ ]reset/, "data-reset", line)
+      rest=line
+      while ((i=index(rest, "data-reset")) > 0) {
+        tail=substr(rest, i+10)
+        if (tail !~ /^[[:space:]]*=[[:space:]]*0([^0-9]|$)/) {
+          bad("data-reset" substr(tail, 1, 12))
+        }
+        rest=substr(rest, i+10)
+      }
+    }
+    END { exit (found ? 1 : 0) }
+  '
+}
+
+# ota_scan_data_reset_file FILE -- dies if the file carries a marker.
+ota_scan_data_reset_file() {
+  if ! ota_scan_data_reset_stream "$1" < "$1"; then
+    ota_die "$1 contains a data-reset / erase-data marker, which can erase macOS Data. Refusing OTA with this bundle."
+  fi
+}
+
+# ota_scan_data_reset_bundle DIR
+# Scans file/directory names (all files) and text-file contents under DIR.
+# Binary payloads (kernel.macho etc.) are name-checked only: their bytes
+# legitimately contain boot-argument strings.
+ota_scan_data_reset_bundle() {
+  _ota_bundle=$1
+  ( cd "$_ota_bundle" && find . -print ) | while IFS= read -r _ota_rel; do
+    _ota_base=${_ota_rel##*/}
+    _ota_lower=$(printf '%s' "$_ota_base" | tr 'A-Z' 'a-z')
+    case "$_ota_lower" in
+      *data*reset*|*erase*data*|*wipe*data*|*format*data*|*factory*reset*|\
+      *初始化*|*清除数据*|*抹掉数据*|*恢复出厂*)
+        echo "  DATA-RESET MARKER in file name: $_ota_bundle/$_ota_rel" >&2
+        exit 1
+        ;;
+    esac
+  done || ota_die "bundle $_ota_bundle contains a data-reset / erase-data file name. Refusing OTA with this bundle."
+
+  ( cd "$_ota_bundle" && find . -type f -print ) | while IFS= read -r _ota_rel; do
+    _ota_lower=$(printf '%s' "$_ota_rel" | tr 'A-Z' 'a-z')
+    case "$_ota_lower" in
+      *.toml|*.txt|*.md|*.sh|*.plist|*.json|*.cfg|*.conf|*.ini|*.xml|\
+      *.args|*.cmdline|*.bak|*.toml.*)
+        ota_scan_data_reset_file "$_ota_bundle/$_ota_rel" || exit 1
+        ;;
+      *.*)
+        : # binary payload: name already checked above
+        ;;
+      *)
+        # Extensionless: scan only small files (scripts / arg lists),
+        # not extensionless binaries.
+        _ota_size=$(wc -c < "$_ota_bundle/$_ota_rel" 2>/dev/null | tr -d ' ')
+        case "$_ota_size" in
+          ''|*[!0-9]*) ;;
+          *) [ "$_ota_size" -le 1048576 ] && { ota_scan_data_reset_file "$_ota_bundle/$_ota_rel" || exit 1; } ;;
+        esac
+        ;;
+    esac
+  done || ota_die "bundle $_ota_bundle failed the data-reset scan (see above). Refusing OTA with this bundle."
+}
+
 # ota_toml_check_no_data_reset TOML ID
-# Refuses an entry whose args contain data-reset other than data-reset=0:
-# an OTA must never erase the macOS Data store. (Guard adapted from the
-# OPD prepare_esp_upgrade.py first-install check.)
+# Refuses an entry carrying a data-reset marker anywhere in its block
+# (args in any quoting, embedded in a longer token, ...), other than an
+# explicit data-reset=0.
 ota_toml_check_no_data_reset() {
   _ota_block=$(ota_toml_entry_block "$1" "$2")
   [ -n "$_ota_block" ] || ota_die "entry id=\"$2\" not found in $1"
-  _ota_args=$(printf '%s\n' "$_ota_block" | sed -n 's/^[[:space:]]*args[[:space:]]*=[[:space:]]*"\(.*\)"[[:space:]]*$/\1/p' | head -n 1)
-  for _ota_tok in $_ota_args; do
-    case "$_ota_tok" in
-      data-reset=0) ;;
-      data-reset|data-reset=*)
-        ota_die "entry id=\"$2\" in $1 contains '$_ota_tok', which can erase macOS Data. Refusing OTA with this bundle." ;;
-    esac
-  done
+  if ! printf '%s\n' "$_ota_block" | ota_scan_data_reset_stream "$1 entry $2"; then
+    ota_die "entry id=\"$2\" in $1 contains a data-reset marker, which can erase macOS Data. Refusing OTA with this bundle."
+  fi
 }
 
 # ota_dir_size_kb DIR -> total KiB (du -sk, portable enough).
