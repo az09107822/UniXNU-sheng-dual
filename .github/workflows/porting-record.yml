@@ -1,6 +1,18 @@
 name: Device documentation
 
-on: [push, pull_request]
+on:
+  push:
+    paths:
+      - "docs/**"
+      - "README.md"
+      - "configs/**"
+      - ".github/workflows/porting-record.yml"
+  pull_request:
+    paths:
+      - "docs/**"
+      - "README.md"
+      - "configs/**"
+      - ".github/workflows/porting-record.yml"
 
 permissions:
   contents: read

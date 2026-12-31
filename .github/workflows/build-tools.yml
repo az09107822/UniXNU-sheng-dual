@@ -32,6 +32,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 与 multiboot.yml 统一 Xcode 版本，保证两条 CI 编出的工具签名/行为一致。
+      # 注意：ad-hoc 签名每次构建都变，升级工具包后辅助功能/屏幕录制要重新授权；
+      # 固定证书签名需要开发者私钥，CI 里没有（也不能放），所以做不到免重新授权。
+      - name: select Xcode (same as multiboot)
+        run: |
+          XCODE_DEV=""
+          if [ -d "/Applications/Xcode_26.6.app/Contents/Developer" ]; then
+            XCODE_DEV="/Applications/Xcode_26.6.app/Contents/Developer"
+          else
+            LATEST_26=$(ls -d /Applications/Xcode_26.*.app 2>/dev/null | sort -V | tail -n 1 || true)
+            if [ -n "$LATEST_26" ] && [ -d "$LATEST_26/Contents/Developer" ]; then
+              XCODE_DEV="$LATEST_26/Contents/Developer"
+            elif [ -d "/Applications/Xcode.app/Contents/Developer" ]; then
+              XCODE_DEV="/Applications/Xcode.app/Contents/Developer"
+            fi
+          fi
+          [ -n "$XCODE_DEV" ] || { echo "No usable Xcode installation found under /Applications" >&2; exit 1; }
+          echo "DEVELOPER_DIR=$XCODE_DEV" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$XCODE_DEV" xcodebuild -version
+
       - name: 编译并打包全部工具
         id: build_tools
         run: sh scripts/build-sheng-tools.sh sheng-tools-out
