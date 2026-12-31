@@ -42,7 +42,7 @@ done
 ota_check_esp "$1"
 ota_show_state
 
-_cur_state=$(ota_state_get state)
+_cur_state=$(ota_state_classify)
 case "$_cur_state" in
   trial|rolled-back)
     ;;
@@ -50,16 +50,23 @@ case "$_cur_state" in
     echo "Already promoted (state=stable). Nothing to do."
     [ "$DROP_PREV" -eq 1 ] || exit 0
     ;;
-  '')
+  none)
     ota_die "no $OTA_STATE found; there is no OTA trial to promote. (If you just booted the trial, check you mounted the right esp.)" ;;
   *)
-    ota_die "unknown state '$_cur_state' in $OTA_STATE; refusing to guess. Inspect the file by hand." ;;
+    ota_die "unrecognised boot-state in $OTA_STATE (state='$(ota_state_get state)'); refusing to guess. Inspect the file by hand." ;;
 esac
 
 if [ "$_cur_state" = "rolled-back" ]; then
   ota_warn "state=rolled-back: the selector already fell back to xnu-prev after failed trial boots."
   ota_warn "Promoting now would make the (apparently broken) trial version permanent."
   ota_confirm "Really promote anyway?"
+fi
+
+# --drop-prev removes the xnu-prev entry; refuse up front (before
+# anything is changed or deleted) if the menu defaults to it.
+if [ "$DROP_PREV" -eq 1 ] && \
+   [ "$(ota_toml_boot_value "$OTA_ACTIVE/unixnu.toml" default)" = "xnu-prev" ]; then
+  ota_die "[boot] default is xnu-prev in $OTA_ACTIVE/unixnu.toml; refusing --drop-prev (nothing was changed). Set default = \"xnu\" first, then re-run."
 fi
 
 echo
@@ -83,47 +90,33 @@ if [ "$DROP_PREV" -eq 1 ]; then
     rm -rf "$OTA_PREV" || ota_die "could not delete $OTA_PREV (promotion itself already succeeded)"
     echo "Deleted $OTA_PREV."
   fi
-  # Remove the xnu-prev [[entry]] block (and its prepare-next comment)
-  # from the active unixnu.toml; leave every other byte alone.
+  # Remove the xnu-prev [[entry]] block (and its prepare-next comment
+  # and the [boot] fallback key pointing at it) from the active
+  # unixnu.toml, via the shared lib.sh strip helper. Work on a copy
+  # first so the original survives if the result fails sanity checks.
   _toml="$OTA_ACTIVE/unixnu.toml"
-  if [ -n "$(ota_toml_entry_block "$_toml" xnu-prev)" ]; then
-    awk '
-      /^[[:space:]]*fallback[[:space:]]*=[[:space:]]*"xnu-prev"[[:space:]]*$/ { next }
-      /^# Added by scripts\/esp-ota\/prepare-next\.sh/ {
-        if (inentry && id != "xnu-prev") printf "%s", buf
-        inentry=0; buf=""; skipcomment=1; next
-      }
-      skipcomment > 0 { skipcomment--; next }
-      /^\[\[entry\]\][[:space:]]*$/ {
-        if (inentry && id != "xnu-prev") printf "%s", buf
-        inentry=1; buf=$0 ORS; id=""; next
-      }
-      /^\[/ {
-        if (inentry && id != "xnu-prev") printf "%s", buf
-        inentry=0; buf=""; print; next
-      }
-      {
-        if (inentry) {
-          buf = buf $0 ORS
-          line = $0
-          if (line ~ /^[[:space:]]*id[[:space:]]*=/) {
-            sub(/^[[:space:]]*id[[:space:]]*=[[:space:]]*"/, "", line)
-            sub(/".*$/, "", line)
-            id = line
-          }
-        } else {
-          print
-        }
-      }
-      END { if (inentry && id != "xnu-prev") printf "%s", buf }
-    ' "$_toml" > "$_toml.ota-tmp" || ota_die "could not rewrite $_toml (promotion itself already succeeded)"
-    # Sanity: the xnu entry and the file structure must survive.
-    if [ -z "$(ota_toml_entry_block "$_toml.ota-tmp" xnu)" ]; then
-      rm -f "$_toml.ota-tmp"
-      ota_die "rewritten unixnu.toml lost the xnu entry; kept the original. Remove xnu-prev by hand if wanted."
-    fi
-    mv "$_toml.ota-tmp" "$_toml" || ota_die "could not install rewritten $_toml"
-    echo "Removed xnu-prev entry from unixnu.toml."
+  if [ "$(ota_toml_boot_value "$_toml" default)" = "xnu-prev" ]; then
+    ota_die "[boot] default is xnu-prev in $_toml; refusing to remove the entry the menu defaults to (promotion itself already succeeded). Set default = \"xnu\" first, then re-run with --drop-prev."
+  fi
+  _toml_copy="$_toml.ota-strip"
+  cp "$_toml" "$_toml_copy" || ota_die "could not copy $_toml (promotion itself already succeeded)"
+  if ! ota_toml_strip_entry "$_toml_copy" xnu-prev; then
+    rm -f "$_toml_copy"
+    ota_die "could not rewrite $_toml (promotion itself already succeeded)"
+  fi
+  # Sanity: xnu must survive, xnu-prev and its fallback key must be gone.
+  if [ -z "$(ota_toml_entry_block "$_toml_copy" xnu)" ] || \
+     [ -n "$(ota_toml_entry_block "$_toml_copy" xnu-prev)" ] || \
+     [ "$(ota_toml_boot_value "$_toml_copy" fallback)" = "xnu-prev" ]; then
+    rm -f "$_toml_copy"
+    ota_die "rewritten unixnu.toml failed sanity checks; kept the original. Remove xnu-prev by hand if wanted."
+  fi
+  if cmp -s "$_toml" "$_toml_copy"; then
+    rm -f "$_toml_copy"
+    echo "No xnu-prev entry or fallback key in unixnu.toml; nothing to remove."
+  else
+    mv "$_toml_copy" "$_toml" || ota_die "could not install rewritten $_toml"
+    echo "Removed xnu-prev entry (and its fallback key) from unixnu.toml."
   fi
   ota_sync
 fi

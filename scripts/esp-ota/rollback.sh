@@ -46,10 +46,17 @@ if [ -e "$OTA_NEXT/UniXNU" ]; then
   ota_die "$OTA_NEXT/UniXNU already exists. Move or delete it by hand first (rollback parks the trial version there and will not overwrite it)."
 fi
 
-_cur_state=$(ota_state_get state)
-if [ "$_cur_state" = "stable" ]; then
-  ota_warn "state=stable: no trial is in progress. Rolling back will still swap in EFI.prev (the version before the last OTA)."
-fi
+_cur_state=$(ota_state_classify)
+case "$_cur_state" in
+  stable)
+    ota_warn "state=stable: no trial is in progress. Rolling back will still swap in EFI.prev (the version before the last OTA)."
+    ;;
+  none|unknown)
+    # Rollback is the recovery path: a missing or garbled marker must
+    # not block it. The swap below rewrites boot-state as stable.
+    ota_warn "boot-state is $_cur_state; continuing anyway (rollback rewrites it as state=stable)."
+    ;;
+esac
 
 echo
 echo "Plan:"

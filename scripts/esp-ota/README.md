@@ -52,7 +52,21 @@ esp/                         ← FAT32 分区根目录
   没升格（说明没成功进桌面、或忘了升格），第 3 次到菜单时自动
   改默认项为旧版。**所以进桌面后要尽快升格**，别拖过两次重启。
   在菜单里选了 HyperOS 也算一次计数（计数发生在到菜单时，这是
-  不依赖 macOS 回报的代价）。
+  不依赖 macOS 回报的代价）。macOS 里的「切到安卓」app 切系统前
+  会读 `EFI/boot-state`：还在试启动（`state=trial`）就弹窗拦下、
+  不重启，提示先升格；读不到状态时弹窗说明无法确认，二次确认
+  后可继续，不误拦。
+- **标记文件格式（规范）**：`EFI/boot-state` 是权威记录（注意在
+  `EFI/` 下，不在 `EFI/UniXNU/` 下），`EFI/boot-count` 只是
+  `attempts` 的镜像。规范写法只有一种：ASCII、LF 换行、无 BOM、
+  键序固定 `state/attempts/max_failures/default_id/fallback_id`、
+  `=` 两边无空格、`state` 值补空格到 12 字符、末尾一个换行；
+  `boot-count` 是一个数字加换行。三个脚本共用 `lib.sh` 的读写
+  函数：写只写规范格式（临时文件 + 改名，写完读回校验）；读会
+  规范化 BOM、CRLF、键值两边空白和补位空格，所以手改过的
+  `state = trial` 也认得；但重复键互相矛盾、不认识的 `state`
+  会被判为「看不懂」——`prepare`/`promote` 停下不猜，
+  `rollback` 作为恢复路径照常执行并把标记重写为 `stable`。
 - **Data seed 不会被换掉**：新包里的 `data.dbr` /
   `Payloads/scratch-data.img` 如果和现用的不同，脚本保留现用的，
   避免 seed 与已初始化的 Data 不匹配导致要求重新初始化。

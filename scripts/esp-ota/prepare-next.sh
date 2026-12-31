@@ -72,12 +72,21 @@ fi
 [ -f "$NEW_UNIXNU/Payloads/kernel.macho" ] || \
   ota_die "$NEW_UNIXNU/Payloads/kernel.macho missing; this does not look like a complete esp bundle"
 
-# Refuse to start a second trial on top of an unfinished one.
-_cur_state=$(ota_state_get state)
-if [ "$_cur_state" = "trial" ]; then
-  ota_show_state
-  ota_die "an OTA trial is already in progress. Run promote.sh (new version works) or rollback.sh (go back) before preparing another update."
-fi
+# Refuse to start a second trial on top of an unfinished one. The
+# shared classifier normalises the marker (CRLF, padding, whitespace),
+# so a hand-edited "state = trial" cannot slip past this check, and an
+# unrecognised marker stops us instead of being silently overwritten.
+_cur_state=$(ota_state_classify)
+case "$_cur_state" in
+  trial)
+    ota_show_state
+    ota_die "an OTA trial is already in progress. Run promote.sh (new version works) or rollback.sh (go back) before preparing another update."
+    ;;
+  unknown)
+    ota_show_state
+    ota_die "unrecognised boot-state in $OTA_STATE; refusing to guess. Inspect it by hand (or delete it if you are sure no trial is in progress) before preparing another update."
+    ;;
+esac
 
 # The trial default entry is the new bundle's id="xnu"; the fallback entry
 # is cloned from the current id="xnu". Both must exist and neither may

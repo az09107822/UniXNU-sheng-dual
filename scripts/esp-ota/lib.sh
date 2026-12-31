@@ -160,35 +160,126 @@ ota_check_esp() {
   esac
 }
 
-# --- boot-state -------------------------------------------------------------
-# Fixed-format ASCII file at EFI/boot-state, also mirrored (attempts only)
-# to EFI/boot-count. The UEFI selector patch rewrites boot-state in place
-# with the same byte length, so every field is padded to a fixed width:
+# --- boot-state / boot-count markers ----------------------------------------
+# Canonical format (the only format ota_state_write ever writes, and the
+# format ShengOtaBootGuard() in scripts/patch-uefi-multiboot.py rewrites
+# in place at the same byte length):
 #
-#   state=trial        (trial | stable | rolled-back, padded to 12 chars)
-#   attempts=0         (single digit 0-9, unconfirmed trial boots so far)
-#   max_failures=2     (single digit; trial boots allowed before fallback)
-#   default_id=xnu     (entry id booted during the trial)
-#   fallback_id=xnu-prev
+#   EFI/boot-state   ASCII, LF only, no BOM, keys in this exact order,
+#                    no spaces around '=', one trailing newline:
+#     state=trial        (trial | stable | rolled-back, padded to 12)
+#     attempts=0         (single digit 0-9, unconfirmed trial boots)
+#     max_failures=2     (single digit 1-9, trial boots before fallback)
+#     default_id=xnu     (entry id booted during the trial)
+#     fallback_id=xnu-prev
+#   EFI/boot-count   mirror of attempts only: one digit + LF (2 bytes).
+#
+# boot-state is authoritative; boot-count is only a human-readable
+# mirror. Readers (ota_state_get / ota_count_get / ota_state_classify,
+# shared by prepare-next.sh, promote.sh and rollback.sh, and mirrored
+# by the switch-to-android app) are tolerant about how a marker was
+# produced -- BOM, CRLF/CR, leading/trailing whitespace, whitespace
+# around '=', and padding after the value are all normalised away --
+# but strict about meaning: duplicate keys with conflicting values,
+# unknown states and non-digit counters are reported as unknown rather
+# than guessed at. Writers are strict: only the canonical format above
+# is ever written, via temp-file + rename in the same directory.
 #
 # Keep this format in sync with ShengOtaBootGuard() in
-# scripts/patch-uefi-multiboot.py.
+# scripts/patch-uefi-multiboot.py and readOTAState() in
+# tools/switch-to-android/SwitchToAndroid.swift.
 
-# ota_state_get KEY -> value (trimmed), empty if file/key missing.
+# ota_marker_trim VALUE -> VALUE without CR or surrounding whitespace.
+# (BOM only ever appears at the start of a marker *file*; ota_state_get
+# strips it there. A BOM in a value passed here fails validation.)
+ota_marker_trim() {
+  printf '%s' "$1" | tr -d '\r' | sed \
+    -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'
+}
+
+# ota_state_get KEY -> normalised value, empty if file/key missing.
+# The value is the first whitespace-separated token after '=', so the
+# fixed-width padding (and any trailing comment) is dropped. If the
+# key appears more than once with conflicting values, prints
+# __duplicate__ so callers refuse to guess instead of picking one.
 ota_state_get() {
   [ -f "$OTA_STATE" ] || return 0
-  sed -n "s/^$1=//p" "$OTA_STATE" | head -n 1 | sed 's/[[:space:]]*$//'
+  awk -v want="$1" '
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      if (NR == 1) sub(/^\357\273\277/, "", line)
+      sub(/^[[:space:]]+/, "", line)
+      eq = index(line, "=")
+      if (eq == 0) next
+      key = substr(line, 1, eq - 1)
+      sub(/[[:space:]]+$/, "", key)
+      if (key != want) next
+      val = substr(line, eq + 1)
+      sub(/^[[:space:]]+/, "", val)
+      sub(/[[:space:]].*$/, "", val)
+      if (!seen) { seen = 1; first = val }
+      else if (val != first) conflict = 1
+    }
+    END {
+      if (conflict) print "__duplicate__"
+      else if (seen) print first
+    }
+  ' "$OTA_STATE"
+}
+
+# ota_count_get -> normalised boot-count digit, empty if the mirror is
+# missing or does not contain exactly one digit.
+ota_count_get() {
+  [ -f "$OTA_COUNT" ] || return 0
+  _ota_count=$(ota_marker_trim "$(cat "$OTA_COUNT")")
+  case "$_ota_count" in
+    [0-9]) printf '%s\n' "$_ota_count" ;;
+    *) : ;;
+  esac
+}
+
+# ota_state_classify -> trial | stable | rolled-back | none | unknown
+# The one shared interpretation of boot-state for all three scripts:
+#   none     no boot-state file (no OTA ever prepared / already cleaned)
+#   unknown  file exists but state is missing, unrecognised or
+#            duplicated with conflicting values -- never guess
+ota_state_classify() {
+  [ -f "$OTA_STATE" ] || { echo none; return 0; }
+  _ota_class=$(ota_state_get state)
+  case "$_ota_class" in
+    trial|stable|rolled-back) printf '%s\n' "$_ota_class" ;;
+    *) echo unknown ;;
+  esac
 }
 
 # ota_state_write STATE ATTEMPTS MAX_FAILURES DEFAULT_ID FALLBACK_ID
+# Validates every field, then writes the canonical format (see above)
+# to boot-state and the attempts mirror to boot-count, each via
+# temp-file + rename, and reads boot-state back to verify.
 ota_state_write() {
-  _ota_state=$1
-  _ota_attempts=$2
-  _ota_max=$3
-  _ota_default=$4
-  _ota_fallback=$5
+  _ota_state=$(ota_marker_trim "$1")
+  _ota_attempts=$(ota_marker_trim "$2")
+  _ota_max=$(ota_marker_trim "$3")
+  _ota_default=$(ota_marker_trim "$4")
+  _ota_fallback=$(ota_marker_trim "$5")
+  case "$_ota_state" in
+    trial|stable|rolled-back) ;;
+    *) ota_die "state must be trial, stable or rolled-back, got '$_ota_state'" ;;
+  esac
   case "$_ota_attempts" in [0-9]) ;; *) ota_die "attempts must be a single digit, got '$_ota_attempts'" ;; esac
   case "$_ota_max" in [1-9]) ;; *) ota_die "max_failures must be a single digit 1-9, got '$_ota_max'" ;; esac
+  # Entry ids: token characters only, at most 31 chars (the selector
+  # guard copies them into 32-byte buffers), and default != fallback.
+  for _ota_id in "$_ota_default" "$_ota_fallback"; do
+    case "$_ota_id" in
+      ''|*[!A-Za-z0-9_.-]*)
+        ota_die "entry id must match [A-Za-z0-9_.-]+, got '$_ota_id'" ;;
+    esac
+    [ "${#_ota_id}" -le 31 ] || ota_die "entry id longer than 31 chars: '$_ota_id'"
+  done
+  [ "$_ota_default" != "$_ota_fallback" ] || \
+    ota_die "default_id and fallback_id must differ (both '$_ota_default')"
   # Write to a temp file in the same directory, then rename over the old
   # one, so a crash mid-write cannot leave a half-written state file.
   _ota_tmp="$OTA_EFI/.boot-state.tmp"
@@ -200,14 +291,36 @@ ota_state_write() {
     printf 'fallback_id=%s\n' "$_ota_fallback"
   } > "$_ota_tmp" || ota_die "cannot write $_ota_tmp"
   mv -f "$_ota_tmp" "$OTA_STATE" || ota_die "cannot install $OTA_STATE"
-  printf '%s\n' "$_ota_attempts" > "$OTA_COUNT" || ota_warn "could not write $OTA_COUNT mirror"
+  # boot-count mirror, same temp+rename discipline. It is not
+  # authoritative, so a failure here only warns.
+  _ota_tmp="$OTA_EFI/.boot-count.tmp"
+  if printf '%s\n' "$_ota_attempts" > "$_ota_tmp" && \
+     mv -f "$_ota_tmp" "$OTA_COUNT"; then
+    :
+  else
+    rm -f "$_ota_tmp"
+    ota_warn "could not write $OTA_COUNT mirror (boot-state itself is fine)"
+  fi
+  # Read back through the normalising reader: what is on disk must mean
+  # exactly what we intended to write.
+  if [ "$(ota_state_get state)" != "$_ota_state" ] || \
+     [ "$(ota_state_get attempts)" != "$_ota_attempts" ] || \
+     [ "$(ota_state_get max_failures)" != "$_ota_max" ] || \
+     [ "$(ota_state_get default_id)" != "$_ota_default" ] || \
+     [ "$(ota_state_get fallback_id)" != "$_ota_fallback" ]; then
+    ota_die "boot-state read-back mismatch in $OTA_STATE; inspect it by hand before rebooting"
+  fi
   ota_sync
 }
 
 ota_show_state() {
   if [ -f "$OTA_STATE" ]; then
-    echo "Current $OTA_STATE:"
-    sed 's/^/  /' "$OTA_STATE"
+    echo "Current $OTA_STATE (classified: $(ota_state_classify)):"
+    # Display without CR so a CRLF marker cannot garble the terminal.
+    sed -e 's/\r$//' -e 's/^/  /' "$OTA_STATE"
+    if [ -f "$OTA_COUNT" ]; then
+      echo "  boot-count mirror: $(ota_count_get)"
+    fi
   else
     echo "No $OTA_STATE yet (no OTA trial in progress)."
   fi
@@ -253,10 +366,58 @@ ota_toml_count_entry_id() {
   fi
 }
 
+# ota_toml_boot_value TOML KEY -> value of KEY in [boot] (or at the top
+# level, where some loaders also look), normalised: BOM/CRLF and
+# surrounding whitespace/quotes removed. Empty if absent. If the key is
+# duplicated with conflicting values, prints __duplicate__.
+ota_toml_boot_value() {
+  awk -v want="$2" '
+    {
+      line = $0
+      sub(/\r$/, "", line)
+      if (NR == 1) sub(/^\357\273\277/, "", line)
+      trimmed = line
+      sub(/^[[:space:]]+/, "", trimmed)
+      if (trimmed ~ /^\[\[?[[:space:]]*[A-Za-z0-9_.-]+[[:space:]]*\]\]?[[:space:]]*(#.*)?$/) {
+        section = trimmed
+        sub(/^\[\[?[[:space:]]*/, "", section)
+        sub(/[[:space:]]*\]\]?.*$/, "", section)
+        next
+      }
+      if (section != "" && section != "boot") next
+      if (trimmed !~ /^[A-Za-z0-9_.-]+[[:space:]]*=/) next
+      key = trimmed
+      sub(/[[:space:]]*=.*$/, "", key)
+      if (key != want) next
+      val = trimmed
+      sub(/^[^=]*=[[:space:]]*/, "", val)
+      if (val ~ /^["\47]/) {
+        sub(/^["\47]/, "", val)
+        sub(/["\47].*$/, "", val)
+      } else {
+        sub(/[[:space:]#].*$/, "", val)
+      }
+      if (!seen) { seen = 1; first = val }
+      else if (val != first) conflict = 1
+    }
+    END {
+      if (conflict) print "__duplicate__"
+      else if (seen) print first
+    }
+  ' "$1"
+}
+
 # ota_toml_strip_entry TOML ID
 # Removes every [[entry]] block with the given id (and the prepare-next
-# comment that precedes an injected xnu-prev), in place via temp+rename.
-# Returns non-zero on failure; the file is then left unchanged.
+# comment that precedes an injected xnu-prev), plus any [boot]/top-level
+# fallback = "ID" key that would dangle once the entry is gone, in place
+# via temp+rename. This is the one shared implementation: prepare-next
+# uses it to clear a stale xnu-prev before injecting a fresh one, and
+# promote --drop-prev uses it to remove xnu-prev for good. A
+# default = "ID" key is deliberately NOT removed here (silently losing
+# the menu default is worse than a dangling one); callers that care
+# check ota_toml_boot_value first. Returns non-zero on failure; the
+# file is then left unchanged.
 ota_toml_strip_entry() {
   _ota_tmp="$1.ota-tmp"
   awk -v want="$2" '
@@ -267,11 +428,16 @@ ota_toml_strip_entry() {
     skipcomment > 0 { skipcomment--; next }
     /^[[:space:]]*\[\[[[:space:]]*entry[[:space:]]*\]\]/ {
       if (inentry && id != want) printf "%s", buf
-      inentry=1; buf=$0 ORS; id=""; next
+      inentry=1; section="entry"; buf=$0 ORS; id=""; next
     }
     /^[[:space:]]*\[/ {
       if (inentry && id != want) printf "%s", buf
-      inentry=0; buf=""; print; next
+      inentry=0; buf=""
+      hdr = $0
+      sub(/^[[:space:]]*\[\[?[[:space:]]*/, "", hdr)
+      sub(/[[:space:]]*\]\]?.*$/, "", hdr)
+      section = hdr
+      print; next
     }
     {
       if (inentry) {
@@ -282,6 +448,13 @@ ota_toml_strip_entry() {
           sub(/["\47].*$/, "", line)
           id = line
         }
+      } else if ((section == "" || section == "boot") &&
+                 $0 ~ /^[[:space:]]*fallback[[:space:]]*=/) {
+        line = $0
+        sub(/^[[:space:]]*fallback[[:space:]]*=[[:space:]]*["\47]/, "", line)
+        sub(/["\47].*$/, "", line)
+        if (line != want) print
+        # else: dangling fallback to the stripped entry; drop the line
       } else {
         print
       }
