@@ -191,9 +191,9 @@ if [ "$ENABLE_SWAP" = "1" ]; then
   check_default org.unixnu.sheng.swap enabled "1" "swap默认开"
   check_default org.unixnu.sheng.swap cap_gib "32" "swap动态上限32GiB"
   if [ -f "$HOME/sheng-tools/oppo-adapt/swap.sh" ]; then
-    sh "$HOME/sheng-tools/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来（见上），不影响进桌面，稍后跑 swap.sh enable 重试。" >&2
+    sh "$HOME/sheng-tools/oppo-adapt/swap.sh" enable || { echo "⚠️ swap 这次没开起来（见上），不影响进桌面，稍后跑 swap.sh enable 重试。" >&2; SETUP_FAILED=1; }
   elif [ -f "$(dirname "$0")/oppo-adapt/swap.sh" ]; then
-    sh "$(dirname "$0")/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来（见上），不影响进桌面。" >&2
+    sh "$(dirname "$0")/oppo-adapt/swap.sh" enable || { echo "⚠️ swap 这次没开起来（见上），不影响进桌面。" >&2; SETUP_FAILED=1; }
   fi
 fi
 
@@ -207,7 +207,7 @@ if [ "$ENABLE_FINGERPRINT" = "1" ]; then
     || echo "指纹解锁开关没改成（可能还没录指纹），录完后跑 fingerprint.sh unlock-on。"
   if [ -f "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" ]; then
     sh "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" enable-sudo \
-      || echo "sudo 指纹授权没开成，不影响使用（账号已免密码）。"
+      || { echo "sudo 指纹授权没开成，不影响使用（账号已免密码）。" >&2; SETUP_FAILED=1; }
   fi
 fi
 
@@ -474,10 +474,10 @@ fi
 # swap/指纹重试：首次开机工具包刚装好，前面段落跑时 oppo-adapt 脚本还不存在，
 # 现在补跑一次（幂等），保证清数据重装第一次开机就生效。
 if [ "$ENABLE_SWAP" = "1" ] && [ -f "$HOME/sheng-tools/oppo-adapt/swap.sh" ]; then
-  sh "$HOME/sheng-tools/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来，不影响进桌面，稍后跑 swap.sh enable 重试。" >&2
+  sh "$HOME/sheng-tools/oppo-adapt/swap.sh" enable || { echo "⚠️ swap 这次没开起来，不影响进桌面，稍后跑 swap.sh enable 重试。" >&2; SETUP_FAILED=1; }
 fi
 if [ "$ENABLE_FINGERPRINT" = "1" ] && [ -f "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" ]; then
-  sh "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" enable-sudo || echo "sudo 指纹授权没开成，不影响使用（账号已免密码）。"
+  sh "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" enable-sudo || { echo "sudo 指纹授权没开成，不影响使用（账号已免密码）。" >&2; SETUP_FAILED=1; }
 fi
 # 壁纸重试：工具包刚装好时 wallpaper.jpg 才在 ~/sheng-tools 出现
 if [ "$ENABLE_WALLPAPER" = "1" ] && [ -f "$HOME/sheng-tools/wallpaper.jpg" ] && [ ! -f "$HOME/Pictures/MieJianguo-wallpaper.jpg" ]; then

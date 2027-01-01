@@ -227,8 +227,15 @@ if [ -z "${CHARGER_DIAG:-}" ]; then
 fi
 # 充电类型人话：1=SDP电脑口 2=DCP 3=CDP 5=Type-C电流 6=PD 7=PD_DRP 8=PD_PPS
 case "${CHARGER_ON:-}:${CHARGER_REAL:-}" in
-  1:6|1:7|1:8) CONCLUSION="$CONCLUSION
-• 快充协议已谈上（PD，${CHARGER_MV:-?}mV/${CHARGER_MA:-?}mA）。" ;;
+  1:6|1:7|1:8)
+    case "${CHARGER_MV:-}" in ''|*[!0-9]*) CHARGER_MV_NUM=0 ;; *) CHARGER_MV_NUM=$CHARGER_MV ;; esac
+    if [ "$CHARGER_MV_NUM" -gt 5000 ]; then
+      CONCLUSION="$CONCLUSION
+• 快充协议已谈上（PD，${CHARGER_MV:-?}mV/${CHARGER_MA:-?}mA）。"
+    else
+      CONCLUSION="$CONCLUSION
+• ⚠️ 协议字段像 PD（real=${CHARGER_REAL:-?}）但电压没上去（${CHARGER_MV:-?}mV），按慢充排查：拔线等10秒翻面重插，原装120W头+原装线直连；还不行带 log-power=1 日志报上游，不要乱改充电参数。"
+    fi ;;
   1:1|1:2|1:3|1:4|1:5) CONCLUSION="$CONCLUSION
 • ⚠️ 没谈上快充：充电源被认成慢充口（type=${CHARGER_TYPE:-?} real=${CHARGER_REAL:-?}，${CHARGER_MV:-?}mV/${CHARGER_MA:-?}mA，约5V慢充）。原装120W头+原装线直连仍这样的话：拔线等10秒翻面重插触发重新识别；还不行就是UCSI/PD时序问题，把本报告发给帮你的人，带 log-power=1 的开机日志报上游，不要乱改充电参数。" ;;
 esac
@@ -244,9 +251,11 @@ if [ "${PM_DISPLAYSLEEP:-}" = "0" ]; then
 fi
 
 if [ "$REFRESH_PREF" -lt 120 ]; then
-  CONCLUSION="$CONCLUSION\n• 刷新率偏好是 ${REFRESH_PREF}Hz（省电档）。想最流畅切回120Hz：平板助手点「刷新率」，或运行 refresh.sh 120。面板上限120Hz，144Hz是别的平板的规格，本机硬超会花屏/烧屏，不做。"
+  CONCLUSION="$CONCLUSION
+• 刷新率偏好是 ${REFRESH_PREF}Hz（省电档）。想最流畅切回120Hz：平板助手点「刷新率」，或运行 refresh.sh 120。面板上限120Hz，144Hz是别的平板的规格，本机硬超会花屏/烧屏，不做。"
 else
-  CONCLUSION="$CONCLUSION\n• 刷新率已锁定本机最高档120Hz（面板上限，内核vsync-fixed=1）。"
+  CONCLUSION="$CONCLUSION
+• 刷新率已锁定本机最高档120Hz（面板上限，内核vsync-fixed=1）。"
 fi
 if [ "$FP_KEYMINT" = "missing" ] || [ "$FP_FPC" = "missing" ]; then
   CONCLUSION="$CONCLUSION

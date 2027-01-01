@@ -4,7 +4,7 @@ setlocal EnableDelayedExpansion
 title UniXNU sheng 双系统一键安装引导 (Windows)
 
 rem ============================================================
-rem  UniXNU-sheng-dual Windows 一键安装引导
+rem  Xiaomi-Pad-6S-Pro-16GB-1TB-macOS Windows 一键安装引导
 rem  SPDX-License-Identifier: BSD-2-Clause-Patent
 rem  适用: 小米平板 6S Pro (sheng) 16GB, Bootloader 已解锁
 rem  安全原则:
@@ -15,7 +15,7 @@ rem    - GPT 与 stock boot.img 备份必须保留, 回滚方法见菜单 8
 rem  详细文档: docs\一键安装.md
 rem ============================================================
 
-set "REPO=az09107822/UniXNU-sheng-dual"
+set "REPO=az09107822/Xiaomi-Pad-6S-Pro-16GB-1TB-macOS"
 set "ESP_ARTIFACT=esp-bundle-macos-16k-16gb"
 set "UEFI_ARTIFACT=multiboot-uefi-macos-16k-16gb"
 set "ROOT=%~dp0.."
@@ -72,6 +72,7 @@ echo    5  打包并校验 multiboot-boot_a.img
 echo    6  内存验证: fastboot boot (不落盘)
 echo    7  落盘: flash boot_a (确认菜单正常后才可执行)
 echo    8  回滚说明 (stock boot / GPT 备份)
+echo    9  esp 暂存拷贝: EFI.new 暂存+读回校验+保留 prev (TWRP)
 echo    0  退出
 echo ------------------------------------------------------------
 set "CHOICE="
@@ -84,6 +85,7 @@ if "%CHOICE%"=="5" goto :step_pack
 if "%CHOICE%"=="6" goto :step_ramtest
 if "%CHOICE%"=="7" goto :step_flash_boot
 if "%CHOICE%"=="8" goto :step_rollback
+if "%CHOICE%"=="9" goto :step_esp
 if "%CHOICE%"=="0" goto :end
 echo 输入无效, 请重新选择。
 goto :menu
@@ -159,16 +161,20 @@ goto :menu
 echo 构建产物来自 GitHub Actions 的 multiboot 工作流 (参数见 docs\一键安装.md)。
 echo 下载方式一 (推荐, 需登录 GitHub): 打开仓库 Actions 页面, 进入成功的
 echo   multiboot (HyperOS + macOS + ESP) 运行记录, 下载两个 artifact:
-echo   %ESP_ARTIFACT% 与 %UEFI_ARTIFACT% (保留期只有 1 天)。
-echo 下载方式二 (公开仓库免登录直链, nightly.link):
-echo   https://nightly.link/%REPO%/workflows/multiboot.yml/main/%ESP_ARTIFACT%.zip
-echo   https://nightly.link/%REPO%/workflows/multiboot.yml/main/%UEFI_ARTIFACT%.zip
+echo   %ESP_ARTIFACT% 与 %UEFI_ARTIFACT% (保留期 30 天)。
+echo 下载方式二 (公开仓库免登录直链, nightly.link 固定 run, 不要用 branch 链接混版本):
+echo   先在 Actions 找到成功的 run 编号, 链接形如:
+echo   https://nightly.link/%REPO%/actions/runs/运行编号/%ESP_ARTIFACT%.zip
+echo   https://nightly.link/%REPO%/actions/runs/运行编号/%UEFI_ARTIFACT%.zip
 echo 解压后把两个文件夹放到仓库根目录, 并把官方 stock boot.img 放为:
 echo   %STOCK_BOOT%
 echo.
 set "ZIP="
-set /p "ZIP=输入要校验的 zip 完整路径 (直接回车跳过校验): "
-if "%ZIP%"=="" goto :menu
+set /p "ZIP=输入要校验的 zip 完整路径 (sha256 校验不可跳过): "
+if "%ZIP%"=="" (
+  echo [停止] sha256 校验不可跳过。请输入 zip 路径和预期 sha256。
+  goto :menu
+)
 if not exist "%ZIP%" (
   echo [失败] 文件不存在: %ZIP%
   goto :menu
@@ -237,7 +243,7 @@ if errorlevel 1 (
 echo [3/3] 请在 TWRP 里重启回 recovery (Reboot - Recovery), 解密挂载 Data 后,
 echo       回到本菜单再次进入步骤 3 并按提示运行 verify, 或手动执行:
 echo   %PY% "%ROOT%\scripts\dual_sys\add-esp.py" verify --adb adb --plan "%OUTDIR%\plan.json"
-echo verify 通过后, 再按 docs\一键安装.md 格式化 esp 为 FAT32 并拷贝 EFI 目录。
+echo verify 通过后, 用菜单 9 把 EFI 暂存拷贝进 esp (已有 esp 不格式化)。
 goto :menu
 
 :step_flash_root
@@ -316,7 +322,7 @@ if errorlevel 1 (
   echo [停止] fastboot boot 失败, 未落盘, 平板仍是原系统。
   goto :menu
 )
-echo 已发送内存启动。请在平板上确认菜单三项与两个系统都能进入,
+echo 请在平板上只确认菜单出现 (爪子图/MieJianguo/Initialize/HyperOS/Fastboot), 只选 Fastboot 退出, 不要试进 macOS/Initialize/HyperOS,
 echo 全部正常后再回菜单 7 落盘; 有任何异常都不要落盘。
 goto :menu
 
@@ -339,7 +345,8 @@ echo   1. 已完成菜单 6 内存验证, 菜单含 HyperOS / macOS / Fastboot �
 echo   2. macOS 与 HyperOS 都能正常进入
 echo   3. stock boot 备份在 %BACKUP%
 fastboot -s %SERIAL% getvar current-slot
-echo 上面 current-slot 应为 a; 若为 b 请停止并按文档改刷 boot_b, 不要继续。
+echo 上面 current-slot 必须为 a 且 product 必须为 sheng; 任一不对立即停止, 不要改刷 boot_b。
+fastboot -s %SERIAL% getvar product
 call :confirm "确认把 multiboot 镜像刷入 boot_a?"
 if errorlevel 1 goto :menu
 fastboot -s %SERIAL% flash boot_a "%PACKED%"
@@ -351,6 +358,44 @@ echo [OK] 已落盘。重启后应进入开机选择菜单。
 call :confirm "现在重启平板?"
 if errorlevel 1 goto :menu
 fastboot -s %SERIAL% reboot
+goto :menu
+
+:step_esp
+call :report_state
+if not "%STATE%"=="twrp" (
+  echo [停止] esp 拷贝必须在 TWRP (root adb) 下进行。
+  goto :menu
+)
+if not exist "%ESP_DIR%\EFI\UniXNU\unixnu.toml" (
+  echo [停止] 未找到 %ESP_DIR%\EFI\UniXNU\unixnu.toml, 请先完成菜单 2 下载解压并校验 sha256。
+  goto :menu
+)
+echo 本步: esp 只用 /dev/block/by-name/esp, 核对约 2GiB 且与 unixnu 不同, 不格式化已有 esp。
+echo 新 EFI/tools 先推 /tmp, 写 EFI.new-run/sheng-tools.new-run 暂存, sync 后读回 sha256 比对,
+echo 再交换并保留 EFI.prev-run 回滚。禁止 rm -rf 现有 EFI 后直拷。
+adb -s %SERIAL% shell "ls -l /dev/block/by-name/esp /dev/block/by-name/unixnu; blockdev --getsize64 /dev/block/by-name/esp"
+echo 上面 esp 大小应约 2GiB (约 2147483648 字节), 且与 unixnu 不是同一设备。不对立即停止。
+call :confirm "确认 esp 大小/设备无误, 执行暂存拷贝?"
+if errorlevel 1 goto :menu
+adb -s %SERIAL% shell "rm -rf /tmp/EFI.new-run /tmp/sheng-tools.new-run"
+adb -s %SERIAL% push "%ESP_DIR%\EFI" /tmp/EFI.new-run
+if errorlevel 1 goto :esp_fail
+adb -s %SERIAL% push "%ESP_DIR%\sheng-tools" /tmp/sheng-tools.new-run
+if errorlevel 1 goto :esp_fail
+adb -s %SERIAL% shell "mkdir -p /mnt/esp && (mountpoint -q /mnt/esp || mount -t vfat /dev/block/by-name/esp /mnt/esp) && rm -rf /mnt/esp/EFI.new-run /mnt/esp/sheng-tools.new-run && cp -r /tmp/EFI.new-run /mnt/esp/EFI.new-run && cp -r /tmp/sheng-tools.new-run /mnt/esp/sheng-tools.new-run && sync"
+if errorlevel 1 goto :esp_fail
+echo 读回校验: 比对暂存 unixnu.toml 的 sha256 (平板读回 vs 本地)...
+adb -s %SERIAL% shell "sha256sum /mnt/esp/EFI.new-run/UniXNU/unixnu.toml"
+certutil -hashfile "%ESP_DIR%\EFI\UniXNU\unixnu.toml" SHA256
+echo 两处 sha256 必须逐字一致, 不一致不要交换, 停下报告。
+call :confirm "读回 sha256 一致, 执行交换 (旧 EFI 保留为 EFI.prev-run)?"
+if errorlevel 1 goto :menu
+adb -s %SERIAL% shell "rm -rf /mnt/esp/EFI.prev-run /mnt/esp/sheng-tools.prev-run; mv /mnt/esp/EFI /mnt/esp/EFI.prev-run 2>/dev/null; mv /mnt/esp/sheng-tools /mnt/esp/sheng-tools.prev-run 2>/dev/null; mv /mnt/esp/EFI.new-run /mnt/esp/EFI && mv /mnt/esp/sheng-tools.new-run /mnt/esp/sheng-tools && sync && grep -E '^timeout|MieJianguo' /mnt/esp/EFI/UniXNU/unixnu.toml && umount /mnt/esp"
+if errorlevel 1 goto :esp_fail
+echo [OK] esp 暂存拷贝完成, 旧版保留在 EFI.prev-run, 桌面+工具确认后再清。
+goto :menu
+:esp_fail
+echo [停止] esp 拷贝失败, 已停在安全状态, 未自动重试。旧 EFI 未动或保留在 EFI.prev-run。
 goto :menu
 
 :step_rollback
