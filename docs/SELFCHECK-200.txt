@@ -1,0 +1,267 @@
+merged-upload SELFCHECK: 265/265 PASS (base main e76d19e, swap cap 32GiB)
+
+001 PASS file exists board.toml
+002 PASS file nonempty board.toml
+003 PASS file exists docs/REFRESH.md
+004 PASS file nonempty docs/REFRESH.md
+005 PASS file exists docs/REPO-INDEPENDENT.md
+006 PASS file nonempty docs/REPO-INDEPENDENT.md
+007 PASS file exists docs/AUDIO.md
+008 PASS file nonempty docs/AUDIO.md
+009 PASS file exists docs/SWAP.md
+010 PASS file nonempty docs/SWAP.md
+011 PASS file exists scripts/macos-first-setup.sh
+012 PASS file nonempty scripts/macos-first-setup.sh
+013 PASS file exists scripts/sheng-doctor.sh
+014 PASS file nonempty scripts/sheng-doctor.sh
+015 PASS file exists scripts/sheng-first-boot.sh
+016 PASS file nonempty scripts/sheng-first-boot.sh
+017 PASS file exists scripts/build-sheng-tools.sh
+018 PASS file nonempty scripts/build-sheng-tools.sh
+019 PASS file exists scripts/oppo-adapt/refresh.sh
+020 PASS file nonempty scripts/oppo-adapt/refresh.sh
+021 PASS file exists scripts/oppo-adapt/audio.sh
+022 PASS file nonempty scripts/oppo-adapt/audio.sh
+023 PASS file exists scripts/oppo-adapt/swap.sh
+024 PASS file nonempty scripts/oppo-adapt/swap.sh
+025 PASS file exists tools/tablet-helper/TabletHelper.swift
+026 PASS file nonempty tools/tablet-helper/TabletHelper.swift
+027 PASS file exists tools/audio-eq/AudioEQ.swift
+028 PASS file nonempty tools/audio-eq/AudioEQ.swift
+029 PASS file exists tools/audio-eq/README.md
+030 PASS file nonempty tools/audio-eq/README.md
+031 PASS file exists tools/audio-eq/build.sh
+032 PASS file nonempty tools/audio-eq/build.sh
+033 PASS file exists .github/workflows/multiboot.yml
+034 PASS file nonempty .github/workflows/multiboot.yml
+035 PASS sh -n scripts/macos-first-setup.sh
+036 PASS shebang scripts/macos-first-setup.sh
+037 PASS sh -n scripts/sheng-doctor.sh
+038 PASS shebang scripts/sheng-doctor.sh
+039 PASS sh -n scripts/sheng-first-boot.sh
+040 PASS shebang scripts/sheng-first-boot.sh
+041 PASS sh -n scripts/build-sheng-tools.sh
+042 PASS shebang scripts/build-sheng-tools.sh
+043 PASS sh -n scripts/oppo-adapt/refresh.sh
+044 PASS shebang scripts/oppo-adapt/refresh.sh
+045 PASS sh -n scripts/oppo-adapt/audio.sh
+046 PASS shebang scripts/oppo-adapt/audio.sh
+047 PASS sh -n scripts/oppo-adapt/swap.sh
+048 PASS shebang scripts/oppo-adapt/swap.sh
+049 PASS sh -n tools/audio-eq/build.sh
+050 PASS shebang tools/audio-eq/build.sh
+051 PASS board.toml parses
+052 PASS multiboot.yml YAML parses
+053 PASS scripts/macos-first-setup.sh contains org.unixnu.sheng.refresh
+054 PASS scripts/macos-first-setup.sh contains rate
+055 PASS scripts/macos-first-setup.sh contains 120
+056 PASS scripts/macos-first-setup.sh contains org.unixnu.sheng.audio
+057 PASS scripts/macos-first-setup.sh contains movie
+058 PASS scripts/macos-first-setup.sh contains enabled
+059 PASS scripts/macos-first-setup.sh contains org.unixnu.sheng.swap
+060 PASS scripts/macos-first-setup.sh contains cap_gib
+061 PASS scripts/macos-first-setup.sh contains 32
+062 PASS scripts/macos-first-setup.sh contains ENABLE_SWAP
+063 PASS scripts/macos-first-setup.sh contains swap.sh
+064 PASS scripts/macos-first-setup.sh contains 平板助手
+065 PASS scripts/macos-first-setup.sh contains 音效引擎
+066 PASS scripts/macos-first-setup.sh contains LOGIN_APPS
+067 PASS scripts/macos-first-setup.sh contains OPEN_APPS
+068 PASS scripts/macos-first-setup.sh contains check_default
+069 PASS scripts/sheng-doctor.sh contains 刷新率
+070 PASS scripts/sheng-doctor.sh contains 120
+071 PASS scripts/sheng-doctor.sh contains 音效预设
+072 PASS scripts/sheng-doctor.sh contains engineState
+073 PASS scripts/sheng-doctor.sh contains swap
+074 PASS scripts/sheng-doctor.sh contains dynamic_pager
+075 PASS scripts/sheng-doctor.sh contains vm_volume
+076 PASS scripts/sheng-doctor.sh contains swap_pref
+077 PASS scripts/sheng-doctor.sh contains cap_gib
+078 PASS scripts/sheng-doctor.sh contains 32GiB
+079 PASS scripts/sheng-doctor.sh contains charger
+080 PASS scripts/sheng-doctor.sh contains PD
+081 PASS scripts/sheng-doctor.sh contains system_installd
+082 PASS scripts/sheng-doctor.sh contains 开机时长
+083 PASS tools/tablet-helper/TabletHelper.swift contains cycleRefresh
+084 PASS tools/tablet-helper/TabletHelper.swift contains 120/90/60
+085 PASS tools/tablet-helper/TabletHelper.swift contains cycleAudio
+086 PASS tools/tablet-helper/TabletHelper.swift contains toggleAudioEngine
+087 PASS tools/tablet-helper/TabletHelper.swift contains movie
+088 PASS tools/tablet-helper/TabletHelper.swift contains music
+089 PASS tools/tablet-helper/TabletHelper.swift contains voice
+090 PASS tools/tablet-helper/TabletHelper.swift contains night
+091 PASS tools/tablet-helper/TabletHelper.swift contains flat
+092 PASS tools/tablet-helper/TabletHelper.swift contains org.unixnu.sheng.audio
+093 PASS tools/tablet-helper/TabletHelper.swift contains 音效预设
+094 PASS tools/tablet-helper/TabletHelper.swift contains 刷新率
+095 PASS scripts/sheng-first-boot.sh contains 平板助手.app
+096 PASS scripts/sheng-first-boot.sh contains 音效引擎
+097 PASS scripts/sheng-first-boot.sh contains 控制胶囊
+098 PASS scripts/sheng-first-boot.sh contains ShengVirtualKeyboard
+099 PASS scripts/sheng-first-boot.sh contains 状态小助手
+100 PASS scripts/sheng-first-boot.sh contains 剪贴板历史
+101 PASS scripts/sheng-first-boot.sh contains SETUP_RC
+102 PASS scripts/build-sheng-tools.sh contains audio-eq
+103 PASS scripts/build-sheng-tools.sh contains 音效引擎.app
+104 PASS scripts/build-sheng-tools.sh contains oppo-adapt
+105 PASS scripts/build-sheng-tools.sh contains cp 
+106 PASS scripts/build-sheng-tools.sh contains chmod +x
+107 PASS .github/workflows/multiboot.yml contains retention-days: 30
+108 PASS .github/workflows/multiboot.yml contains publish_release
+109 PASS .github/workflows/multiboot.yml contains contents: write
+110 PASS .github/workflows/multiboot.yml contains SHA256SUMS
+111 PASS .github/workflows/multiboot.yml contains menu_timeout
+112 PASS .github/workflows/multiboot.yml contains init_data
+113 PASS .github/workflows/multiboot.yml contains include_tools
+114 PASS board.toml contains vsync=120
+115 PASS board.toml contains vsync-fixed=1
+116 PASS board.toml contains ucsi-delay=5
+117 PASS board.toml contains log-power=1
+118 PASS board.toml contains NT36532E
+119 PASS board.toml contains aks-keybag=0
+120 PASS scripts/oppo-adapt/swap.sh contains CAP_GIB=${SHENG_SWAP_CAP_GIB:-32}
+121 PASS scripts/oppo-adapt/swap.sh contains MIN_FREE_GIB=64
+122 PASS scripts/oppo-adapt/swap.sh contains dynamic_pager
+123 PASS scripts/oppo-adapt/swap.sh contains status
+124 PASS scripts/oppo-adapt/swap.sh contains enable
+125 PASS scripts/oppo-adapt/swap.sh contains disable
+126 PASS scripts/oppo-adapt/swap.sh contains 900GiB
+127 PASS scripts/oppo-adapt/swap.sh contains 按需增长
+128 PASS scripts/oppo-adapt/swap.sh contains 防爆盘
+129 PASS scripts/oppo-adapt/refresh.sh contains 120
+130 PASS scripts/oppo-adapt/refresh.sh contains 90
+131 PASS scripts/oppo-adapt/refresh.sh contains 60
+132 PASS scripts/oppo-adapt/audio.sh contains movie
+133 PASS scripts/oppo-adapt/audio.sh contains music
+134 PASS scripts/oppo-adapt/audio.sh contains voice
+135 PASS scripts/oppo-adapt/audio.sh contains night
+136 PASS scripts/oppo-adapt/audio.sh contains flat
+137 PASS tools/audio-eq/AudioEQ.swift contains movie
+138 PASS tools/audio-eq/AudioEQ.swift contains music
+139 PASS tools/audio-eq/AudioEQ.swift contains voice
+140 PASS tools/audio-eq/AudioEQ.swift contains night
+141 PASS tools/audio-eq/AudioEQ.swift contains flat
+142 PASS tools/audio-eq/AudioEQ.swift contains org.unixnu.sheng.audio
+143 PASS docs/SWAP.md contains 32GiB
+144 PASS docs/SWAP.md contains 900GiB
+145 PASS docs/SWAP.md contains 64GiB
+146 PASS docs/SWAP.md contains 按需增长
+147 PASS docs/SWAP.md contains dynamic_pager
+148 PASS docs/REFRESH.md contains 120
+149 PASS docs/REFRESH.md contains 144
+150 PASS docs/AUDIO.md contains movie
+151 PASS docs/AUDIO.md contains 48kHz
+152 PASS docs/REPO-INDEPENDENT.md contains 30
+153 PASS absent stale cap_gib -int 8
+154 PASS absent stale CAP_GIB:-8
+155 PASS absent stale 动态上限 8GiB
+156 PASS absent stale 动态上限8GiB
+157 PASS absent stale vsync=144
+158 PASS no PAT in workflow
+159 PASS publish_release default false
+160 PASS root-storage retention 1 intentional count==1
+161 PASS retention 30 count>=3
+162 PASS tools/tablet-helper/TabletHelper.swift braces balanced
+163 PASS tools/tablet-helper/TabletHelper.swift parens near-balanced (strings)
+164 PASS tools/audio-eq/AudioEQ.swift braces balanced
+165 PASS tools/audio-eq/AudioEQ.swift parens near-balanced (strings)
+166 PASS board.toml lines>5
+167 PASS board.toml no NUL
+168 PASS docs/REFRESH.md lines>5
+169 PASS docs/REFRESH.md no NUL
+170 PASS docs/REPO-INDEPENDENT.md lines>5
+171 PASS docs/REPO-INDEPENDENT.md no NUL
+172 PASS docs/AUDIO.md lines>5
+173 PASS docs/AUDIO.md no NUL
+174 PASS docs/SWAP.md lines>5
+175 PASS docs/SWAP.md no NUL
+176 PASS scripts/macos-first-setup.sh lines>5
+177 PASS scripts/macos-first-setup.sh no NUL
+178 PASS scripts/sheng-doctor.sh lines>5
+179 PASS scripts/sheng-doctor.sh no NUL
+180 PASS scripts/sheng-first-boot.sh lines>5
+181 PASS scripts/sheng-first-boot.sh no NUL
+182 PASS scripts/build-sheng-tools.sh lines>5
+183 PASS scripts/build-sheng-tools.sh no NUL
+184 PASS scripts/oppo-adapt/refresh.sh lines>5
+185 PASS scripts/oppo-adapt/refresh.sh no NUL
+186 PASS scripts/oppo-adapt/audio.sh lines>5
+187 PASS scripts/oppo-adapt/audio.sh no NUL
+188 PASS scripts/oppo-adapt/swap.sh lines>5
+189 PASS scripts/oppo-adapt/swap.sh no NUL
+190 PASS tools/tablet-helper/TabletHelper.swift lines>5
+191 PASS tools/tablet-helper/TabletHelper.swift no NUL
+192 PASS tools/audio-eq/AudioEQ.swift lines>5
+193 PASS tools/audio-eq/AudioEQ.swift no NUL
+194 PASS tools/audio-eq/README.md lines>5
+195 PASS tools/audio-eq/README.md no NUL
+196 PASS tools/audio-eq/build.sh lines>5
+197 PASS tools/audio-eq/build.sh no NUL
+198 PASS .github/workflows/multiboot.yml lines>5
+199 PASS .github/workflows/multiboot.yml no NUL
+200 PASS docs/REFRESH.md has 真机验证
+201 PASS docs/AUDIO.md has 真机验证
+202 PASS docs/SWAP.md has 真机验证
+203 PASS swap cap 32 = 2x RAM
+204 PASS min free 64 = cap+32
+205 PASS 900-32 reserve huge
+206 PASS doctor conclusion swap 已启用
+207 PASS doctor conclusion swap 还没启用
+208 PASS doctor conclusion 刷新率：
+209 PASS doctor conclusion 音效
+210 PASS first-setup check swap默认开
+211 PASS first-setup check swap动态上限32GiB
+212 PASS first-setup check 音效默认movie预设
+213 PASS first-setup check 刷新率默认120Hz锁定
+214 PASS build tools mentions tablet-helper or 平板助手
+215 PASS board.toml sha256 recorded f90ac854
+216 PASS board.toml utf8 decodable
+217 PASS board.toml ends newline or md
+218 PASS docs/REFRESH.md sha256 recorded 5ccb022b
+219 PASS docs/REFRESH.md utf8 decodable
+220 PASS docs/REFRESH.md ends newline or md
+221 PASS docs/REPO-INDEPENDENT.md sha256 recorded 44fbdea5
+222 PASS docs/REPO-INDEPENDENT.md utf8 decodable
+223 PASS docs/REPO-INDEPENDENT.md ends newline or md
+224 PASS docs/AUDIO.md sha256 recorded a4aeb77f
+225 PASS docs/AUDIO.md utf8 decodable
+226 PASS docs/AUDIO.md ends newline or md
+227 PASS docs/SWAP.md sha256 recorded e14f4066
+228 PASS docs/SWAP.md utf8 decodable
+229 PASS docs/SWAP.md ends newline or md
+230 PASS scripts/macos-first-setup.sh sha256 recorded cf058850
+231 PASS scripts/macos-first-setup.sh utf8 decodable
+232 PASS scripts/macos-first-setup.sh ends newline or md
+233 PASS scripts/sheng-doctor.sh sha256 recorded dd57804c
+234 PASS scripts/sheng-doctor.sh utf8 decodable
+235 PASS scripts/sheng-doctor.sh ends newline or md
+236 PASS scripts/sheng-first-boot.sh sha256 recorded 621def63
+237 PASS scripts/sheng-first-boot.sh utf8 decodable
+238 PASS scripts/sheng-first-boot.sh ends newline or md
+239 PASS scripts/build-sheng-tools.sh sha256 recorded 152772d7
+240 PASS scripts/build-sheng-tools.sh utf8 decodable
+241 PASS scripts/build-sheng-tools.sh ends newline or md
+242 PASS scripts/oppo-adapt/refresh.sh sha256 recorded 42250fa1
+243 PASS scripts/oppo-adapt/refresh.sh utf8 decodable
+244 PASS scripts/oppo-adapt/refresh.sh ends newline or md
+245 PASS scripts/oppo-adapt/audio.sh sha256 recorded cba244c0
+246 PASS scripts/oppo-adapt/audio.sh utf8 decodable
+247 PASS scripts/oppo-adapt/audio.sh ends newline or md
+248 PASS scripts/oppo-adapt/swap.sh sha256 recorded 726dd172
+249 PASS scripts/oppo-adapt/swap.sh utf8 decodable
+250 PASS scripts/oppo-adapt/swap.sh ends newline or md
+251 PASS tools/tablet-helper/TabletHelper.swift sha256 recorded ce51d82c
+252 PASS tools/tablet-helper/TabletHelper.swift utf8 decodable
+253 PASS tools/tablet-helper/TabletHelper.swift ends newline or md
+254 PASS tools/audio-eq/AudioEQ.swift sha256 recorded 0daf018e
+255 PASS tools/audio-eq/AudioEQ.swift utf8 decodable
+256 PASS tools/audio-eq/AudioEQ.swift ends newline or md
+257 PASS tools/audio-eq/README.md sha256 recorded a8f16d7b
+258 PASS tools/audio-eq/README.md utf8 decodable
+259 PASS tools/audio-eq/README.md ends newline or md
+260 PASS tools/audio-eq/build.sh sha256 recorded a7e58cc2
+261 PASS tools/audio-eq/build.sh utf8 decodable
+262 PASS tools/audio-eq/build.sh ends newline or md
+263 PASS .github/workflows/multiboot.yml sha256 recorded 0793179e
+264 PASS .github/workflows/multiboot.yml utf8 decodable
+265 PASS .github/workflows/multiboot.yml ends newline or md
