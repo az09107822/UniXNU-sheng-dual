@@ -181,6 +181,24 @@ defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true 2>/
 defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true 2>/dev/null || true
 defaults write org.unixnu.sheng.optimize applied -bool true 2>/dev/null || true
 check_default org.unixnu.sheng.optimize applied "1" "系统优化默认开"
+# Dock优化默认开（安全版，见docs/DOCK.md）：关放大官方#357 workaround，可恢复。
+# 直接写 defaults 真生效（不依赖工具包先装好）；原值只备份一次，dock.sh revert 还原。
+if case "$(defaults read org.unixnu.sheng.dock backed-up 2>/dev/null || echo 0)" in 1|true) false;; *) true;; esac; then
+  for _dk in magnification tilesize largesize launchanim show-recents mineffect; do
+    defaults write org.unixnu.sheng.dock "orig-$_dk" -string "$(defaults read com.apple.dock "$_dk" 2>/dev/null || echo unset)" 2>/dev/null || true
+  done
+  defaults write org.unixnu.sheng.dock backed-up -bool true 2>/dev/null || true
+fi
+defaults write com.apple.dock magnification -bool false 2>/dev/null || true
+defaults write com.apple.dock tilesize -int 48 2>/dev/null || true
+defaults write com.apple.dock largesize -int 48 2>/dev/null || true
+defaults write com.apple.dock launchanim -bool false 2>/dev/null || true
+defaults write com.apple.dock show-recents -bool false 2>/dev/null || true
+defaults write com.apple.dock mineffect -string scale 2>/dev/null || true
+defaults write org.unixnu.sheng.dock applied -bool true 2>/dev/null || true
+check_default org.unixnu.sheng.dock applied "1" "Dock优化默认开"
+check_default com.apple.dock magnification "0" "Dock放大关(官方workaround)"
+check_default com.apple.dock tilesize "48" "Dock图标48"
 # 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
 # 这里写用户偏好120，清数据重装后first-boot重跑仍默认120。144是OPPO OLED规格，
 # 本机LCD硬超有花屏/烧屏风险，不设。平板助手可切60/90/120。
