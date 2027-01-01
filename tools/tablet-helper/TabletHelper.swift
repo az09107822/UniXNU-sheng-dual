@@ -14,10 +14,13 @@ func run(_ path: String, _ args: [String]) -> String {
     let p = Process(); p.executableURL = URL(fileURLWithPath: path)
     p.arguments = args
     let pipe = Pipe(); p.standardOutput = pipe; p.standardError = pipe
+    var data = Data()
+    pipe.fileHandleForReading.readabilityHandler = { h in data.append(h.availableData) }
     do { try p.run() } catch { return "运行失败: \(error)" }
     p.waitUntilExit()
-    let d = pipe.fileHandleForReading.readDataToEndOfFile()
-    return String(data: d, encoding: .utf8) ?? ""
+    pipe.fileHandleForReading.readabilityHandler = nil
+    data.append(pipe.fileHandleForReading.readDataToEndOfFile())
+    return String(data: data, encoding: .utf8) ?? ""
 }
 func script(_ name: String, _ args: [String] = []) -> String {
     let home = FileManager.default.homeDirectoryForCurrentUser.path
