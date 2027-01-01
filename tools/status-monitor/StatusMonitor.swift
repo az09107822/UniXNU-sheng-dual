@@ -237,6 +237,7 @@ func readUptime() -> String {
 // MARK: - 菜单栏 app
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    func applicationWillTerminate(_ n: Notification) { timer?.invalidate() } // 退出停定时器降耗电
     var statusItem: NSStatusItem!
     var timer: Timer?
     let cpu = CPUMeter()
