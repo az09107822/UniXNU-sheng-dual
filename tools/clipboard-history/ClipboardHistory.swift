@@ -50,9 +50,13 @@ func looksLikePassword(_ s: String) -> Bool {
     // 但明说「password: xxx」「密码=xxx」的拦下。
     if t.contains(where: { $0.isWhitespace }) {
         let lower = t.lowercased()
-        return lower.hasPrefix("password:") || lower.hasPrefix("password=")
-            || lower.hasPrefix("passwd:") || lower.hasPrefix("pwd:")
-            || t.hasPrefix("密码:") || t.hasPrefix("密码：")
+        // 多行密钥/令牌：任意位置出现特征就拦（PEM 私钥、Bearer、token= 等）
+        let secretMarkers = ["-----begin", "private key", "bearer ",
+            "token=", "api_key=", "apikey=", "password:", "password=",
+            "passwd:", "pwd:", "ghp_", "github_pat_", "sk-", "akia",
+            "xoxb-", "xoxp-", "glpat-", "aiza"]
+        if secretMarkers.contains(where: { lower.contains($0) }) { return true }
+        return t.hasPrefix("密码:") || t.hasPrefix("密码：")
             || t.hasPrefix("密码=")
     }
     guard t.count >= 6, t.count <= 256 else { return false }
@@ -224,6 +228,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let text = pb.string(forType: .string),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { return }
+        if text.count > 20000 { return }
         if skipLikelyPasswords && looksLikePassword(text) { return }
 
         record(text)
@@ -290,6 +295,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let pb = NSPasteboard.general
         pb.clearContents()
         pb.setString(text, forType: .string)
+        pb.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType"))
+        pb.setString("", forType: NSPasteboard.PasteboardType("org.nspasteboard.TransientType"))
         // 这是我们自己写的，别在轮询里重复处理；手动挪到最前即可
         lastChangeCount = pb.changeCount
         record(text)
