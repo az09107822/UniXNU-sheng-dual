@@ -95,14 +95,17 @@ rem ============================================================
 rem 设置 STATE=android / twrp / fastboot / none, SERIAL=序列号
 set "STATE=none"
 set "SERIAL="
+set "DEVCOUNT=0"
 for /f "skip=1 tokens=1,2" %%a in ('adb devices 2^>nul') do (
   if "%%b"=="device" (
     set "SERIAL=%%a"
     set "STATE=android"
+    set /a DEVCOUNT+=1
   )
   if "%%b"=="recovery" (
     set "SERIAL=%%a"
     set "STATE=twrp"
+    set /a DEVCOUNT+=1
   )
 )
 if "%STATE%"=="android" (
@@ -110,15 +113,26 @@ if "%STATE%"=="android" (
     if not "%%v"=="" set "STATE=twrp"
   )
 )
+if "%STATE%"=="multiple" (
+  echo [停止] 检测到多台设备。只保留平板一台连接后重试, 防止刷错设备。
+)
 if "%STATE%"=="none" (
   for /f "tokens=1,2" %%a in ('fastboot devices 2^>nul') do (
     if "%%b"=="fastboot" (
       set "SERIAL=%%a"
       set "STATE=fastboot"
+      set /a DEVCOUNT+=1
     )
   )
 )
+if %DEVCOUNT% GTR 1 set "STATE=multiple"
 goto :eof
+
+:fb_assert
+rem 程序断言 (不再靠人眼看): %1=getvar名 %2=期望值; 不符返回 errorlevel 1
+fastboot -s %SERIAL% getvar %~1 > "%TEMP%\sheng-fb.txt" 2>&1
+%PY% -c "import re,sys; t=open(sys.argv[1],errors='ignore').read(); m=re.search(re.escape(sys.argv[2])+r':\s*(\S+)',t); print(sys.argv[2]+'='+(m.group(1) if m else '<missing>')); sys.exit(0 if m and m.group(1)==sys.argv[3] else 1)" "%TEMP%\sheng-fb.txt" "%~1" "%~2"
+exit /b %errorlevel%
 
 :report_state
 call :detect
@@ -185,11 +199,21 @@ if "%EXPECT%"=="" (
   echo [停止] 未提供预期 sha256, 不做无校验使用。请从可信来源取得校验值。
   goto :menu
 )
+%PY% -c "import re,sys; sys.exit(0 if re.fullmatch(r'[0-9a-fA-F]{64}',sys.argv[1].strip()) else 1)" "%EXPECT%"
+if errorlevel 1 (
+  echo [停止] 预期 sha256 不是 64 位十六进制, 拒绝校验。
+  goto :menu
+)
 set "ACTUAL="
 for /f "skip=1 delims=" %%h in ('certutil -hashfile "%ZIP%" SHA256') do (
   if not defined ACTUAL set "ACTUAL=%%h"
 )
 set "ACTUAL=%ACTUAL: =%"
+%PY% -c "import re,sys; sys.exit(0 if re.fullmatch(r'[0-9a-fA-F]{64}',sys.argv[1].strip()) else 1)" "%ACTUAL%"
+if errorlevel 1 (
+  echo [停止] certutil 输出异常, 未取得有效 sha256, 禁止继续。
+  goto :menu
+)
 echo 实际 sha256: %ACTUAL%
 echo 预期 sha256: %EXPECT%
 if /i not "%ACTUAL%"=="%EXPECT%" (
@@ -257,6 +281,17 @@ if not exist "%ROOT_IMG%" (
   echo        它由 root-storage artifact 里的 userdata-root.img.zst 解压得到。
   goto :menu
 )
+call :fb_assert product sheng
+if errorlevel 1 (
+  echo [停止] product 不是 sheng, 禁止刷根镜像。
+  goto :menu
+)
+fastboot -s %SERIAL% getvar partition-size:unixnu > "%TEMP%\sheng-fb.txt" 2>&1
+%PY% -c "import os,re,sys; t=open(sys.argv[1],errors='ignore').read(); m=re.search(r'partition-size:unixnu:\s*(?:0x)?([0-9a-fA-F]+)',t); need=os.path.getsize(sys.argv[2]); ok=bool(m) and int(m.group(1),16)>=need and need>0; print('unixnu partition bytes='+(str(int(m.group(1),16)) if m else '<missing>')+' root img bytes='+str(need)); sys.exit(0 if ok else 1)" "%TEMP%\sheng-fb.txt" "%ROOT_IMG%"
+if errorlevel 1 (
+  echo [停止] unixnu 分区大小断言失败 (缺失/小于根镜像), 禁止刷写。
+  goto :menu
+)
 echo 警告: 即将把 macOS 根镜像刷入 unixnu 分区。这会覆盖 unixnu 现有内容。
 echo       本脚本只允许刷 unixnu, 绝不会刷安卓数据分区。
 call :confirm "确认刷入 unixnu?"
@@ -312,6 +347,11 @@ if not exist "%PACKED%" (
   echo [停止] 未找到 %PACKED%, 请先完成菜单 5。
   goto :menu
 )
+call :fb_assert product sheng
+if errorlevel 1 (
+  echo [停止] product 不是 sheng, 禁止内存验证。
+  goto :menu
+)
 echo 即将 fastboot boot 做内存验证 (不写 boot_a, 重启即恢复原样)。
 echo 平板上应出现 UEFI 菜单, 含 HyperOS (Android) / macOS / Fastboot 三项,
 echo 音量键移动, 电源键确认。请分别试进 macOS 与 HyperOS。
@@ -344,9 +384,21 @@ echo 落盘前最后确认:
 echo   1. 已完成菜单 6 内存验证, 菜单含 HyperOS / macOS / Fastboot 三项
 echo   2. macOS 与 HyperOS 都能正常进入
 echo   3. stock boot 备份在 %BACKUP%
-fastboot -s %SERIAL% getvar current-slot
-echo 上面 current-slot 必须为 a 且 product 必须为 sheng; 任一不对立即停止, 不要改刷 boot_b。
-fastboot -s %SERIAL% getvar product
+call :fb_assert current-slot a
+if errorlevel 1 (
+  echo [停止] current-slot 不是 a, 禁止落盘, 不要改刷 boot_b。
+  goto :menu
+)
+call :fb_assert product sheng
+if errorlevel 1 (
+  echo [停止] product 不是 sheng, 禁止落盘。
+  goto :menu
+)
+%PY% -c "import os,sys; sys.exit(0 if os.path.getsize(sys.argv[1])>1048576 else 1)" "%PACKED%"
+if errorlevel 1 (
+  echo [停止] 打包镜像异常小, 禁止落盘。
+  goto :menu
+)
 call :confirm "确认把 multiboot 镜像刷入 boot_a?"
 if errorlevel 1 goto :menu
 fastboot -s %SERIAL% flash boot_a "%PACKED%"
@@ -374,29 +426,50 @@ echo 本步: esp 只用 /dev/block/by-name/esp, 核对约 2GiB 且与 unixnu 不
 echo 新 EFI/tools 先推 /tmp, 写 EFI.new-run/sheng-tools.new-run 暂存, sync 后读回 sha256 比对,
 echo 再交换并保留 EFI.prev-run 回滚。禁止 rm -rf 现有 EFI 后直拷。
 adb -s %SERIAL% shell "ls -l /dev/block/by-name/esp /dev/block/by-name/unixnu; blockdev --getsize64 /dev/block/by-name/esp"
-echo 上面 esp 大小应约 2GiB (约 2147483648 字节), 且与 unixnu 不是同一设备。不对立即停止。
-call :confirm "确认 esp 大小/设备无误, 执行暂存拷贝?"
+adb -s %SERIAL% shell "SZ=$(blockdev --getsize64 /dev/block/by-name/esp); test $SZ -ge 1610612736 -a $SZ -le 2684354560 && test \"$(readlink -f /dev/block/by-name/esp)\" != \"$(readlink -f /dev/block/by-name/unixnu)\" && test \"$(readlink -f /dev/block/by-name/esp)\" != \"$(readlink -f /dev/block/by-name/userdata)\""
+if errorlevel 1 (
+  echo [停止] esp 大小/设备程序断言失败 (不是约2GiB, 或与 unixnu/userdata 同设备), 禁止拷贝。
+  goto :menu
+)
+echo [OK] esp 大小与设备断言通过。
+call :confirm "确认执行暂存拷贝?"
 if errorlevel 1 goto :menu
 adb -s %SERIAL% shell "rm -rf /tmp/EFI.new-run /tmp/sheng-tools.new-run"
 adb -s %SERIAL% push "%ESP_DIR%\EFI" /tmp/EFI.new-run
 if errorlevel 1 goto :esp_fail
 adb -s %SERIAL% push "%ESP_DIR%\sheng-tools" /tmp/sheng-tools.new-run
 if errorlevel 1 goto :esp_fail
-adb -s %SERIAL% shell "mkdir -p /mnt/esp && (mountpoint -q /mnt/esp || mount -t vfat /dev/block/by-name/esp /mnt/esp) && rm -rf /mnt/esp/EFI.new-run /mnt/esp/sheng-tools.new-run && cp -r /tmp/EFI.new-run /mnt/esp/EFI.new-run && cp -r /tmp/sheng-tools.new-run /mnt/esp/sheng-tools.new-run && sync"
+adb -s %SERIAL% shell "mkdir -p /mnt/esp && (mountpoint -q /mnt/esp || mount -t vfat /dev/block/by-name/esp /mnt/esp) && test \"$(readlink -f $(awk '$2==\"/mnt/esp\"{print $1}' /proc/mounts))\" = \"$(readlink -f /dev/block/by-name/esp)\" && test ! -e /mnt/esp/EFI.prev-run && test ! -e /mnt/esp/sheng-tools.prev-run && rm -rf /mnt/esp/EFI.new-run /mnt/esp/sheng-tools.new-run && cp -r /tmp/EFI.new-run /mnt/esp/EFI.new-run && cp -r /tmp/sheng-tools.new-run /mnt/esp/sheng-tools.new-run && sync && grep -Eq '^timeout = (2[0-9]|[3-9][0-9])' /mnt/esp/EFI.new-run/UniXNU/unixnu.toml && grep -q MieJianguo /mnt/esp/EFI.new-run/UniXNU/unixnu.toml && grep -q 'action = \"android\"' /mnt/esp/EFI.new-run/UniXNU/unixnu.toml && grep -q 'action = \"fastboot\"' /mnt/esp/EFI.new-run/UniXNU/unixnu.toml"
 if errorlevel 1 goto :esp_fail
-echo 读回校验: 比对暂存 unixnu.toml 的 sha256 (平板读回 vs 本地)...
-adb -s %SERIAL% shell "sha256sum /mnt/esp/EFI.new-run/UniXNU/unixnu.toml"
-certutil -hashfile "%ESP_DIR%\EFI\UniXNU\unixnu.toml" SHA256
-echo 两处 sha256 必须逐字一致, 不一致不要交换, 停下报告。
-call :confirm "读回 sha256 一致, 执行交换 (旧 EFI 保留为 EFI.prev-run)?"
+echo 读回校验: 程序比对暂存 unixnu.toml + kernel.macho 的 sha256...
+call :esp_sha_check "/mnt/esp/EFI.new-run/UniXNU/unixnu.toml" "%ESP_DIR%\EFI\UniXNU\unixnu.toml"
+if errorlevel 1 goto :esp_fail
+call :esp_sha_check "/mnt/esp/EFI.new-run/UniXNU/Payloads/kernel.macho" "%ESP_DIR%\EFI\UniXNU\Payloads\kernel.macho"
+if errorlevel 1 goto :esp_fail
+echo [OK] 读回 sha256 程序比对一致。
+call :confirm "执行交换 (旧 EFI 保留为 EFI.prev-run)?"
 if errorlevel 1 goto :menu
-adb -s %SERIAL% shell "rm -rf /mnt/esp/EFI.prev-run /mnt/esp/sheng-tools.prev-run; mv /mnt/esp/EFI /mnt/esp/EFI.prev-run 2>/dev/null; mv /mnt/esp/sheng-tools /mnt/esp/sheng-tools.prev-run 2>/dev/null; mv /mnt/esp/EFI.new-run /mnt/esp/EFI && mv /mnt/esp/sheng-tools.new-run /mnt/esp/sheng-tools && sync && grep -E '^timeout|MieJianguo' /mnt/esp/EFI/UniXNU/unixnu.toml && umount /mnt/esp"
+adb -s %SERIAL% shell "mv /mnt/esp/EFI /mnt/esp/EFI.prev-run 2>/dev/null; mv /mnt/esp/sheng-tools /mnt/esp/sheng-tools.prev-run 2>/dev/null; if ! mv /mnt/esp/EFI.new-run /mnt/esp/EFI; then mv /mnt/esp/EFI.prev-run /mnt/esp/EFI 2>/dev/null; mv /mnt/esp/sheng-tools.prev-run /mnt/esp/sheng-tools 2>/dev/null; sync; exit 1; fi; if ! mv /mnt/esp/sheng-tools.new-run /mnt/esp/sheng-tools; then mv /mnt/esp/sheng-tools.prev-run /mnt/esp/sheng-tools 2>/dev/null; sync; exit 1; fi; sync; grep -Eq '^timeout = (2[0-9]|[3-9][0-9])' /mnt/esp/EFI/UniXNU/unixnu.toml && grep -q MieJianguo /mnt/esp/EFI/UniXNU/unixnu.toml"
+if errorlevel 1 goto :esp_fail
+adb -s %SERIAL% shell "sync; umount /mnt/esp"
 if errorlevel 1 goto :esp_fail
 echo [OK] esp 暂存拷贝完成, 旧版保留在 EFI.prev-run, 桌面+工具确认后再清。
 goto :menu
 :esp_fail
 echo [停止] esp 拷贝失败, 已停在安全状态, 未自动重试。旧 EFI 未动或保留在 EFI.prev-run。
 goto :menu
+
+rem 程序比对 sha256: %1=平板路径 %2=本地路径
+:esp_sha_check
+set "REMOTE_SHA="
+for /f "tokens=1" %%h in ('adb -s %SERIAL% shell sha256sum %~1') do set "REMOTE_SHA=%%h"
+set "LOCAL_SHA="
+for /f "skip=1 delims=" %%h in ('certutil -hashfile "%~2" SHA256') do if not defined LOCAL_SHA set "LOCAL_SHA=%%h"
+set "LOCAL_SHA=%LOCAL_SHA: =%"
+echo   %~1 远端=%REMOTE_SHA% 本地=%LOCAL_SHA%
+%PY% -c "import re,sys; a,b=sys.argv[1].strip().lower(),sys.argv[2].strip().lower(); sys.exit(0 if re.fullmatch(r'[0-9a-f]{64}',a) and a==b else 1)" "%REMOTE_SHA%" "%LOCAL_SHA%"
+exit /b %errorlevel%
+
 
 :step_rollback
 echo 回滚方法 (详见 docs\一键安装.md):
