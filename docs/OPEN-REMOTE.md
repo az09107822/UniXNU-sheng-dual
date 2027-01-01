@@ -37,3 +37,7 @@
 ## USB 串口
 状态里报告这台 Mac 看到的串口设备（/dev/cu.usbserial* 等）。
 插数据线、电脑端打开串口即可输命令；没看到设备时如实说没看到，不假装开启。
+
+## 两种连接都搞定
+USB 串口 + SSH/Tailscale 完整说明见 `docs/BOTH-CONNECT.md`；
+给电脑 AI 的串口整段指令见 `docs/USB-SERIAL-FOR-AI.md`。

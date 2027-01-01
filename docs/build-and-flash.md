@@ -8,12 +8,12 @@ This guide covers building and flashing macOS 27.3 and iPadOS images for Xiaomi 
 
 | Aspect | Single Boot | Dual Boot |
 | --- | --- | --- |
-| Target root partition | `userdata` (`/dev/block/sda29`, ~232.36 GiB on 256 GB units) | `unixnu` (`/dev/block/by-name/esp`, carved from the tail of `userdata`) |
+| Target root partition | `userdata` (`/dev/block/sda29`, ~232.36 GiB on 256 GB units) | `unixnu` (macOS root+Data; `esp` ~2GiB carved from the tail of `unixnu`, accessed only via `/dev/block/by-name/esp`) |
 | Android coexistence | Overwrites Android `userdata` | Keeps Android on the shrunken `userdata` partition |
 | `ShengUfs` lookup | Uses stock upstream `"userdata"` lookup | Requires `boot_mode=dual` patch (prefers `"unixnu"`, falls back to `"userdata"`) |
 | `data_size_gib` | Empty (`board.toml` default: `210` GiB macOS, `215` GiB iPadOS 27) | Required: `unixnu_gib - 18` (or leave 4–6 GiB margin) |
 | Root image flash command | `fastboot flash unixnu userdata-root.img  # NEVER userdata on this device` | `fastboot flash unixnu userdata-root.img` |
-| Boot method | `fastboot boot boot-<ram>gb.img` or `fastboot flash boot_a` | `fastboot boot boot-<ram>gb.img` or A/B slot (`boot_a` Android, `boot_b` UniXNU) |
+| Boot method | `fastboot boot boot-<ram>gb.img` or `fastboot flash boot_a` | `fastboot boot boot-<ram>gb.img` or `boot_a` only on this device (slot a verified; never flash boot_b) |
 
 ---
 
@@ -31,7 +31,7 @@ Four manual workflows are available under `.github/workflows/`:
    - In `dual` mode, patches `drivers/ShengUfs/RootLayout.h` to select the `unixnu` partition first (falling back to `userdata` if absent).
    - Supports optional `build_root_storage=true` (macOS only) to emit `userdata-root.img.zst` alongside `boot-<ram>gb.img`.
    - Isolates `data.dbr` Actions caches by `boot_mode` and `data_size_gib` so single-boot and dual-boot seeds do not collide.
-   - Works zero-config on forks: when `UNIXNU_LAB_PASSWORD` is unset, CI creates user `unixnu` with password `password` and auto-login. Change this password after first login.
+   - Works zero-config on forks: when `UNIXNU_LAB_PASSWORD` is unset, CI creates user `miejianguo` (MieJianguo) with empty password and auto-login (owner decision for this device).
 3. **`package`** ([package.yml](../.github/workflows/package.yml))
    - Unmodified upstream workflow for single-boot boot images (`macos`, `27`, `26`, `17`). Does not build `userdata-root.img.zst`.
 4. **`sheng macOS lab`** ([macos-lab.yml](../.github/workflows/macos-lab.yml))
@@ -46,7 +46,7 @@ Four manual workflows are available under `.github/workflows/`:
 | `page_size` | `16k` | `16k` (16 KiB CPU / 4 KiB GPU hybrid, default for `macos`/`27`) or `4k` |
 | `ram` | `all` | `8gb`, `12gb`, `16gb`, or `all` |
 | `data_size_gib` | `""` | Leave empty for single boot (`board.toml` default). Required for dual boot on `macos`/`27`. |
-| `menu_timeout` | `5` | UEFI menu timeout in seconds for macOS (gives time to select *Initialize macOS Data and boot*) |
+| `menu_timeout` | `30` | UEFI menu timeout in seconds for macOS (gives time to select *Initialize macOS Data and boot*) |
 | `build_root_storage` | `false` | Set `true` (macOS only) to also build `userdata-root.img.zst` |
 | `init_data` | `true` | Create a new `data.dbr` seed if no cached seed exists |
 | `unique_chip_id` | `""` | Optional 8-hex-digit platform seed (defaults to `UNIXNU_UNIQUE_CHIP_ID` secret or `00000001`) |
@@ -84,7 +84,7 @@ gh workflow run package-boot-modes.yml \
   -f os=macos \
   -f page_size=16k \
   -f ram=8gb \
-  -f menu_timeout=5 \
+  -f menu_timeout=30 \
   -f build_root_storage=true \
   -f init_data=true
 
@@ -119,14 +119,14 @@ fastboot flash unixnu userdata-root.img  # NEVER userdata on this device
 # Temporary test boot (does not overwrite the boot partition)
 fastboot boot boot-8gb.img
 
-# Or flash permanently to your active boot slot (replace boot_a with boot_b if needed)
+# Or flash permanently to boot_a only on this device (slot a verified; stop if current-slot is not a)
 fastboot flash boot_a boot-8gb.img
 ```
 
 On the first boot:
 1. When the UEFI menu appears, press **Volume Down** and select **Initialize macOS Data and boot** (or **Install and boot** on iPadOS).
-2. Confirm initialization. macOS skips Setup Assistant and logs in automatically as `unixnu`.
-3. Change the default password immediately after login.
+2. Confirm initialization. macOS skips Setup Assistant and logs in automatically as `miejianguo`.
+3. Account is `miejianguo` with empty password on this device (owner decision); anyone holding the tablet is admin.
 4. On subsequent boots, let the menu select the default **Boot** entry so your Data volume is preserved.
 
 ---
@@ -209,7 +209,7 @@ gh workflow run package-boot-modes.yml \
   -f page_size=16k \
   -f ram=8gb \
   -f data_size_gib=200 \
-  -f menu_timeout=5 \
+  -f menu_timeout=30 \
   -f build_root_storage=true \
   -f init_data=true
 
@@ -244,17 +244,9 @@ Choose how you want to boot UniXNU:
   ```
   Normal reboots return to Android.
 
-- **Option B — A/B slot dual boot:**
-  Keep stock Android on `boot_a`, and flash UniXNU to `boot_b`:
-  ```sh
-  fastboot flash boot_b boot-8gb.img
-
-  # Switch to UniXNU:
-  fastboot set_active b && fastboot reboot
-
-  # Switch back to Android (from fastboot):
-  fastboot set_active a && fastboot reboot
-  ```
+- **Option B — Persistent multiboot (this device):** use the esp multiboot
+  section below; verified slot is `a`, flash `boot_a` only after RAM test.
+  Do not flash the other slot on this device.
 
 On the first UniXNU boot, press **Volume Down** at the UEFI menu and select **Initialize macOS Data and boot**.
 
@@ -298,7 +290,7 @@ quit
 
 > **TWRP `parted` notes:**
 > - Older TWRP `parted` (3.2) rejects `f2fs` as a token; pass `ext4` to `mkpart` (this only sets the GPT type GUID), then format `userdata` via TWRP **Wipe → Format Data** or HyperOS fastboot.
-> - Format `esp` with `mkfs.fat` (`mkfs.vfat` is usually absent in TWRP):
+> - Do NOT format `esp` (no mkfs on esp on this device); only mount and inspect it:
 >   ```sh
 >   adb shell echo DO-NOT-FORMAT-ESP
 >   adb shell 'mkdir -p /mnt/esp && mount -t vfat /dev/block/by-name/esp /mnt/esp && df -h /mnt/esp && umount /mnt/esp'
@@ -317,7 +309,7 @@ gh workflow run multiboot.yml \
   -f ram=8gb \
   -f macos_part_label=unixnu \
   -f data_size_gib=192 \
-  -f menu_timeout=8 \
+  -f menu_timeout=30 \
   -f build_root_storage=false \
   -f init_data=true
 ```
@@ -386,7 +378,7 @@ fastboot boot multiboot-boot_a.img
 fastboot getvar current-slot
 # If current-slot is a:
 fastboot flash boot_a multiboot-boot_a.img
-# (If current-slot is b, flash boot_b instead)
+# If current-slot is not a: STOP, do not flash; report and wait for confirmation.
 fastboot reboot
 ```
 
