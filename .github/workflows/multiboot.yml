@@ -218,6 +218,11 @@ jobs:
       - name: warn if sheng-tools build failed
         if: inputs.include_tools && steps.sheng_tools.outcome == 'failure'
         run: |
+          echo '::error::sheng-tools build failed; refusing to ship seed/esp without tools'
+          exit 1
+      - name: warn-unused
+        if: false
+        run: |
           echo "::warning::sheng-tools build failed; esp-bundle will ship WITHOUT the tools zip. The multiboot build itself continues."
           echo "⚠️ sheng-tools 工具包构建失败，本次 esp-bundle 不带工具包；引导本身不受影响。看上面 build sheng-tools 步骤的日志。" >> "$GITHUB_STEP_SUMMARY"
 
@@ -273,7 +278,7 @@ jobs:
           seed = sys.argv[1].lower()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('seed=' + seed + '\n')
-              out.write('key=data-seed-v5-shengfb2-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
+              out.write('key=data-seed-v6-shengfb3-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
           PY
 
       - uses: actions/cache@v4
