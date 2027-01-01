@@ -161,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func toggleAccessibility() { notify("无障碍大字", script("accessibility.sh", ["toggle"])) }
     @objc func toggleRemote() {
         // 一键远程：先看状态再确认，防误触。开启生成的随机密码只显示一次，
-        // 弹窗里抄好再关；miejianguo 免密码账号不参与 SSH（防同 Wi-Fi 裸奔）。
+        // 弹窗里抄好再关；日常账号不参与 SSH（防同 Wi-Fi 裸奔）。
         let st = script("remote.sh", ["status"])
         let on = st.contains("已开") || st.contains("警告")
         let a = NSAlert()
