@@ -10,6 +10,7 @@
 import AppKit
 import CoreAudio
 import Foundation
+import os
 
 let kDomain = "org.unixnu.sheng.audio"
 let kBundleID = "local.sheng.audio-eq"
@@ -119,11 +120,16 @@ final class DSPState {
         compress = preset.compress
     }
     @inline(__always) func processSample(_ x: Float, channel: Int) -> Float {
-        var v = Double(x) * preamp
-        if channel < channels.count {
-            for i in channels[channel].indices {
-                v = channels[channel][i].process(v)
-            }
+        // NaN/Inf 输入绝不能进滤波器状态: 一旦 x1/y1 变 NaN, 之后永远静音。
+        var v = x.isFinite ? Double(x) * preamp : 0.0
+        guard channel >= 0, channel < channels.count else {
+            // 超出预分配通道: 只做限幅直通, 不污染压缩包络/滤波状态。
+            return Float(min(max(v, -ceiling), ceiling))
+        }
+        for i in channels[channel].indices {
+            v = channels[channel][i].process(v)
+            if !v.isFinite { channels[channel][i].resetState(); v = 0; break }
+            if abs(v) < 1e-15 { v = 0 }  // flush denormals
         }
         if compress {
             // 软压缩: 包络跟随 + tanh 软膝, 夜间防突发大声
@@ -190,11 +196,21 @@ final class AudioEQEngine {
     private var ioProcID: AudioDeviceIOProcID?
     private(set) var running = false
     private(set) var state = "off"
-    var dsp: DSPState
+    // 预设交换竞态修复: dsp 引用只在 os_unfair_lock 下读写; 实时线程
+    // trylock 成功才更新自己独占的 renderDSP 缓存, 失败继续用旧缓存。
+    // 旧代码主线程直接赋值、IOProc 直接读引用, ARC retain/release 竞态
+    // 可能 use-after-free。renderDSP 只被 IOProc 线程访问。
+    private var dspLock = os_unfair_lock_s()
+    private var _dsp: DSPState
+    private var renderDSP: DSPState?
+    var dsp: DSPState {
+        get { os_unfair_lock_lock(&dspLock); defer { os_unfair_lock_unlock(&dspLock) }; return _dsp }
+        set { os_unfair_lock_lock(&dspLock); _dsp = newValue; os_unfair_lock_unlock(&dspLock) }
+    }
     var presetName = "movie"
     var sampleRate = 48000.0
 
-    init() { dsp = DSPState(preset: Preset.named("movie"), sr: 48000) }
+    init() { _dsp = DSPState(preset: Preset.named("movie"), sr: 48000); renderDSP = _dsp }
 
     func setPreset(_ name: String) {
         let p = Preset.named(name)
@@ -221,7 +237,11 @@ final class AudioEQEngine {
 
         // 1) 全局 tap, 排除自身 (回放不被再截, 防反馈啸叫)
         let own = ownProcessObject()
-        let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: own != 0 ? [own] : [])
+        guard own != 0 else {
+            // 拿不到自身进程对象就建 tap = 回放被再截 -> 反馈环。宁可直通。
+            state = "off-noownprocess"; return state
+        }
+        let desc = CATapDescription(stereoGlobalTapButExcludeProcesses: [own])
         desc.name = "ShengAudioEQ"
         desc.uuid = UUID()
         desc.isPrivate = true
@@ -304,7 +324,11 @@ final class AudioEQEngine {
     // 实时线程: 不分配/不加锁/不打日志。输入=tap 混音, 输出=内扬。
     private func render(input: UnsafePointer<AudioBufferList>,
                         output: UnsafeMutablePointer<AudioBufferList>) {
-        let dsp = self.dsp
+        if os_unfair_lock_trylock(&dspLock) {
+            renderDSP = _dsp
+            os_unfair_lock_unlock(&dspLock)
+        }
+        guard let dsp = renderDSP else { return }
         let inList = UnsafeMutableAudioBufferListPointer(
             UnsafeMutablePointer(mutating: input))
         let outList = UnsafeMutableAudioBufferListPointer(output)
@@ -360,6 +384,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var lastOutput = AudioObjectID(0)
     var notifiedAuth = false
     var lastAttempt = Date.distantPast
+    var applying = false
+    var lastSampleRate = 0.0
 
     func defaults() -> (preset: String, enabled: Bool) {
         let d = UserDefaults(suiteName: kDomain)
@@ -374,12 +400,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem?.button?.title = engine.running ? "音效" : "音效·关"
     }
     func apply() {
+        // runModal/定时器可能重入 apply: 重入会重复 start/stop tap。
+        guard !applying else { return }
+        applying = true
+        defer { applying = false }
         let (preset, enabled) = defaults()
         let output = defaultOutputDevice()
         if preset != lastPreset {
             engine.setPreset(preset); lastPreset = preset
         }
-        let outputChanged = output != lastOutput
+        let rate = output != 0 ? getProperty(output, kAudioDevicePropertyNominalSampleRate, defaultValue: 48000.0) : 0
+        let outputChanged = output != lastOutput || (engine.running && abs(rate - lastSampleRate) > 0.5)
+        lastSampleRate = rate
         if !enabled {
             if engine.running { engine.stop() }
         } else if !engine.running || outputChanged {
@@ -392,7 +424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let result = engine.start()
             if result.hasPrefix("off-auth"), !notifiedAuth {
                 notifiedAuth = true
-                notifyOnce()
+                DispatchQueue.main.async { [weak self] in self?.notifyOnce() }
             }
         }
         lastEnabled = enabled
