@@ -44,6 +44,7 @@ status-monitor|状态小助手.app
 control-capsule|控制胶囊.app
 clipboard-history|剪贴板历史.app
 screenshot-ocr|截图取字.app
+tablet-helper|平板助手.app
 "
 
 if [ "$STUB" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
@@ -52,7 +53,7 @@ if [ "$STUB" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 
-echo "==> [1/4] 编译 6 个 Swift 工具..."
+echo "==> [1/4] 编译 7 个 Swift 工具..."
 # 先在临时 staging 里组装，全部成功后才替换旧包；编译失败旧包/旧 zip 都保留。
 mkdir -p "$OUT_DIR"
 STAGE=$(mktemp -d "$OUT_DIR/.sheng-tools-stage.XXXXXX")
@@ -109,6 +110,9 @@ for line in $TOOLS; do
 done
 
 echo "==> [2/4] 放入脚本工具..."
+mkdir -p "$BUNDLE/oppo-adapt"
+cp "$REPO_DIR/scripts/oppo-adapt/"*.sh "$BUNDLE/oppo-adapt/"
+chmod +x "$BUNDLE/oppo-adapt/"*.sh
 cp "$REPO_DIR/scripts/sheng-doctor.sh" "$BUNDLE/sheng-doctor.sh"
 cp "$REPO_DIR/scripts/macos-first-setup.sh" "$BUNDLE/macos-first-setup.sh"
 cp "$REPO_DIR/scripts/sheng-first-boot.sh" "$BUNDLE/sheng-first-boot.sh"
