@@ -50,6 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          ("刷新率切换 120/90/60", #selector(cycleRefresh)),
                          ("音效预设切换", #selector(cycleAudio)),
                          ("音效引擎开/关", #selector(toggleAudioEngine)),
+                         ("Dock优化开/关", #selector(toggleDock)),
                          ("幕布遮屏开/关", #selector(toggleCurtain)),
                          ("充电提示音开/关", #selector(toggleChime)),
                          ("个人热点", #selector(hotspot)),
@@ -81,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let titles: [(String, Selector)] = [
                 ("旋转屏幕", #selector(rotate)), ("显示缩放", #selector(displayScale)),
                 ("刷新率120/90/60", #selector(cycleRefresh)),
-                ("音效预设", #selector(cycleAudio)),
+                ("音效预设", #selector(cycleAudio)), ("Dock优化", #selector(toggleDock)),
                 ("幕布遮屏", #selector(toggleCurtain)), ("充电提示音", #selector(toggleChime)),
                 ("个人热点", #selector(hotspot)), ("指纹", #selector(fingerprint)),
                 ("自动弹键盘", #selector(toggleFocus)),
@@ -136,6 +137,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shared?.set(!on, forKey: "enabled")
         notify("音效引擎", !on ? "已开：预设EQ生效（首次需允许系统音频录制）" : "已关：原声直通")
     }
+    @objc func toggleDock() { notify("Dock优化", script("dock.sh", ["toggle"])) }
     @objc func rotate() { notify("旋转屏幕", script("rotate.sh")) }
     @objc func displayScale() { notify("显示缩放", script("display-scale.sh")) }
     @objc func toggleChime() { notify("充电提示音", script("chime.sh", ["toggle"])) }
@@ -225,7 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func onboarding() {
         UserDefaults.standard.set(true, forKey: "onboarded")
         notify("欢迎使用平板助手",
-               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、指纹、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
+               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、Dock优化、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、指纹、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
     }
 }
 
