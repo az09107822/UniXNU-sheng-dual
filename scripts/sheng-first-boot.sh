@@ -20,7 +20,17 @@ LOG="$HOME/Library/Logs/sheng-first-boot.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 exec >>"$LOG" 2>&1 || true
 echo "=== $(date) sheng-first-boot ==="
-if [ -f "$MARKER" ] && [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ] && [ -d "$HOME/sheng-tools/状态小助手.app" ] && [ -d "$HOME/sheng-tools/剪贴板历史.app" ]; then echo "已完成，跳过。"; exit 0; fi
+if [ -f "$MARKER" ]; then echo "已完成，跳过（工具被删/损坏不自动重装，避免每5分钟杀工具重装循环）。"; exit 0; fi
+ATTEMPTS_FILE="$HOME/.sheng-first-boot-attempts"
+ATTEMPTS=$(cat "$ATTEMPTS_FILE" 2>/dev/null || echo 0)
+case "$ATTEMPTS" in *[!0-9]*|"") ATTEMPTS=0;; esac
+ATTEMPTS=$((ATTEMPTS+1)); echo "$ATTEMPTS" > "$ATTEMPTS_FILE" 2>/dev/null || true
+if [ "$ATTEMPTS" -gt 12 ]; then
+  echo "已重试 $ATTEMPTS 次仍未完成，停止自动重试；手动跑 macos-first-setup.sh 修复。"
+  rm -f "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
+  launchctl bootout "gui/$(id -u)/org.unixnu.sheng.firstboot" 2>/dev/null || true
+  exit 0
+fi
 # 主动挂载 esp
 if [ ! -d /Volumes/SHENGESP ] && command -v diskutil >/dev/null 2>&1; then
   ESP_DEV=$(diskutil list 2>/dev/null | awk '/SHENGESP/ {print $NF; exit}')
@@ -49,14 +59,16 @@ if [ -z "$SETUP" ]; then
 fi
 echo "运行 $SETUP"
 # 省电段要 sudo 输密码，自动运行时关掉，避免卡住；其余全自动。
-ENABLE_POWER_SAVE=0 SHENG_FIRST_BOOT=1 sh "$SETUP" || echo "setup 返回非零，继续检查工具。"
-if [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ] && [ -d "$HOME/sheng-tools/状态小助手.app" ] && [ -d "$HOME/sheng-tools/剪贴板历史.app" ]; then
+SETUP_RC=0
+ENABLE_POWER_SAVE=0 SHENG_FIRST_BOOT=1 sh "$SETUP" || SETUP_RC=$?
+[ "$SETUP_RC" -ne 0 ] && echo "setup 返回非零($SETUP_RC)，不写完成标记，下次再试。"
+if [ "$SETUP_RC" -eq 0 ] && [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ] && [ -d "$HOME/sheng-tools/状态小助手.app" ] && [ -d "$HOME/sheng-tools/剪贴板历史.app" ]; then
   for app in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史; do
     [ -d "$HOME/sheng-tools/$app.app" ] && open "$HOME/sheng-tools/$app.app" 2>/dev/null || true
   done
   date > "$MARKER"
+  rm -f "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist" "$ATTEMPTS_FILE"
   launchctl bootout "gui/$(id -u)/org.unixnu.sheng.firstboot" 2>/dev/null || true
-  rm -f "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
   echo "完成：工具已装好并打开，agent 已自我停用。"
 else
   echo "工具还没装上，下次登录再试。"
