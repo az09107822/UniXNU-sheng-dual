@@ -33,6 +33,7 @@ ENABLE_WALLPAPER=${ENABLE_WALLPAPER:-1}
 ENABLE_POWER_SAVE=${ENABLE_POWER_SAVE:-1}
 ENABLE_INSTALL_TOOLS=${ENABLE_INSTALL_TOOLS:-1}
 ENABLE_LOGIN_ITEMS=${ENABLE_LOGIN_ITEMS:-1}
+ENABLE_SWAP=${ENABLE_SWAP:-1}                          # swap硬盘当内存默认开（动态32GiB上限，按需增长）
 # 省电小项（只在 ENABLE_POWER_SAVE=1 时生效，每项可单独关）：
 POWER_SAVE_POWERNAP=${POWER_SAVE_POWERNAP:-1}          # 1=关 powernap（熄屏后台唤醒同步）
 POWER_SAVE_TCPKEEPALIVE=${POWER_SAVE_TCPKEEPALIVE:-1}  # 1=关 tcpkeepalive（熄屏保持网络唤醒）
@@ -172,6 +173,28 @@ defaults write com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool f
 check_default com.apple.SoftwareUpdate AutomaticCheckEnabled "1" "自动更新检查"
 check_default com.apple.SoftwareUpdate AutomaticDownload "0" "自动更新不自动下载"
 check_default com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates "0" "自动更新不自动安装"
+# 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
+# 这里写用户偏好120，清数据重装后first-boot重跑仍默认120。144是OPPO OLED规格，
+# 本机LCD硬超有花屏/烧屏风险，不设。平板助手可切60/90/120。
+defaults write org.unixnu.sheng.refresh rate -int 120 2>/dev/null || true
+check_default org.unixnu.sheng.refresh rate "120" "刷新率默认120Hz锁定"
+# 音效系统级默认：movie预设（6扬声器48kHz保守曲线，EQ引擎见docs/AUDIO.md）
+defaults write org.unixnu.sheng.audio preset -string movie 2>/dev/null || true
+defaults write org.unixnu.sheng.audio enabled -bool true 2>/dev/null || true
+check_default org.unixnu.sheng.audio preset "movie" "音效默认movie预设"
+check_default org.unixnu.sheng.audio enabled "1" "音效引擎默认开"
+# swap 系统级默认：清数据重装后 first-boot 重跑仍开启（约900GiB磁盘，动态上限32GiB按需增长不预占）
+if [ "$ENABLE_SWAP" = "1" ]; then
+  defaults write org.unixnu.sheng.swap enabled -bool true 2>/dev/null || true
+  defaults write org.unixnu.sheng.swap cap_gib -int 32 2>/dev/null || true
+  check_default org.unixnu.sheng.swap enabled "1" "swap默认开"
+  check_default org.unixnu.sheng.swap cap_gib "32" "swap动态上限32GiB"
+  if [ -f "$HOME/sheng-tools/oppo-adapt/swap.sh" ]; then
+    sh "$HOME/sheng-tools/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来（见上），不影响进桌面，稍后跑 swap.sh enable 重试。" >&2
+  elif [ -f "$(dirname "$0")/oppo-adapt/swap.sh" ]; then
+    sh "$(dirname "$0")/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来（见上），不影响进桌面。" >&2
+  fi
+fi
 
 # --- 爪子图壁纸 ---------------------------------------------------------------
 if [ "$ENABLE_WALLPAPER" = "1" ]; then
@@ -388,7 +411,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
       # 开机自动出现：控制胶囊/状态/剪贴板/虚拟键盘。
       # 截图取字不要加（开机就框选），切到安卓不要加（防误触）。
       # 按完整路径去重（同名不同位置不算已有）；顺手清掉路径已失效的旧登录项。
-      LOGIN_APPS="控制胶囊 状态小助手 剪贴板历史"
+      LOGIN_APPS="控制胶囊 状态小助手 剪贴板历史 平板助手 音效引擎"
       if [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ]; then
         LOGIN_APPS="$LOGIN_APPS ShengVirtualKeyboard"
       fi
@@ -441,7 +464,7 @@ if [ "$ENABLE_WALLPAPER" = "1" ] && [ -f "$HOME/sheng-tools/wallpaper.jpg" ] && 
   echo "壁纸已补上（工具包里找到的）。"
 fi
 # 装完立刻打开，不等下次登录；尊重开关，已运行不重复 open 抢焦点/重展开
-OPEN_APPS="控制胶囊 状态小助手 剪贴板历史"
+OPEN_APPS="控制胶囊 状态小助手 剪贴板历史 平板助手 音效引擎"
 [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ] && OPEN_APPS="$OPEN_APPS ShengVirtualKeyboard"
 if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
   for app_name in $OPEN_APPS; do

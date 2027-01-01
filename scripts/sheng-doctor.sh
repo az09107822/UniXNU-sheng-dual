@@ -126,10 +126,17 @@ pmset_val() { printf '%s\n' "$PMSET" | awk -v k="$1" '$1 == k {print $2; exit}';
 PM_POWERNAP=$(pmset_val powernap)
 PM_TCPKEEPALIVE=$(pmset_val tcpkeepalive)
 PM_DISPLAYSLEEP=$(pmset_val displaysleep)
+# 刷新率：偏好（默认120锁定）+ 系统报的显示模式，只读
+REFRESH_PREF=$(get defaults read org.unixnu.sheng.refresh rate)
+case "${REFRESH_PREF:-}" in ''|*[!0-9]*) REFRESH_PREF=120;; esac
+DISPLAY_MODES=$(get system_profiler SPDisplaysDataType | grep -iE "resolution|refresh|UI Looks like" | head -4)
 
 raw "=== sheng-doctor 原始数据 $(date) ==="
 raw "开机时长(小时): $UP_HOURS"
 raw "swap: $SWAP"
+raw "dynamic_pager: $(pgrep -x dynamic_pager >/dev/null 2>&1 && echo running || echo not-running)"
+raw "vm_volume: $([ -d /System/Volumes/VM ] && echo present || echo absent)"
+raw "swap_pref: enabled=$(defaults read org.unixnu.sheng.swap enabled 2>/dev/null || echo unset) cap_gib=$(defaults read org.unixnu.sheng.swap cap_gib 2>/dev/null || echo unset)"
 raw "内存压力等级: ${MEM_PRESSURE:-未知}  可用内存约(GiB): $free_gib"
 raw "cpufreq: ${CPUFREQ:-无此字段}"
 raw "disp_diag: ${DISP:-无此字段}"
@@ -142,6 +149,11 @@ raw "pmset: powernap=${PM_POWERNAP:-?} tcpkeepalive=${PM_TCPKEEPALIVE:-?} displa
 raw "system_installd CPU%: $INSTALLD_CPU"
 raw "温度: ${TEMP_LINE:-无}"
 raw "显示lag: ${LAG_LINE:-无}"
+raw "刷新率偏好: ${REFRESH_PREF}Hz（面板上限120，内核vsync=120锁定）"
+AUDIO_PRESET=$(get defaults read org.unixnu.sheng.audio preset)
+AUDIO_ENGINE=$(get defaults read org.unixnu.sheng.audio engineState)
+raw "音效预设: ${AUDIO_PRESET:-movie}，引擎: ${AUDIO_ENGINE:-未运行}（on=EQ生效中/bypass-external=耳机蓝牙直通/off-auth=待授权原声直通，6扬声器48kHz）"
+raw "显示模式: ${DISPLAY_MODES:-读不到}"
 raw "charger type=${CHARGER_TYPE:-?} real=${CHARGER_REAL:-?} mv=${CHARGER_MV:-?} ma=${CHARGER_MA:-?}"
 raw "占用最高的进程:"
 raw "$TOPCPU"
@@ -224,6 +236,11 @@ if [ "${PM_DISPLAYSLEEP:-}" = "0" ]; then
 • 屏幕设置成永不熄灭，很费电也容易发热。建议改成几分钟自动熄屏：sudo pmset -a displaysleep 5"
 fi
 
+if [ "$REFRESH_PREF" -lt 120 ]; then
+  CONCLUSION="$CONCLUSION\n• 刷新率偏好是 ${REFRESH_PREF}Hz（省电档）。想最流畅切回120Hz：平板助手点「刷新率」，或运行 refresh.sh 120。面板上限120Hz，144Hz是别的平板的规格，本机硬超会花屏/烧屏，不做。"
+else
+  CONCLUSION="$CONCLUSION\n• 刷新率已锁定本机最高档120Hz（面板上限，内核vsync-fixed=1）。"
+fi
 if [ -z "$CONCLUSION" ]; then
   CONCLUSION="
 • 没发现索引、发热、内存、充电这几类问题。如果拖窗口或滑 Dock 时卡，那是官方已知的显示驱动问题，还没完全修好，不是你弄坏的。把这个报告发给帮你的人确认。"
@@ -235,6 +252,14 @@ print_report() {
   if [ "$UP_HOURS" = "未知" ]; then say "开机时长：系统没报准"; else say "开机时长：约 $UP_HOURS 小时"; fi
   say "电量：${BATTERY:-未知}%，充电状态：$CHARGE_STATE，充电上限：${CHARGE_LIMIT:-未知}（0=没开）"
   say "可用内存：约 $free_gib GiB，硬盘当内存用了 ${SWAP_USED} MB"
+swap_total_mb=$(printf '%s' "$SWAP" | sed -n 's/.*total = \([0-9.]*\)M.*/\1/p' | cut -d. -f1); swap_total_mb=${swap_total_mb:-0}
+case "$swap_total_mb" in *[!0-9]*) swap_total_mb=0;; esac
+if [ "$swap_total_mb" -eq 0 ]; then
+  say "• swap 还没启用（硬盘当内存 total=0）：内存满时应用可能被杀。跑 sheng-tools/oppo-adapt/swap.sh enable 开启（约900GiB磁盘，动态上限 32GiB 按需增长）。"
+else
+  say "• swap 已启用：总量约 ${swap_total_mb} MB，动态管理正常。"
+fi
+  say "刷新率：${REFRESH_PREF}Hz（本机面板上限120Hz，已锁定最高档）"
   say "$CONCLUSION"
 }
 REPORT_SAVED=""

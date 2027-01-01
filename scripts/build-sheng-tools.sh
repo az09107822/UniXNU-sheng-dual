@@ -7,7 +7,7 @@
 # 用法：
 #   sh scripts/build-sheng-tools.sh [输出目录]   # 默认 ./sheng-tools-out
 # 产物（输出目录里）：
-#   sheng-tools/            解压后的文件夹（6 个 .app + 脚本）
+#   sheng-tools/            解压后的文件夹（8 个 .app + 脚本）
 #   sheng-tools.zip         同上打包（保留可执行权限）
 #   sheng-tools.zip.sha256  校验文件
 #
@@ -45,6 +45,7 @@ control-capsule|控制胶囊.app
 clipboard-history|剪贴板历史.app
 screenshot-ocr|截图取字.app
 tablet-helper|平板助手.app
+audio-eq|音效引擎.app
 "
 
 if [ "$STUB" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
@@ -53,7 +54,7 @@ if [ "$STUB" != "1" ] && [ "$(uname -s)" != "Darwin" ]; then
   exit 1
 fi
 
-echo "==> [1/4] 编译 7 个 Swift 工具..."
+echo "==> [1/4] 编译 8 个 Swift 工具..."
 # 先在临时 staging 里组装，全部成功后才替换旧包；编译失败旧包/旧 zip 都保留。
 mkdir -p "$OUT_DIR"
 STAGE=$(mktemp -d "$OUT_DIR/.sheng-tools-stage.XXXXXX")
@@ -145,6 +146,8 @@ sheng 工具包（已编译好，不用自己编译）
 - 状态小助手.app  菜单栏看电量/温度
 - 剪贴板历史.app  菜单栏看复制过的内容
 - 截图取字.app    框选截图识别中文（不要加登录项）
+- 平板助手.app    旋转/刷新率/音效预设等平板功能
+- 音效引擎.app    EQ预设真正生效（首次允许系统音频录制一次；崩溃自动恢复原声）
 - sheng-doctor.sh 一键诊断（卡/充电慢时运行：sh ~/sheng-tools/sheng-doctor.sh）
 - lan-drop/       局域网快传（sh ~/sheng-tools/lan-drop/start.sh）
 - esp-ota/        引导更新失败自动回滚脚本（见里面 README）

@@ -64,8 +64,8 @@ echo "运行 $SETUP"
 SETUP_RC=0
 ENABLE_POWER_SAVE=0 SHENG_FIRST_BOOT=1 sh "$SETUP" || SETUP_RC=$?
 [ "$SETUP_RC" -ne 0 ] && echo "setup 返回非零($SETUP_RC)，不写完成标记，下次再试。"
-if [ "$SETUP_RC" -eq 0 ] && [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ] && [ -d "$HOME/sheng-tools/状态小助手.app" ] && [ -d "$HOME/sheng-tools/剪贴板历史.app" ]; then
-  for app in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史 平板助手; do
+if [ "$SETUP_RC" -eq 0 ] && [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ] && [ -d "$HOME/sheng-tools/状态小助手.app" ] && [ -d "$HOME/sheng-tools/剪贴板历史.app" ] && [ -d "$HOME/sheng-tools/平板助手.app" ]; then
+  for app in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史 平板助手 音效引擎; do
     [ -d "$HOME/sheng-tools/$app.app" ] && open "$HOME/sheng-tools/$app.app" 2>/dev/null || true
   done
   date > "$MARKER"
