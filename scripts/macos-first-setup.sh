@@ -470,9 +470,9 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
 
   if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
     # FAT32/下载过来的文件可能丢可执行权限、带隔离标记，统一修好
-    chmod +x "$TOOLS_DEST"/*.sh "$TOOLS_DEST"/oppo-adapt/*.sh "$TOOLS_DEST"/lan-drop/start.sh "$TOOLS_DEST"/esp-ota/*.sh 2>/dev/null || true
+    chmod 700 "$TOOLS_DEST"/*.sh "$TOOLS_DEST"/oppo-adapt/*.sh "$TOOLS_DEST"/lan-drop/start.sh "$TOOLS_DEST"/esp-ota/*.sh 2>/dev/null || true  # 脚本只给本人执行，权限最小化
     for app in "$TOOLS_DEST"/*.app; do
-      chmod +x "$app"/Contents/MacOS/* 2>/dev/null || true
+      chmod u+x "$app"/Contents/MacOS/* 2>/dev/null || true
     done
     xattr -dr com.apple.quarantine "$TOOLS_DEST" 2>/dev/null || true
 
@@ -562,7 +562,7 @@ elif [ -f "$HOME/sheng-tools/sheng-first-boot.sh" ] && [ -f "$HOME/sheng-tools/o
   mkdir -p "$HOME/Library/LaunchAgents"
   sed "s|__HOME__|$HOME|g" "$HOME/sheng-tools/org.unixnu.sheng.firstboot.plist" \
     > "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
-  chmod +x "$HOME/sheng-tools/sheng-first-boot.sh" 2>/dev/null || true
+  chmod 700 "$HOME/sheng-tools/sheng-first-boot.sh" 2>/dev/null || true
   echo "首次登录自动安装已就绪（下次重刷后第一次进桌面自动装工具）。"
 fi
 

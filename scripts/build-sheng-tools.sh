@@ -76,7 +76,7 @@ for line in $TOOLS; do
   if [ "$STUB" = "1" ]; then
     mkdir -p "$BUNDLE/$app_name/Contents/MacOS"
     printf '#!/bin/sh\necho stub\n' > "$BUNDLE/$app_name/Contents/MacOS/stub"
-    chmod +x "$BUNDLE/$app_name/Contents/MacOS/stub"
+    chmod u+x "$BUNDLE/$app_name/Contents/MacOS/stub"
     printf '<?xml version="1.0"?><plist version="1.0"><dict/></plist>\n' \
       > "$BUNDLE/$app_name/Contents/Info.plist"
   else
@@ -113,18 +113,18 @@ done
 echo "==> [2/4] 放入脚本工具..."
 mkdir -p "$BUNDLE/oppo-adapt"
 cp "$REPO_DIR/scripts/oppo-adapt/"*.sh "$BUNDLE/oppo-adapt/"
-chmod +x "$BUNDLE/oppo-adapt/"*.sh
+chmod 700 "$BUNDLE/oppo-adapt/"*.sh
 cp "$REPO_DIR/scripts/sheng-doctor.sh" "$BUNDLE/sheng-doctor.sh"
 cp "$REPO_DIR/scripts/macos-first-setup.sh" "$BUNDLE/macos-first-setup.sh"
 cp "$REPO_DIR/scripts/sheng-first-boot.sh" "$BUNDLE/sheng-first-boot.sh"
 cp "$REPO_DIR/scripts/org.unixnu.sheng.firstboot.plist" "$BUNDLE/org.unixnu.sheng.firstboot.plist"
-chmod +x "$BUNDLE/sheng-doctor.sh" "$BUNDLE/macos-first-setup.sh" "$BUNDLE/sheng-first-boot.sh"
+chmod 700 "$BUNDLE/sheng-doctor.sh" "$BUNDLE/macos-first-setup.sh" "$BUNDLE/sheng-first-boot.sh"
 # 局域网快传 + esp 更新回滚（纯脚本，原样带上）
 mkdir -p "$BUNDLE/lan-drop" "$BUNDLE/esp-ota"
 cp "$REPO_DIR/tools/lan-drop/lan-drop.py" "$REPO_DIR/tools/lan-drop/start.sh" \
    "$REPO_DIR/tools/lan-drop/README.md" "$BUNDLE/lan-drop/"
 cp "$REPO_DIR"/scripts/esp-ota/*.sh "$REPO_DIR/scripts/esp-ota/README.md" "$BUNDLE/esp-ota/"
-chmod +x "$BUNDLE/lan-drop/start.sh" "$BUNDLE"/esp-ota/*.sh
+chmod 700 "$BUNDLE/lan-drop/start.sh" "$BUNDLE"/esp-ota/*.sh
 [ -f "$REPO_DIR/assets/wallpaper.jpg" ] && cp "$REPO_DIR/assets/wallpaper.jpg" "$BUNDLE/wallpaper.jpg"
 [ -f "$REPO_DIR/tools/switch-to-android/安卓切macOS.md" ] && \
   cp "$REPO_DIR/tools/switch-to-android/安卓切macOS.md" "$BUNDLE/docs/安卓切macOS.md"

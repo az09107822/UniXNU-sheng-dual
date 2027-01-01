@@ -25,7 +25,13 @@ FREE_GIB=$(df -g "$HOME" 2>/dev/null | awk 'NR==2{print $4}'); case "$FREE_GIB" 
 if [ "$FREE_GIB" -lt 2 ]; then echo "⚠️ 磁盘只剩约${FREE_GIB}GiB，先清理空间再重启继续安装（不标记完成）。"; exit 0; fi
 exec >>"$LOG" 2>&1 || true
 echo "=== $(date) sheng-first-boot ==="
-if [ -f "$MARKER" ]; then echo "已完成，跳过（工具被删/损坏不自动重装，避免每5分钟杀工具重装循环）。"; exit 0; fi
+if [ -f "$MARKER" ]; then
+  # 已完成却还被 StartInterval 每5分钟唤醒只会耗电写日志：自我停用后退出。
+  echo "已完成，自我停用（工具被删/损坏不自动重装，避免每5分钟杀工具重装循环）。"
+  rm -f "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
+  launchctl bootout "gui/$(id -u)/org.unixnu.sheng.firstboot" 2>/dev/null || true
+  exit 0
+fi
 ATTEMPTS_FILE="$HOME/.sheng-first-boot-attempts"
 # 主动挂载 esp
 if [ ! -d /Volumes/SHENGESP ] && command -v diskutil >/dev/null 2>&1; then
