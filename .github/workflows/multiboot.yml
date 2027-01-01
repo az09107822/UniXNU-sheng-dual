@@ -308,7 +308,7 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
 
       # Fingerprint TA order fix (UniXNU/UniXNU-sheng#387): inside
       # package.sh, build-boot-runtime.py runs
@@ -378,28 +378,83 @@ jobs:
           fi
           scripts/package.sh "${args[@]}"
 
-      # Product check (#387): both fingerprint TAs must actually be in
-      # the packaged runtime tree, not only in the extraction cache.
-      # Sizes only are logged; TA contents are never printed/uploaded
-      # separately (they ride inside the normal esp/data artifacts).
+      # Product check (#387): both fingerprint TAs must be inside the
+      # packaged runtime addon. build-boot-runtime.py stages them via
+      # stage-fingerprint-firmware.py into a TemporaryDirectory, then
+      # addon-add-dir.py packs them into fingerprint-addon.bin
+      # (NGPUADD2 container, entries firmware/qcom/sm8550/sheng/*.mbn)
+      # and the temp dir is deleted -- so loose .mbn files do NOT exist
+      # under WORK_DIR after packaging (run16 false failure). Verify the
+      # real destination: parse every NGPUADD2 addon under WORK_DIR,
+      # decompress the TA entries and match size+sha256 against
+      # device/firmware/fingerprint/manifest.json. Missing/mismatched
+      # TA still fails the build; nothing is waived.
       - name: verify fingerprint TAs in packaged runtime (macos)
+        id: verify_fp
         if: inputs.os == 'macos'
         env:
           WORK_DIR: ${{ steps.refs.outputs.work_dir }}
         run: |
           set -e
           [ -d "$WORK_DIR" ] || { echo "::error::work dir $WORK_DIR missing after packaging"; exit 1; }
-          for ta in keymint.mbn fpcsheng.mbn; do
-            hit=$(find "$WORK_DIR" -type f -name "$ta" -size +0c -print -quit)
-            if [ -z "$hit" ]; then
-              echo "::error::$ta not found (non-empty) under $WORK_DIR after packaging. The tablet would miss /private/var/ngpu/firmware/qcom/sm8550/sheng/$ta and Touch ID enrollment would fail rc=5. Refusing to stage/upload ESP bundle."
-              echo "extraction cache contents (names/sizes only):" >&2
-              ls -l device/.cache/firmware/qcom/sm8550/sheng/ >&2 || true
-              exit 1
-            fi
-            echo "fingerprint TA packaged: $hit ($(wc -c < "$hit" | tr -d ' ') bytes)"
-          done
-          echo "Fingerprint TA check passed: keymint.mbn + fpcsheng.mbn present in packaged runtime." >> "$GITHUB_STEP_SUMMARY"
+          python3 - "$WORK_DIR" <<'PY'
+          import hashlib, json, struct, sys, zlib
+          from pathlib import Path
+          work = Path(sys.argv[1])
+          manifest = json.loads(Path('device/firmware/fingerprint/manifest.json').read_text())
+          prefix = manifest['prefix']
+          found = {}
+          addons = 0
+          for path in sorted(work.rglob('*')):
+              if not path.is_file():
+                  continue
+              try:
+                  b = path.read_bytes()
+              except OSError:
+                  continue
+              if len(b) < 24 or b[:8] != b'NGPUADD2':
+                  continue
+              addons += 1
+              at = 24
+              try:
+                  count = struct.unpack_from('<I', b, 8)[0]
+                  for _ in range(count):
+                      n, mode, size, packed = struct.unpack_from('<IIQQ', b, at)
+                      at += 24
+                      name = b[at:at+n-1].decode()
+                      at += (n + 7) & ~7
+                      data = zlib.decompress(b[at:at+packed]) if packed else b''
+                      at += (packed + 7) & ~7
+                      if name.startswith(prefix + '/'):
+                          found[name] = (path, data)
+              except Exception as e:
+                  print(f'::error::unparsable NGPUADD2 addon {path}: {e}')
+                  sys.exit(1)
+          ok = True
+          for ta, expected in manifest['files'].items():
+              entry = f'{prefix}/{ta}'
+              if entry not in found:
+                  print(f'::error::{ta} not found inside any NGPUADD2 addon under {work} (scanned {addons} addon(s)). The tablet would miss /private/var/ngpu/{entry} and Touch ID enrollment would fail rc=5. Refusing to stage/upload ESP bundle.')
+                  ok = False
+                  continue
+              path, data = found[entry]
+              allowed = [expected['sha256']] + list(expected.get('alt_sha256', []))
+              digest = hashlib.sha256(data).hexdigest()
+              if len(data) != expected['bytes'] or digest not in allowed:
+                  print(f'::error::{ta} in {path} identity mismatch: {len(data)} bytes sha256={digest}, manifest expects {expected["bytes"]} bytes sha256 in {allowed}. Refusing.')
+                  ok = False
+                  continue
+              print(f'fingerprint TA packaged: {entry} in {path} ({len(data)} bytes, sha256 verified)')
+          if not ok:
+              print('extraction cache contents (names/sizes only):', file=sys.stderr)
+              cache = Path('device/.cache/firmware/qcom/sm8550/sheng')
+              if cache.is_dir():
+                  for f in sorted(cache.iterdir()):
+                      print(f'  {f.name} {f.stat().st_size}', file=sys.stderr)
+              sys.exit(1)
+          print('Fingerprint TA check passed: keymint.mbn + fpcsheng.mbn verified inside packaged addon.')
+          PY
+          echo "Fingerprint TA check passed: keymint.mbn + fpcsheng.mbn verified inside packaged addon." >> "$GITHUB_STEP_SUMMARY"
 
       - name: build selector, BootShim+FD, and stage ESP bundle
         env:
@@ -590,12 +645,12 @@ jobs:
           zstd -T0 -3 --sparse "../$WORK_DIR/userdata/userdata-root.img" -o "../$WORK_DIR/userdata/userdata-root.img.zst"
 
       - uses: actions/cache/save@v4
-        if: always() && steps.package_payload.outcome == 'success' && steps.data-cache.outputs.cache-hit != 'true' && hashFiles(format('{0}/runtime/data.dbr', steps.refs.outputs.work_dir)) != ''
+        if: always() && steps.package_payload.outcome == 'success' && (inputs.os != 'macos' || steps.verify_fp.outcome == 'success') && steps.data-cache.outputs.cache-hit != 'true' && hashFiles(format('{0}/runtime/data.dbr', steps.refs.outputs.work_dir)) != ''
         with:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
 
       - name: root storage
         if: inputs.build_root_storage && inputs.os == 'macos'
