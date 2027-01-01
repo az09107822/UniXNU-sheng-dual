@@ -1,0 +1,123 @@
+001 PASS swift含rotate
+002 PASS swift含displayScale
+003 PASS swift含toggleCurtain
+004 PASS swift含toggleChime
+005 PASS swift含hotspot
+006 PASS swift含toggleFocus
+007 PASS swift含selectionBar
+008 PASS swift含penStatus
+009 PASS swift含colorspace
+010 PASS swift含sleepPolicy
+011 PASS swift含diagnostics
+012 PASS swift含onboarding
+013 PASS swift含showPanel
+014 PASS swift含0.855
+015 PASS swift含769
+016 PASS swift含1524
+017 PASS swift含SM8550
+018 PASS swift含BSD-2-Clause-Patent
+019 PASS swift含GuangYiDing
+020 PASS swift含kBundleID
+021 PASS 脚本chime.sh存在且sh语法头
+022 PASS 脚本chime.sh无OPPO面板参数1680
+023 PASS 脚本colorspace-check.sh存在且sh语法头
+024 PASS 脚本colorspace-check.sh无OPPO面板参数1680
+025 PASS 脚本diagnostics.sh存在且sh语法头
+026 PASS 脚本diagnostics.sh无OPPO面板参数1680
+027 PASS 脚本display-scale.sh存在且sh语法头
+028 PASS 脚本display-scale.sh无OPPO面板参数1680
+029 PASS 脚本early-kickstart.sh存在且sh语法头
+030 PASS 脚本early-kickstart.sh无OPPO面板参数1680
+031 PASS 脚本fn-esc.sh存在且sh语法头
+032 PASS 脚本fn-esc.sh无OPPO面板参数1680
+033 PASS 脚本hotspot.sh存在且sh语法头
+034 PASS 脚本hotspot.sh无OPPO面板参数1680
+035 PASS 脚本materialize-check.sh存在且sh语法头
+036 PASS 脚本materialize-check.sh无OPPO面板参数1680
+037 PASS 脚本rotate.sh存在且sh语法头
+038 PASS 脚本rotate.sh无OPPO面板参数1680
+039 PASS 脚本sleep-policy.sh存在且sh语法头
+040 PASS 脚本sleep-policy.sh无OPPO面板参数1680
+041 PASS 脚本smallscreen-tune.sh存在且sh语法头
+042 PASS 脚本smallscreen-tune.sh无OPPO面板参数1680
+043 PASS build含平板助手
+044 PASS build含TabletHelper
+045 PASS build arm64
+046 PASS build签名
+047 PASS tools清单7个
+048 PASS tools复制oppo-adapt
+049 PASS first-boot开平板助手
+050 PASS adapt含不可适配
+051 PASS adapt含144Hz原因
+052 PASS adapt含SuperVOOC原因
+053 PASS adapt含0.855
+054 PASS adapt署名
+055 PASS hw盘点存在
+056 PASS sw盘点存在
+057 PASS sys盘点存在
+058 PASS 无lan-drop改动
+059 PASS 无Dock放大
+060 PASS 无性能优化参数
+061 PASS 无预置热点密码
+062 PASS 无PAT
+063 PASS 无密码明文
+064 PASS 按钮>=44pt
+065 PASS 面板宽769
+066 PASS 选区条342
+067 PASS 字号19
+068 PASS 单实例
+069 PASS 幕布可恢复
+070 PASS 焦点定时器
+071 PASS 诊断脱敏
+072 PASS 热点密码随机
+073 PASS 深睡不开
+074 PASS P3不强指
+075 PASS FnEsc不自动改
+076 PASS 旋转说明IMU
+077 PASS 笔压感说明
+078 PASS sh -n chime.sh
+079 PASS sh -n colorspace-check.sh
+080 PASS sh -n diagnostics.sh
+081 PASS sh -n display-scale.sh
+082 PASS sh -n early-kickstart.sh
+083 PASS sh -n fn-esc.sh
+084 PASS sh -n hotspot.sh
+085 PASS sh -n materialize-check.sh
+086 PASS sh -n rotate.sh
+087 PASS sh -n sleep-policy.sh
+088 PASS sh -n smallscreen-tune.sh
+089 PASS swift括号平衡
+090 PASS swift圆括号平衡
+091 PASS README存在
+092 PASS adapt文档>1k
+093 PASS hw>1k
+094 PASS sw>5k
+095 PASS sys>5k
+096 PASS 脚本数>=11
+097 PASS swift>5k
+098 PASS build可执行
+099 PASS 无TODO占位
+100 PASS 无FIXME
+101 PASS 菜单项>=14
+102 PASS 面板按钮12
+103 PASS adapt对照含虚拟键盘
+104 PASS adapt对照含控制胶囊
+105 PASS adapt对照含切系统
+106 PASS adapt对照含doctor
+107 PASS adapt对照含esp-ota
+108 PASS adapt对照含AirDrop
+109 PASS adapt对照含Touch ID
+110 PASS adapt对照含幕布
+111 PASS adapt对照含热点
+112 PASS adapt对照含选区
+113 PASS adapt对照含笔
+114 PASS adapt对照含色彩
+115 PASS adapt对照含息屏
+116 PASS adapt对照含诊断
+117 PASS adapt对照含引导
+118 PASS adapt对照含充电提示音
+119 PASS adapt对照含旋转
+120 PASS adapt对照含缩放
+121 PASS adapt对照含自动弹键盘
+122 PASS adapt对照含Fn
+TOTAL 122 PASS 122 FAIL 0
