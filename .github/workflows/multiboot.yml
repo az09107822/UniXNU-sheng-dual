@@ -17,7 +17,7 @@ on:
         description: "GitHub macOS runner (macos-15 has much shorter queue than macos-26)"
         type: choice
         options: ["macos-15", "macos-26"]
-        default: "macos-15"
+        default: "macos-26"
       os:
         description: "OS profile of the images"
         type: choice
@@ -32,7 +32,7 @@ on:
         description: "UEFI RAM memory-map target"
         type: choice
         options: ["8gb", "12gb", "16gb"]
-        default: "8gb"
+        default: "16gb"
       macos_part_label:
         description: "GPT partition label holding macOS root + Data (e.g. unixnu or macos)"
         type: string
@@ -40,11 +40,11 @@ on:
       data_size_gib:
         description: "Data partition size in GiB (safe rule: macos_part_gib - 18, e.g. 200 for 224 GiB)"
         type: string
-        default: "200"
+        default: "821"
       menu_timeout:
         description: "UEFI boot menu timeout in seconds"
         type: string
-        default: "8"
+        default: "30"
       build_root_storage:
         description: "Also build userdata-root.img.zst root image (macOS only)"
         type: boolean
@@ -65,6 +65,10 @@ on:
         description: "Also build sheng-tools (virtual keyboard, control capsule, doctor, ...) into esp-bundle/sheng-tools/ and as its own artifact"
         type: boolean
         default: true
+      force_new_seed:
+        description: "Force creating a NEW data seed (ignore seed cache; use for account/tool changes)"
+        type: boolean
+        default: false
       publish_release:
         description: "Also publish esp/uefi/tools to a permanent GitHub Release (default off; esp contains the data seed, anyone can download it from a public release)"
         type: boolean
@@ -308,7 +312,7 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-core${{ inputs.unixnu_ref }}-force${{ inputs.force_new_seed }}-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
 
       # Fingerprint TA order fix (UniXNU/UniXNU-sheng#387): inside
       # package.sh, build-boot-runtime.py runs
@@ -577,7 +581,7 @@ jobs:
           done
           ls esp-bundle/EFI/UniXNU/Payloads/ | grep -qi 'data\.dbr\|scratch-data' || { echo "ESP bundle missing data seed (data.dbr/scratch-data) in Payloads" >&2; exit 1; }
           grep -q 'MieJianguo' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml missing MieJianguo title" >&2; exit 1; }
-          grep -Eq '^timeout = (2[0-9]|[3-9][0-9])' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml timeout<20: 新seed首次开机来不及选Initialize会黑屏" >&2; exit 1; }
+          if [ "${{ inputs.init_data }}" = "true" ]; then grep -Eq '^timeout = (2[0-9]|[3-9][0-9])' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml timeout<20: 新seed首次开机来不及选Initialize会黑屏" >&2; exit 1; }; fi
           grep -q 'action = "android"' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml missing android entry" >&2; exit 1; }
           grep -q 'action = "fastboot"' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml missing fastboot entry" >&2; exit 1; }
           if [ "${{ inputs.include_tools }}" = "true" ]; then
@@ -659,7 +663,7 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-core${{ inputs.unixnu_ref }}-force${{ inputs.force_new_seed }}-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
 
       - name: root storage
         if: inputs.build_root_storage && inputs.os == 'macos'
