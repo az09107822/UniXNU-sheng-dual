@@ -246,9 +246,10 @@ if [ "$(defaults read org.unixnu.sheng.accessibility applied 2>/dev/null || echo
 fi
 check_default org.unixnu.sheng.accessibility applied "1" "无障碍大字默认开"
 # 一键远程SSH系统级默认：脚本随工具包在（清数据重装也在），但默认关闭，
-# 绝不自动开启——miejianguo免密码，开SSH必须用户在平板助手亲手点，
+# 绝不自动开启——日常账号可能免密码，开SSH必须本人亲手点，
 # 开启生成随机强密码只显示一次（见docs/REMOTE.md）。这里只写默认关状态，
 # 重跑不覆盖用户已开启的状态。
+defaults read org.openremote enabled >/dev/null 2>&1 || defaults write org.openremote enabled -bool false 2>/dev/null || true
 defaults read org.unixnu.sheng.remote enabled >/dev/null 2>&1 || defaults write org.unixnu.sheng.remote enabled -bool false 2>/dev/null || true
 echo "一键远程SSH：默认关（平板助手大按钮一键开，随机密码只显示一次）"
 # 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
