@@ -1,0 +1,69 @@
+PASS 01 file exists tools/virtual-keyboard/Sources/main.swift
+PASS 02 file exists tools/control-capsule/ControlCapsule.swift
+PASS 03 file exists scripts/prepare-macos-install.py
+PASS 04 file exists scripts/patch-core-seed.py
+PASS 05 file exists scripts/sheng-doctor.sh
+PASS 06 file exists scripts/macos-first-setup.sh
+PASS 07 file exists board.toml
+PASS 08 file exists .github/workflows/multiboot.yml
+PASS 09 file exists .github/workflows/package.yml
+PASS 10 file exists .github/workflows/package-boot-modes.yml
+PASS 11 keyboard width 872
+PASS 12 capsule width 769
+PASS 13 keyboard brace balance
+PASS 14 capsule brace balance
+PASS 15 size ratio 872/1020~0.855
+PASS 16 capsule ratio 769/900~0.855
+PASS 17 account miejianguo
+PASS 18 real_name MieJianguo
+PASS 19 empty password allowed prep
+PASS 20 core empty pw relax anchor
+PASS 21 chr10 sudoers fix
+PASS 22 sudoers NOPASSWD
+PASS 23 sudoers chmod 440
+PASS 24 powersave daemon label
+PASS 25 daemon pmset powernap
+PASS 26 daemon tcpkeepalive
+PASS 27 daemon displaysleep 5
+PASS 28 daemon self-delete
+PASS 29 daemon chmod 644
+PASS 30 daemon RunAtLoad
+PASS 31 seed anchor strict
+PASS 32 tools zip guard
+PASS 33 doctor uptime validation
+PASS 34 doctor uptime unknown
+PASS 35 doctor installd parse
+PASS 36 doctor installd conclusion
+PASS 37 doctor charger type parse
+PASS 38 doctor PD human
+PASS 39 doctor CDP human
+PASS 40 doctor replug hint
+PASS 41 doctor log-power hint
+PASS 42 doctor temp summary
+PASS 43 doctor lag summary
+PASS 44 doctor no rm tmp regression
+PASS 45 setup update check on
+PASS 46 setup update download off
+PASS 47 setup update install off
+PASS 48 setup update readback x3
+PASS 49 setup wake no password
+PASS 50 board ucsi-delay=5
+PASS 51 board log-power=1
+PASS 52 board aks combo intact
+PASS 53 board ucsi only macos line
+PASS 54 multiboot empty password export
+PASS 55 multiboot cache v7
+PASS 56 multiboot cache hash prepare x2
+PASS 57 multiboot menu guard intact
+PASS 58 .github/workflows/package.yml miejianguo noted
+PASS 59 .github/workflows/package-boot-modes.yml miejianguo noted
+PASS 60 no lan-drop files
+PASS 61 no Dock magnification opt
+PASS 62 no AI safety spec
+PASS 63 no sda30 write
+PASS 64 no userdata flash
+PASS 65 daemon plist serializable
+PASS 66 .github/workflows/multiboot.yml no tabs
+PASS 67 .github/workflows/package.yml no tabs
+PASS 68 .github/workflows/package-boot-modes.yml no tabs
+TOTAL 68/68 PASS
