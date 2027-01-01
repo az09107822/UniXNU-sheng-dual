@@ -165,6 +165,11 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     /// 上次启动键盘的时间：启动后 2 秒内再点开关不发 toggle，
     /// 免得键盘还没开始监听、通知丢了还误以为已切换。
     private var lastKeyboardLaunch: Date?
+    /// 胶囊大小倍率（大/小两档，默认小档已按物理尺寸等比缩小），记住选择。
+    private var capsuleScale: CGFloat {
+        get { let v = UserDefaults.standard.double(forKey: "capsuleScale"); return v > 0 ? CGFloat(v) : 1.0 }
+        set { UserDefaults.standard.set(Double(newValue), forKey: "capsuleScale") }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildStatusItem()
@@ -217,16 +222,17 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     // MARK: 收起后的小按钮
 
     private func buildOrb() {
-        orbPanel = makePanel(size: NSSize(width: 132, height: 64))
-        let button = CapsuleButton(frame: NSRect(x: 0, y: 0, width: 132, height: 64))
+        // 物理等比缩小：OPPO 344ppi -> 小米 294ppi，系数 294/344≈0.855。
+        orbPanel = makePanel(size: NSSize(width: 113, height: 55))
+        let button = CapsuleButton(frame: NSRect(x: 0, y: 0, width: 113, height: 55))
         button.title = "胶囊"
-        button.style(background: NSColor.systemIndigo, foreground: .white, fontSize: 24)
+        button.style(background: NSColor.systemIndigo, foreground: .white, fontSize: 21)
         button.onPress = { [weak self] in self?.showCapsule() }
         orbPanel.contentView = button
         positionOrb()
     }
 
-    /// 收起小按钮的固定位置：可见区左下角（132x64，左边距/下边距 16）。
+    /// 收起小按钮的固定位置：可见区左下角（113x55，左边距/下边距 16）。
     /// 虚拟键盘的小按钮固定在右下角（x = v.maxX - 148），永不重叠。
     /// 小按钮不可拖动，每次收起/屏幕变化都回到这里，保证错开不漂移。
     private func positionOrb() {
@@ -239,10 +245,11 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
 
     private func buildCapsule() {
         let screenWidth = NSScreen.main?.visibleFrame.width ?? 1200
-        let width = min(900, screenWidth - 16)
-        let messageHeight: CGFloat = 92
-        let buttonHeight: CGFloat = 84
-        let gap: CGFloat = 10
+        let cs = capsuleScale
+        let width = min(769 * cs, screenWidth - 16)
+        let messageHeight: CGFloat = 79 * cs
+        let buttonHeight: CGFloat = 72 * cs
+        let gap: CGFloat = 9
         let height = messageHeight + buttonHeight + gap * 3
 
         panel = makePanel(size: NSSize(width: width, height: height))
@@ -252,27 +259,39 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         backdrop.blendingMode = .behindWindow
         backdrop.state = .active
         backdrop.wantsLayer = true
-        backdrop.layer?.cornerRadius = 24
+        backdrop.layer?.cornerRadius = 21
         backdrop.layer?.masksToBounds = true
         root.addSubview(backdrop)
 
         // 大字体提示区：结果/错误都写在这里，字够大、不用凑近看。
         messageLabel = NSTextField(wrappingLabelWithString: "点下面的大按钮就行。")
-        messageLabel.frame = NSRect(x: 18, y: height - messageHeight - gap,
-                                    width: width - 110, height: messageHeight)
-        messageLabel.font = NSFont.boldSystemFont(ofSize: 26)
+        messageLabel.frame = NSRect(x: 15, y: height - messageHeight - gap,
+                                    width: width - 150 * cs, height: messageHeight)
+        messageLabel.font = NSFont.boldSystemFont(ofSize: 22 * cs)
         messageLabel.textColor = .labelColor
         messageLabel.maximumNumberOfLines = 3
         messageLabel.lineBreakMode = .byWordWrapping
         root.addSubview(messageLabel)
 
-        let minBtn = CapsuleButton(frame: NSRect(x: width - 82, y: height - 58,
-                                                 width: 68, height: 46))
+        let minBtn = CapsuleButton(frame: NSRect(x: width - 70 * cs, y: height - 50 * cs,
+                                                 width: 58 * cs, height: 39 * cs))
         minBtn.title = "收起"
         minBtn.style(background: NSColor(white: 0.85, alpha: 1),
-                     foreground: .black, fontSize: 19)
+                     foreground: .black, fontSize: 16 * cs)
         minBtn.onPress = { [weak self] in self?.minimizeCapsule() }
         root.addSubview(minBtn)
+        let sizeBtn = CapsuleButton(frame: NSRect(x: width - 136 * cs, y: height - 50 * cs,
+                                                  width: 58 * cs, height: 39 * cs))
+        sizeBtn.title = cs > 1.05 ? "变小" : "变大"
+        sizeBtn.style(background: NSColor(white: 0.85, alpha: 1),
+                      foreground: .black, fontSize: 16 * cs)
+        sizeBtn.onPress = { [weak self] in
+            guard let self else { return }
+            self.capsuleScale = self.capsuleScale > 1.05 ? 1.0 : 1.18
+            self.buildCapsule()
+            if self.shouldShowCapsule { self.showCapsule() }
+        }
+        root.addSubview(sizeBtn)
 
         // (标题, 底色, 字色, 动作)；黄色按钮配黑字，其余白字，保证看得清。
         let defs: [(String, NSColor, NSColor, () -> Void)] = [
@@ -295,7 +314,7 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
             let btn = CapsuleButton(frame: NSRect(x: x, y: gap, width: cell,
                                                   height: buttonHeight))
             btn.title = def.0
-            btn.style(background: def.1, foreground: def.2, fontSize: 22)
+            btn.style(background: def.1, foreground: def.2, fontSize: 19 * cs)
             let action = def.3
             btn.onPress = { action() }
             root.addSubview(btn)
