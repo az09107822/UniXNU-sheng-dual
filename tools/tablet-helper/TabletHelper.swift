@@ -182,6 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 _ = run("/usr/bin/open", ["\(home)/sheng-tools/ShengVirtualKeyboard.app"])
             }
         }
+        focusTimer?.tolerance = 0.5 // 降待机唤醒
     }
     @objc func selectionBar() {
         // 选区工具条：复制/粘贴/全选三键，尺寸 0.855
