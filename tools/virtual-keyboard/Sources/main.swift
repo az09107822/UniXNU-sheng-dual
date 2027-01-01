@@ -577,7 +577,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         root.addSubview(dragBar)
 
         let closeW: CGFloat = 113, minW: CGFloat = 113, sizeW: CGFloat = 89, dockW: CGFloat = 113
-        let btnH: CGFloat = 39
+        let btnH: CGFloat = 44 // 高44好点防误触（顶栏45内）
         let btnY = topY + (topBarHeight - btnH) / 2
         var rightEdge = width - 10
         func topButton(_ title: String, _ w: CGFloat, _ bg: NSColor, _ fg: NSColor,
@@ -605,7 +605,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         statusLabel = NSTextField(labelWithString: "")
         statusLabel.frame = NSRect(x: 14, y: topY - statusHeight,
                                    width: width - 28, height: statusHeight)
-        statusLabel.font = NSFont.systemFont(ofSize: 15)
+        statusLabel.font = NSFont.systemFont(ofSize: 16)
         statusLabel.textColor = .labelColor
         statusLabel.lineBreakMode = .byTruncatingTail
         root.addSubview(statusLabel)
@@ -699,6 +699,15 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                             foreground: NSColor, fontSize: CGFloat) -> BigKeyButton {
         let button = BigKeyButton(frame: frame)
         button.title = title
+        // VoiceOver 朗读名：符号键换中文名，不念符号/emoji 名
+        let spoken: [String: String] = [
+            "⌫ 删除": "删除", "⏎ 回车": "回车", "⇧ 大写/符号": "大写或符号",
+            "⇧": "大写或符号", "⌘": "Command", "⌥": "Option", "⌃": "Control",
+            "←": "左方向键", "→": "右方向键", "↑": "上方向键", "↓": "下方向键",
+            "✕ 关闭": "关闭键盘", "— 收起": "收起键盘",
+            "◀ 上一页": "候选上一页", "下一页 ▶": "候选下一页",
+        ]
+        button.setAccessibilityLabel(spoken[title] ?? title)
         button.style(background: background, foreground: foreground, fontSize: fontSize)
         return button
     }
