@@ -1,0 +1,243 @@
+PASS exists .github/workflows/multiboot.yml
+PASS matches-clone .github/workflows/multiboot.yml
+PASS exists scripts/sheng-first-boot.sh
+PASS matches-clone scripts/sheng-first-boot.sh
+PASS exists scripts/org.unixnu.sheng.firstboot.plist
+PASS matches-clone scripts/org.unixnu.sheng.firstboot.plist
+PASS exists scripts/sheng-doctor.sh
+PASS matches-clone scripts/sheng-doctor.sh
+PASS exists scripts/oppo-adapt/fingerprint.sh
+PASS matches-clone scripts/oppo-adapt/fingerprint.sh
+PASS exists scripts/macos-first-setup.sh
+PASS matches-clone scripts/macos-first-setup.sh
+PASS exists docs/一键安装.md
+PASS matches-clone docs/一键安装.md
+PASS exists scripts/install-windows.cmd
+PASS matches-clone scripts/install-windows.cmd
+PASS F1 wf has cancel-in-progress: false
+PASS F1 wf has grep -Eq '^timeout = (2[0-9]|[3-9][0-9])
+PASS F1 wf has action = "android"
+PASS F1 wf has action = "fastboot"
+PASS F1 wf has esp-bundle/sheng-tools/sheng-tools.zip
+PASS F1 wf has sheng-tools.zip.sha256
+PASS F1 wf has macos-first-setup.sh
+PASS F1 wf has test ! -d esp-bundle/EFI/EFI
+PASS F1 wf has retention-days: 30
+PASS F1 wf has validate ESP bundle completeness
+PASS F1 wf has MieJianguo
+PASS F1 wf has data.dbr
+PASS F1 wf no cancel true
+PASS F1 timeout regex 8=False
+PASS F1 timeout regex 19=False
+PASS F1 timeout regex 20=True
+PASS F1 timeout regex 30=True
+PASS F1 timeout regex 99=True
+PASS F1 yaml parses
+PASS F2 marker/open 控制胶囊
+PASS F2 marker/open ShengVirtualKeyboard
+PASS F2 marker/open 状态小助手
+PASS F2 marker/open 剪贴板历史
+PASS F2 marker/open 平板助手
+PASS F2 marker/open 音效引擎
+PASS F2 marker requires audio
+PASS F3 plist RunAtLoad
+PASS F3 plist StartInterval 300
+PASS F3 plist label
+PASS F4 doctor CHARGER_MV_NUM
+PASS F4 doctor -gt 5000
+PASS F4 doctor 协议字段像 PD
+PASS F4 doctor 快充协议已谈上
+PASS F4 doctor real=${CHARGER_REAL
+PASS F4 no literal backslash-n refresh
+PASS F4 mv gate 4882
+PASS F4 mv gate 5000
+PASS F4 mv gate 5001
+PASS F4 mv gate 9000
+PASS F4 mv gate 0
+PASS F5 fingerprint FP_RC=0
+PASS F5 fingerprint FP_RC=1
+PASS F5 fingerprint return $FP_RC
+PASS F5 fingerprint exit 1
+PASS F5 fingerprint unlock-on
+PASS F5 fingerprint unlock-off
+PASS F5 fingerprint enroll
+PASS F5 enroll failure returns 1
+PASS F6 setup failed markers >=8
+PASS F6 setup swap.sh" enable || {
+PASS F6 setup fingerprint.sh" enable-sudo
+PASS F6 setup SETUP_FAILED=1; }
+PASS F6 no silent swap fail
+PASS F6 no silent fp fail
+PASS F7 doc absent UniXNU-sheng-dual
+PASS F7 doc absent menu_timeout=8
+PASS F7 doc absent menu_timeout` | `8`
+PASS F7 doc absent 保留期 **1 天**
+PASS F7 doc absent 保留期只有 1 天
+PASS F7 doc absent workflows/multiboot.yml/main
+PASS F7 doc absent 改刷 `boot_b`
+PASS F7 doc absent 回车跳过校验
+PASS F7 doc absent sda30 时 esp
+PASS F7 doc has Xiaomi-Pad-6S-Pro-16GB-1TB-macOS
+PASS F7 doc has 30 天
+PASS F7 doc has sha256
+PASS F7 doc has Fastboot
+PASS F7 doc has boot_a
+PASS F7 doc has product
+PASS F7 cmd absent UniXNU-sheng-dual
+PASS F7 cmd absent menu_timeout=8
+PASS F7 cmd absent menu_timeout` | `8`
+PASS F7 cmd absent 保留期 **1 天**
+PASS F7 cmd absent 保留期只有 1 天
+PASS F7 cmd absent workflows/multiboot.yml/main
+PASS F7 cmd absent 改刷 `boot_b`
+PASS F7 cmd absent 回车跳过校验
+PASS F7 cmd absent sda30 时 esp
+PASS F7 cmd has Xiaomi-Pad-6S-Pro-16GB-1TB-macOS
+PASS F7 cmd has 30 天
+PASS F7 cmd has sha256
+PASS F7 cmd has Fastboot
+PASS F7 cmd has boot_a
+PASS F7 cmd has product
+PASS F7 doc menu_timeout | 30
+PASS F7 doc EFI.new-
+PASS F7 doc EFI.prev-
+PASS F7 doc by-name/esp
+PASS F7 doc Initialize
+PASS F7 doc miejianguo
+PASS F7 doc 00000001
+PASS F7 cmd :step_esp
+PASS F7 cmd EFI.new-run
+PASS F7 cmd EFI.prev-run
+PASS F7 cmd by-name/esp
+PASS F7 cmd getvar product
+PASS F7 cmd getvar current-slot
+PASS F7 cmd sha256 校验不可跳过
+PASS F7 cmd 只选 Fastboot
+PASS F7 cmd actions/runs/
+PASS F7 cmd certutil
+PASS F7 cmd sha256sum
+PASS F7 cmd goto end exists
+PASS F7 cmd goto eof exists
+PASS F7 cmd goto esp_fail exists
+PASS F7 cmd goto fatal exists
+PASS F7 cmd goto menu exists
+PASS F7 cmd goto step_detect exists
+PASS F7 cmd goto step_download exists
+PASS F7 cmd goto step_esp exists
+PASS F7 cmd goto step_flash_boot exists
+PASS F7 cmd goto step_flash_root exists
+PASS F7 cmd goto step_pack exists
+PASS F7 cmd goto step_partition exists
+PASS F7 cmd goto step_ramtest exists
+PASS F7 cmd goto step_rollback exists
+PASS F7 cmd label confirm referenced
+PASS F7 cmd label detect referenced
+PASS F7 cmd label end referenced
+PASS F7 cmd label esp_fail referenced
+PASS F7 cmd label fatal referenced
+PASS F7 cmd label menu referenced
+PASS F7 cmd label report_state referenced
+PASS F7 cmd label step_detect referenced
+PASS F7 cmd label step_download referenced
+PASS F7 cmd label step_esp referenced
+PASS F7 cmd label step_flash_boot referenced
+PASS F7 cmd label step_flash_root referenced
+PASS F7 cmd label step_pack referenced
+PASS F7 cmd label step_partition referenced
+PASS F7 cmd label step_ramtest referenced
+PASS F7 cmd label step_rollback referenced
+PASS F7 cmd CRLF
+PASS sh -n scripts/sheng-first-boot.sh
+PASS sh -n scripts/sheng-doctor.sh
+PASS sh -n scripts/oppo-adapt/fingerprint.sh
+PASS sh -n scripts/macos-first-setup.sh
+PASS safe .github/workflows/multiboot.yml no flash userdata
+PASS safe .github/workflows/multiboot.yml no /dev/block/sda30
+PASS safe .github/workflows/multiboot.yml no mkfs
+PASS safe .github/workflows/multiboot.yml no ghp_
+PASS safe .github/workflows/multiboot.yml no ghp_
+PASS safe scripts/sheng-first-boot.sh no flash userdata
+PASS safe scripts/sheng-first-boot.sh no /dev/block/sda30
+PASS safe scripts/sheng-first-boot.sh no mkfs
+PASS safe scripts/sheng-first-boot.sh no ghp_
+PASS safe scripts/sheng-first-boot.sh no ghp_
+PASS safe scripts/org.unixnu.sheng.firstboot.plist no flash userdata
+PASS safe scripts/org.unixnu.sheng.firstboot.plist no /dev/block/sda30
+PASS safe scripts/org.unixnu.sheng.firstboot.plist no mkfs
+PASS safe scripts/org.unixnu.sheng.firstboot.plist no ghp_
+PASS safe scripts/org.unixnu.sheng.firstboot.plist no ghp_
+PASS safe scripts/sheng-doctor.sh no flash userdata
+PASS safe scripts/sheng-doctor.sh no /dev/block/sda30
+PASS safe scripts/sheng-doctor.sh no mkfs
+PASS safe scripts/sheng-doctor.sh no ghp_
+PASS safe scripts/sheng-doctor.sh no ghp_
+PASS safe scripts/oppo-adapt/fingerprint.sh no flash userdata
+PASS safe scripts/oppo-adapt/fingerprint.sh no /dev/block/sda30
+PASS safe scripts/oppo-adapt/fingerprint.sh no mkfs
+PASS safe scripts/oppo-adapt/fingerprint.sh no ghp_
+PASS safe scripts/oppo-adapt/fingerprint.sh no ghp_
+PASS safe scripts/macos-first-setup.sh no flash userdata
+PASS safe scripts/macos-first-setup.sh no /dev/block/sda30
+PASS safe scripts/macos-first-setup.sh no mkfs
+PASS safe scripts/macos-first-setup.sh no ghp_
+PASS safe scripts/macos-first-setup.sh no ghp_
+PASS safe docs/一键安装.md no flash userdata
+PASS safe docs/一键安装.md no /dev/block/sda30
+PASS safe docs/一键安装.md no mkfs
+PASS safe docs/一键安装.md no ghp_
+PASS safe docs/一键安装.md no ghp_
+PASS safe scripts/install-windows.cmd no flash userdata
+PASS safe scripts/install-windows.cmd no /dev/block/sda30
+PASS safe scripts/install-windows.cmd no mkfs
+PASS safe scripts/install-windows.cmd no ghp_
+PASS safe scripts/install-windows.cmd no ghp_
+PASS wf step kept resolve refs and validate inputs
+PASS wf step kept apply multiboot UEFI and ShengUfs patche
+PASS wf step kept select Xcode
+PASS wf step kept build sheng-tools (early, non-fatal)
+PASS wf step kept inject first-boot agent + embedded tools
+PASS wf step kept warn if sheng-tools build failed
+PASS wf step kept warn-unused
+PASS wf step kept tools
+PASS wf step kept platform seed
+PASS wf step kept extract fingerprint TAs before packaging
+PASS wf step kept package payload and UEFI
+PASS wf step kept verify fingerprint TAs in packaged runti
+PASS wf step kept build selector, BootShim+FD, and stage E
+PASS wf step kept copy sheng-tools into ESP bundle
+PASS wf step kept validate ESP bundle completeness
+PASS wf step kept multiboot UEFI and selector
+PASS wf step kept ESP bundle
+PASS wf step kept sheng-tools (prebuilt user tools)
+PASS wf step kept publish permanent GitHub Release (option
+PASS wf step kept build root storage
+PASS wf step kept root storage
+PASS doc kw unixnu
+PASS cmd kw unixnu
+PASS doc kw userdata
+PASS cmd kw userdata
+PASS doc kw esp
+PASS cmd kw esp
+PASS doc kw Initialize
+PASS cmd kw Initialize
+PASS doc kw HyperOS
+PASS cmd kw HyperOS
+PASS doc kw Fastboot
+PASS cmd kw Fastboot
+PASS doc kw sha256
+PASS cmd kw sha256
+PASS doc kw prev
+PASS cmd kw prev
+PASS doc kw 暂存
+PASS cmd kw 暂存
+PASS doc kw 读回
+PASS cmd kw 读回
+PASS doc kw slot
+PASS cmd kw slot
+PASS doc kw product
+PASS cmd kw product
+PASS doc kw 30
+PASS cmd kw 30
+PASS doc kw miejianguo
+PASS cmd kw miejianguo
+TOTAL 242 PASS 242 FAIL 0 FATAL 0
