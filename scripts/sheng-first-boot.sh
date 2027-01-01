@@ -7,7 +7,7 @@ set -u
 MARKER="$HOME/.sheng-first-boot-done"
 LOG="$HOME/Library/Logs/sheng-first-boot.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
-exec >>"$LOG" 2>&1
+exec >>"$LOG" 2>&1 || true
 echo "=== $(date) sheng-first-boot ==="
 if [ -f "$MARKER" ] && ls "$HOME/sheng-tools"/*.app >/dev/null 2>&1; then echo "已完成，跳过。"; exit 0; fi
 # 主动挂载 esp
@@ -35,7 +35,7 @@ fi
 echo "运行 $SETUP"
 # 省电段要 sudo 输密码，自动运行时关掉，避免卡住；其余全自动。
 ENABLE_POWER_SAVE=0 SHENG_FIRST_BOOT=1 sh "$SETUP" || echo "setup 返回非零，继续检查工具。"
-if ls "$HOME/sheng-tools"/*.app >/dev/null 2>&1; then
+if [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ]; then
   for app in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史; do
     [ -d "$HOME/sheng-tools/$app.app" ] && open "$HOME/sheng-tools/$app.app" 2>/dev/null || true
   done
