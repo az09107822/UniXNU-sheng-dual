@@ -46,6 +46,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (t, sel) in [("打开平板助手", #selector(showPanel)),
                          ("旋转屏幕", #selector(rotate)),
                          ("显示缩放切换", #selector(displayScale)),
+                         ("刷新率切换 120/90/60", #selector(cycleRefresh)),
+                         ("音效预设切换", #selector(cycleAudio)),
+                         ("音效引擎开/关", #selector(toggleAudioEngine)),
                          ("幕布遮屏开/关", #selector(toggleCurtain)),
                          ("充电提示音开/关", #selector(toggleChime)),
                          ("个人热点", #selector(hotspot)),
@@ -68,13 +71,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func quit() { NSApp.terminate(nil) }
     @objc func showPanel() {
         if panel == nil {
-            let w: CGFloat = 769, h: CGFloat = 446 // 900x522 * 0.855
+            let w: CGFloat = 769, h: CGFloat = 520 // 900x522 * 0.855
             let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: h),
                             styleMask: [.titled, .closable, .utilityWindow],
                             backing: .buffered, defer: false)
             p.title = "平板助手（小米平板 6S Pro）"; p.center()
             let titles: [(String, Selector)] = [
                 ("旋转屏幕", #selector(rotate)), ("显示缩放", #selector(displayScale)),
+                ("刷新率120/90/60", #selector(cycleRefresh)),
+                ("音效预设", #selector(cycleAudio)),
                 ("幕布遮屏", #selector(toggleCurtain)), ("充电提示音", #selector(toggleChime)),
                 ("个人热点", #selector(hotspot)), ("自动弹键盘", #selector(toggleFocus)),
                 ("选区工具条", #selector(selectionBar)), ("笔状态", #selector(penStatus)),
@@ -92,6 +97,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panel = p
         }
         panel?.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+    }
+    @objc func cycleRefresh() {
+        // 面板上限120Hz锁定；循环120->90->60。先找同分辨率真实模式切，
+        // 驱动只报单模式时记偏好并明说仍固定120，不假装降档。144不做(烧屏风险)。
+        let cur = UserDefaults.standard.integer(forKey: "refreshRate")
+        let next = cur == 120 ? 90 : (cur == 90 ? 60 : 120)
+        UserDefaults.standard.set(next, forKey: "refreshRate")
+        _ = script("refresh.sh", ["\(next)"])
+        var switched = false
+        let did = CGMainDisplayID()
+        if let curMode = CGDisplayCopyDisplayMode(did),
+           let modes = CGDisplayCopyAllDisplayModes(did, nil) as? [CGDisplayMode] {
+            if let target = modes.first(where: {
+                $0.width == curMode.width && $0.height == curMode.height &&
+                abs($0.refreshRate - Double(next)) < 1.0 }) {
+                switched = CGDisplaySetDisplayMode(did, target, nil) == .success
+            }
+        }
+        notify("刷新率", switched ? "已切到 \(next)Hz。"
+               : "偏好已设 \(next)Hz。当前驱动只报一个显示模式，面板仍按内核固定120Hz跑；驱动多模式落地后自动按此档切。")
+    }
+    @objc func cycleAudio() {
+        let presets = ["movie", "music", "voice", "night", "flat"]
+        let shared = UserDefaults(suiteName: "org.unixnu.sheng.audio")
+        let cur = shared?.string(forKey: "preset") ?? "movie"
+        let next = presets[((presets.firstIndex(of: cur) ?? 0) + 1) % presets.count]
+        shared?.set(next, forKey: "preset")
+        UserDefaults.standard.set(next, forKey: "audioPreset")
+        notify("音效预设", script("audio.sh", [next]))
+    }
+    @objc func toggleAudioEngine() {
+        let shared = UserDefaults(suiteName: "org.unixnu.sheng.audio")
+        let on = shared?.object(forKey: "enabled") as? Bool ?? true
+        shared?.set(!on, forKey: "enabled")
+        notify("音效引擎", !on ? "已开：预设EQ生效（首次需允许系统音频录制）" : "已关：原声直通")
     }
     @objc func rotate() { notify("旋转屏幕", script("rotate.sh")) }
     @objc func displayScale() { notify("显示缩放", script("display-scale.sh")) }
@@ -161,7 +201,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func onboarding() {
         UserDefaults.standard.set(true, forKey: "onboarded")
         notify("欢迎使用平板助手",
-               "菜单栏「平板」里有：旋转、显示缩放、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
+               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
     }
 }
 
