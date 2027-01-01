@@ -3,7 +3,7 @@ name: package (single / dual boot)
 # Builds single-boot (userdata) or dual-boot (unixnu partition) images for sheng
 # on a macOS runner, modeled on upstream .github/workflows/package.yml.
 # Works zero-config on forks: uses public default platform seed 00000001 and
-# default account unixnu/password when secrets are unset.
+# default account miejianguo/password (multiboot path: no password) when secrets are unset.
 
 on:
   workflow_dispatch:
@@ -417,7 +417,7 @@ jobs:
         run: |
           if [ -z "$UNIXNU_LAB_PASSWORD" ]; then
             export UNIXNU_LAB_PASSWORD="password"
-            echo "::warning::UNIXNU_LAB_PASSWORD is not set; using public default password 'password' for user 'unixnu'. Change it after first login!"
+            echo "::warning::UNIXNU_LAB_PASSWORD is not set; using public default password 'password' for user 'miejianguo'. Change it after first login!"
           fi
           args=(
             --os "$OS_PROFILE"
