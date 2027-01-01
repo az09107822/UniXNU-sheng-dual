@@ -18,6 +18,11 @@ trap 'rm -rf "$LOCK" 2>/dev/null || true' EXIT
 MARKER="$HOME/.sheng-first-boot-done"
 LOG="$HOME/Library/Logs/sheng-first-boot.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
+# 日志轮转：超过1MB只留尾部，防磁盘满时无限增长
+[ -f "$LOG" ] && [ "$(wc -c < "$LOG" 2>/dev/null || echo 0)" -gt 1048576 ] && tail -c 262144 "$LOG" > "$LOG.tmp" 2>/dev/null && mv "$LOG.tmp" "$LOG" 2>/dev/null || true
+# 磁盘边界：剩余<2GiB先警告不标记完成，避免解压一半坏掉
+FREE_GIB=$(df -g "$HOME" 2>/dev/null | awk 'NR==2{print $4}'); case "$FREE_GIB" in *[!0-9]*|"") FREE_GIB=999;; esac
+if [ "$FREE_GIB" -lt 2 ]; then echo "⚠️ 磁盘只剩约${FREE_GIB}GiB，先清理空间再重启继续安装（不标记完成）。"; exit 0; fi
 exec >>"$LOG" 2>&1 || true
 echo "=== $(date) sheng-first-boot ==="
 if [ -f "$MARKER" ]; then echo "已完成，跳过（工具被删/损坏不自动重装，避免每5分钟杀工具重装循环）。"; exit 0; fi

@@ -24,6 +24,9 @@
 #   ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh       # 只系统键盘
 # ENABLE_VIRTUAL_KEYBOARD 只控制是否把悬浮键盘加入登录项（见工具包段）。
 set -u
+# 低电量边界：<20%且没插电先提醒插电，安装照常不卡桌面
+BATT_PCT=$(pmset -g batt 2>/dev/null | grep -o "[0-9]*%" | head -1 | tr -d "%"); case "$BATT_PCT" in *[!0-9]*|"") BATT_PCT=100;; esac
+if [ "$BATT_PCT" -lt 20 ] && ! pmset -g batt 2>/dev/null | grep -qi "AC Power"; then echo "⚠️ 电量只剩${BATT_PCT}%且没插电，建议插上充电器再继续。"; fi
 
 ENABLE_CHINESE=${ENABLE_CHINESE:-1}
 ENABLE_VIRTUAL_KEYBOARD=${ENABLE_VIRTUAL_KEYBOARD:-1}  # 悬浮键盘加登录项
