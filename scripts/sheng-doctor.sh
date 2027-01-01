@@ -155,6 +155,13 @@ AUDIO_ENGINE=$(get defaults read org.unixnu.sheng.audio engineState)
 raw "音效预设: ${AUDIO_PRESET:-movie}，引擎: ${AUDIO_ENGINE:-未运行}（on=EQ生效中/bypass-external=耳机蓝牙直通/off-auth=待授权原声直通，6扬声器48kHz）"
 raw "显示模式: ${DISPLAY_MODES:-读不到}"
 raw "charger type=${CHARGER_TYPE:-?} real=${CHARGER_REAL:-?} mv=${CHARGER_MV:-?} ma=${CHARGER_MA:-?}"
+# 指纹（FPC1020 电源键侧边）：只读状态，绝不读模板内容
+FP_SENSOR=$(get sysctl -n kern.unixnu_fingerprint)
+FP_COUNT=$(get bioutil -c | sed -n 's/.*: \([0-9][0-9]*\) biometric.*/\1/p' | head -1)
+FP_KEYMINT=missing; [ -f /private/var/ngpu/firmware/qcom/sm8550/sheng/keymint.mbn ] && FP_KEYMINT=present
+FP_FPC=missing; [ -f /private/var/ngpu/firmware/qcom/sm8550/sheng/fpcsheng.mbn ] && FP_FPC=present
+FP_PAM_TID=no; grep -q pam_tid /etc/pam.d/sudo_local 2>/dev/null && FP_PAM_TID=yes
+raw "fingerprint: sensor=${FP_SENSOR:-none} templates=${FP_COUNT:-unknown} keymint=$FP_KEYMINT fpcsheng=$FP_FPC pam_tid=$FP_PAM_TID"
 raw "占用最高的进程:"
 raw "$TOPCPU"
 
@@ -240,6 +247,19 @@ if [ "$REFRESH_PREF" -lt 120 ]; then
   CONCLUSION="$CONCLUSION\n• 刷新率偏好是 ${REFRESH_PREF}Hz（省电档）。想最流畅切回120Hz：平板助手点「刷新率」，或运行 refresh.sh 120。面板上限120Hz，144Hz是别的平板的规格，本机硬超会花屏/烧屏，不做。"
 else
   CONCLUSION="$CONCLUSION\n• 刷新率已锁定本机最高档120Hz（面板上限，内核vsync-fixed=1）。"
+fi
+if [ "$FP_KEYMINT" = "missing" ] || [ "$FP_FPC" = "missing" ]; then
+  CONCLUSION="$CONCLUSION
+• ⚠️ 指纹固件缺失（keymint=$FP_KEYMINT fpcsheng=$FP_FPC）：录指纹会失败。这是构建提取顺序问题，修构建或把自有固件包的 .mbn 放到 /private/var/ngpu/firmware/qcom/sm8550/sheng/（root:wheel 0644）。"
+elif [ -z "${FP_SENSOR:-}" ]; then
+  CONCLUSION="$CONCLUSION
+• 指纹传感器内核没报到：确认刷的是带 fingerprint=1 的最新版。"
+elif [ "${FP_COUNT:-0}" = "0" ]; then
+  CONCLUSION="$CONCLUSION
+• 指纹硬件正常但还没录：系统设置 > Touch ID 与密码 > 添加指纹，手指轻触电源键录入。无 Secure Enclave，Apple Pay 不可用，指纹用于解锁/授权。"
+else
+  CONCLUSION="$CONCLUSION
+• 指纹正常：已录 ${FP_COUNT} 个（电源键 FPC1020），可用于解锁/授权/sudo。"
 fi
 if [ -z "$CONCLUSION" ]; then
   CONCLUSION="

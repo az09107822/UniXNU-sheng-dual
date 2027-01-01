@@ -33,7 +33,8 @@ ENABLE_WALLPAPER=${ENABLE_WALLPAPER:-1}
 ENABLE_POWER_SAVE=${ENABLE_POWER_SAVE:-1}
 ENABLE_INSTALL_TOOLS=${ENABLE_INSTALL_TOOLS:-1}
 ENABLE_LOGIN_ITEMS=${ENABLE_LOGIN_ITEMS:-1}
-ENABLE_SWAP=${ENABLE_SWAP:-1}                          # swap硬盘当内存默认开（动态32GiB上限，按需增长）
+ENABLE_SWAP=${ENABLE_SWAP:-1}
+ENABLE_FINGERPRINT=${ENABLE_FINGERPRINT:-1}            # 指纹解锁/授权默认开（FPC1020电源键，需本人录入）                          # swap硬盘当内存默认开（动态32GiB上限，按需增长）
 # 省电小项（只在 ENABLE_POWER_SAVE=1 时生效，每项可单独关）：
 POWER_SAVE_POWERNAP=${POWER_SAVE_POWERNAP:-1}          # 1=关 powernap（熄屏后台唤醒同步）
 POWER_SAVE_TCPKEEPALIVE=${POWER_SAVE_TCPKEEPALIVE:-1}  # 1=关 tcpkeepalive（熄屏保持网络唤醒）
@@ -193,6 +194,20 @@ if [ "$ENABLE_SWAP" = "1" ]; then
     sh "$HOME/sheng-tools/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来（见上），不影响进桌面，稍后跑 swap.sh enable 重试。" >&2
   elif [ -f "$(dirname "$0")/oppo-adapt/swap.sh" ]; then
     sh "$(dirname "$0")/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来（见上），不影响进桌面。" >&2
+  fi
+fi
+
+# 指纹系统级默认：开 bioutil 解锁开关 + sudo pam_tid（有权限才写），清数据重装仍在。
+# 录入必须本人手指完成，脚本不录、不读模板。账号免密码+唤醒免密码是用户决定，
+# 指纹主要用于授权/sudo/系统设置确认；想锁屏用指纹，录完后在系统设置开锁屏密码。
+if [ "$ENABLE_FINGERPRINT" = "1" ]; then
+  defaults write org.unixnu.sheng.fingerprint enabled -bool true 2>/dev/null || true
+  check_default org.unixnu.sheng.fingerprint enabled "1" "指纹默认开"
+  bioutil -w -u 1 2>/dev/null && echo "指纹解锁开关已开（录入：系统设置 > Touch ID 与密码 > 添加指纹，轻触电源键）。" \
+    || echo "指纹解锁开关没改成（可能还没录指纹），录完后跑 fingerprint.sh unlock-on。"
+  if [ -f "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" ]; then
+    sh "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" enable-sudo \
+      || echo "sudo 指纹授权没开成，不影响使用（账号已免密码）。"
   fi
 fi
 
