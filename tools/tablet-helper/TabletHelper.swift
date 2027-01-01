@@ -15,12 +15,21 @@ func run(_ path: String, _ args: [String]) -> String {
     p.arguments = args
     let pipe = Pipe(); p.standardOutput = pipe; p.standardError = pipe
     var data = Data()
-    pipe.fileHandleForReading.readabilityHandler = { h in data.append(h.availableData) }
+    let lock = NSLock()  // readabilityHandler 在后台队列回调，与主线程读 data 必须互斥防竞态崩溃
+    pipe.fileHandleForReading.readabilityHandler = { h in
+        let chunk = h.availableData
+        lock.lock(); data.append(chunk); lock.unlock()
+    }
     do { try p.run() } catch { return "运行失败: \(error)" }
+    // 超时兜底：osascript/ioreg 挂住不能冻死主线程（焦点轮询每轮都走这里）
+    let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 10, execute: killer)
     p.waitUntilExit()
+    killer.cancel()
     pipe.fileHandleForReading.readabilityHandler = nil
-    data.append(pipe.fileHandleForReading.readDataToEndOfFile())
-    return String(data: data, encoding: .utf8) ?? ""
+    let rest = pipe.fileHandleForReading.readDataToEndOfFile()
+    lock.lock(); data.append(rest); let out = data; lock.unlock()
+    return String(data: out, encoding: .utf8) ?? ""
 }
 func script(_ name: String, _ args: [String] = []) -> String {
     let home = FileManager.default.homeDirectoryForCurrentUser.path
@@ -38,6 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var panel: NSPanel?
     var curtain: NSWindow?
     var focusTimer: Timer?
+    var lastFocusOpen = Date.distantPast  // 焦点在输入框时不每轮重复 open 键盘
     var focusOn = UserDefaults.standard.bool(forKey: "focusKeyboard")
 
     func applicationDidFinishLaunching(_ n: Notification) {
@@ -178,16 +188,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     func startFocus() {
         focusTimer?.invalidate()
-        focusTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+        focusTimer = Timer.scheduledTimer(withTimeInterval: 3.0, repeats: true) { [weak self] _ in
+            guard let self else { return }
             // 用 System Events 查焦点元素角色；无权限时静默失败不弹窗刷屏
             let out = run("/usr/bin/osascript", ["-e",
                 "tell application \"System Events\" to get role of focused UI element of (first process whose frontmost is true)"])
-            if out.contains("AXTextField") || out.contains("AXTextArea") {
+            if out.contains("AXTextField") || out.contains("AXTextArea"),
+               Date().timeIntervalSince(self.lastFocusOpen) > 15 {
+                self.lastFocusOpen = Date()
                 let home = FileManager.default.homeDirectoryForCurrentUser.path
                 _ = run("/usr/bin/open", ["\(home)/sheng-tools/ShengVirtualKeyboard.app"])
             }
         }
-        focusTimer?.tolerance = 0.5 // 降待机唤醒
+        focusTimer?.tolerance = 1.0 // 降待机唤醒；osascript 起进程贵，3秒一轮足够
     }
     @objc func selectionBar() {
         // 选区工具条：复制/粘贴/全选三键，尺寸 0.855
