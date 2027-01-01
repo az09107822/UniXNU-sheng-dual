@@ -168,7 +168,7 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     private var lastKeyboardLaunch: Date?
     /// 胶囊大小倍率（大/小两档，默认小档已按物理尺寸等比缩小），记住选择。
     private var capsuleScale: CGFloat {
-        get { let v = UserDefaults.standard.double(forKey: "capsuleScale"); return v > 0 ? min(max(CGFloat(v), 1.0), 1.18) : 1.0 }
+        get { let v = UserDefaults.standard.double(forKey: "capsuleScale"); return v > 0 ? min(max(CGFloat(v), 1.0), 1.08) : 1.0 }
         set { UserDefaults.standard.set(Double(newValue), forKey: "capsuleScale") }
     }
 
@@ -286,12 +286,12 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         root.addSubview(minBtn)
         let sizeBtn = CapsuleButton(frame: NSRect(x: width - 136 * cs, y: height - 50 * cs,
                                                   width: 58 * cs, height: 39 * cs))
-        sizeBtn.title = cs > 1.05 ? "变小" : "变大"
+        sizeBtn.title = cs > 1.04 ? "变小" : "变大"
         sizeBtn.style(background: NSColor(white: 0.85, alpha: 1),
                       foreground: .black, fontSize: 16 * cs)
         sizeBtn.onPress = { [weak self] in
             guard let self else { return }
-            self.capsuleScale = self.capsuleScale > 1.05 ? 1.0 : 1.18
+            self.capsuleScale = self.capsuleScale > 1.04 ? 1.0 : 1.08
             self.buildCapsule()
             if self.shouldShowCapsule { self.showCapsule() }
         }
