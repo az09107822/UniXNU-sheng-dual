@@ -1,0 +1,420 @@
+PASS kb width785
+PASS kb no872 code
+PASS kb step1.08
+PASS kb clamp1.08
+PASS kb no1.18 code
+PASS cap step1.08
+PASS cap width769
+PASS keyH ratio~0.9
+PASS candH ratio~0.9
+PASS shortH ratio~0.9
+PASS width ratio
+PASS big width848<872
+PASS big width<1020
+PASS cap big<900
+PASS kb has 变大
+PASS kb has 变小
+PASS kb has ⌨ 键盘
+PASS kb has startMinimized
+PASS kb has docked
+PASS scale sweep 1 width<=848
+PASS font readable 1
+PASS scale sweep 2 width<=848
+PASS font readable 2
+PASS scale sweep 3 width<=848
+PASS font readable 3
+PASS scale sweep 4 width<=848
+PASS font readable 4
+PASS scale sweep 5 width<=848
+PASS font readable 5
+PASS scale sweep 6 width<=848
+PASS font readable 6
+PASS scale sweep 7 width<=848
+PASS font readable 7
+PASS scale sweep 8 width<=848
+PASS font readable 8
+PASS scale sweep 9 width<=848
+PASS font readable 9
+PASS scale sweep 10 width<=848
+PASS font readable 10
+PASS scale sweep 11 width<=848
+PASS font readable 11
+PASS scale sweep 12 width<=848
+PASS font readable 12
+PASS scale sweep 13 width<=848
+PASS font readable 13
+PASS scale sweep 14 width<=848
+PASS font readable 14
+PASS scale sweep 15 width<=848
+PASS font readable 15
+PASS scale sweep 16 width<=848
+PASS font readable 16
+PASS scale sweep 17 width<=848
+PASS font readable 17
+PASS scale sweep 18 width<=848
+PASS font readable 18
+PASS scale sweep 19 width<=848
+PASS font readable 19
+PASS scale sweep 20 width<=848
+PASS font readable 20
+PASS scale sweep 21 width<=848
+PASS font readable 21
+PASS scale sweep 22 width<=848
+PASS font readable 22
+PASS scale sweep 23 width<=848
+PASS font readable 23
+PASS scale sweep 24 width<=848
+PASS font readable 24
+PASS scale sweep 25 width<=848
+PASS font readable 25
+PASS scale sweep 26 width<=848
+PASS font readable 26
+PASS scale sweep 27 width<=848
+PASS font readable 27
+PASS scale sweep 28 width<=848
+PASS font readable 28
+PASS scale sweep 29 width<=848
+PASS font readable 29
+PASS scale sweep 30 width<=848
+PASS font readable 30
+PASS scale sweep 31 width<=848
+PASS font readable 31
+PASS scale sweep 32 width<=848
+PASS font readable 32
+PASS scale sweep 33 width<=848
+PASS font readable 33
+PASS scale sweep 34 width<=848
+PASS font readable 34
+PASS scale sweep 35 width<=848
+PASS font readable 35
+PASS scale sweep 36 width<=848
+PASS font readable 36
+PASS scale sweep 37 width<=848
+PASS font readable 37
+PASS scale sweep 38 width<=848
+PASS font readable 38
+PASS scale sweep 39 width<=848
+PASS font readable 39
+PASS scale sweep 40 width<=848
+PASS font readable 40
+PASS scale sweep 41 width<=848
+PASS font readable 41
+PASS scale sweep 42 width<=848
+PASS font readable 42
+PASS scale sweep 43 width<=848
+PASS font readable 43
+PASS scale sweep 44 width<=848
+PASS font readable 44
+PASS scale sweep 45 width<=848
+PASS font readable 45
+PASS scale sweep 46 width<=848
+PASS font readable 46
+PASS scale sweep 47 width<=848
+PASS font readable 47
+PASS scale sweep 48 width<=848
+PASS font readable 48
+PASS scale sweep 49 width<=848
+PASS font readable 49
+PASS scale sweep 50 width<=848
+PASS font readable 50
+PASS scale sweep 51 width<=848
+PASS font readable 51
+PASS scale sweep 52 width<=848
+PASS font readable 52
+PASS scale sweep 53 width<=848
+PASS font readable 53
+PASS scale sweep 54 width<=848
+PASS font readable 54
+PASS scale sweep 55 width<=848
+PASS font readable 55
+PASS scale sweep 56 width<=848
+PASS font readable 56
+PASS scale sweep 57 width<=848
+PASS font readable 57
+PASS scale sweep 58 width<=848
+PASS font readable 58
+PASS scale sweep 59 width<=848
+PASS font readable 59
+PASS scale sweep 60 width<=848
+PASS font readable 60
+PASS scale sweep 61 width<=848
+PASS font readable 61
+PASS scale sweep 62 width<=848
+PASS font readable 62
+PASS scale sweep 63 width<=848
+PASS font readable 63
+PASS scale sweep 64 width<=848
+PASS font readable 64
+PASS scale sweep 65 width<=848
+PASS font readable 65
+PASS scale sweep 66 width<=848
+PASS font readable 66
+PASS scale sweep 67 width<=848
+PASS font readable 67
+PASS scale sweep 68 width<=848
+PASS font readable 68
+PASS scale sweep 69 width<=848
+PASS font readable 69
+PASS scale sweep 70 width<=848
+PASS font readable 70
+PASS scale sweep 71 width<=848
+PASS font readable 71
+PASS scale sweep 72 width<=848
+PASS font readable 72
+PASS scale sweep 73 width<=848
+PASS font readable 73
+PASS scale sweep 74 width<=848
+PASS font readable 74
+PASS scale sweep 75 width<=848
+PASS font readable 75
+PASS scale sweep 76 width<=848
+PASS font readable 76
+PASS scale sweep 77 width<=848
+PASS font readable 77
+PASS scale sweep 78 width<=848
+PASS font readable 78
+PASS scale sweep 79 width<=848
+PASS font readable 79
+PASS scale sweep 80 width<=848
+PASS font readable 80
+PASS scale sweep 81 width<=848
+PASS font readable 81
+PASS scale sweep 82 width<=848
+PASS font readable 82
+PASS scale sweep 83 width<=848
+PASS font readable 83
+PASS scale sweep 84 width<=848
+PASS font readable 84
+PASS scale sweep 85 width<=848
+PASS font readable 85
+PASS scale sweep 86 width<=848
+PASS font readable 86
+PASS scale sweep 87 width<=848
+PASS font readable 87
+PASS scale sweep 88 width<=848
+PASS font readable 88
+PASS scale sweep 89 width<=848
+PASS font readable 89
+PASS scale sweep 90 width<=848
+PASS font readable 90
+PASS scale sweep 91 width<=848
+PASS font readable 91
+PASS scale sweep 92 width<=848
+PASS font readable 92
+PASS scale sweep 93 width<=848
+PASS font readable 93
+PASS scale sweep 94 width<=848
+PASS font readable 94
+PASS scale sweep 95 width<=848
+PASS font readable 95
+PASS scale sweep 96 width<=848
+PASS font readable 96
+PASS scale sweep 97 width<=848
+PASS font readable 97
+PASS scale sweep 98 width<=848
+PASS font readable 98
+PASS scale sweep 99 width<=848
+PASS font readable 99
+PASS scale sweep 100 width<=848
+PASS font readable 100
+PASS scale sweep 101 width<=848
+PASS font readable 101
+PASS scale sweep 102 width<=848
+PASS font readable 102
+PASS scale sweep 103 width<=848
+PASS font readable 103
+PASS scale sweep 104 width<=848
+PASS font readable 104
+PASS scale sweep 105 width<=848
+PASS font readable 105
+PASS scale sweep 106 width<=848
+PASS font readable 106
+PASS scale sweep 107 width<=848
+PASS font readable 107
+PASS scale sweep 108 width<=848
+PASS font readable 108
+PASS scale sweep 109 width<=848
+PASS font readable 109
+PASS scale sweep 110 width<=848
+PASS font readable 110
+PASS scale sweep 111 width<=848
+PASS font readable 111
+PASS scale sweep 112 width<=848
+PASS font readable 112
+PASS scale sweep 113 width<=848
+PASS font readable 113
+PASS scale sweep 114 width<=848
+PASS font readable 114
+PASS scale sweep 115 width<=848
+PASS font readable 115
+PASS scale sweep 116 width<=848
+PASS font readable 116
+PASS scale sweep 117 width<=848
+PASS font readable 117
+PASS scale sweep 118 width<=848
+PASS font readable 118
+PASS scale sweep 119 width<=848
+PASS font readable 119
+PASS scale sweep 120 width<=848
+PASS font readable 120
+PASS scale sweep 121 width<=848
+PASS font readable 121
+PASS scale sweep 122 width<=848
+PASS font readable 122
+PASS scale sweep 123 width<=848
+PASS font readable 123
+PASS scale sweep 124 width<=848
+PASS font readable 124
+PASS scale sweep 125 width<=848
+PASS font readable 125
+PASS scale sweep 126 width<=848
+PASS font readable 126
+PASS scale sweep 127 width<=848
+PASS font readable 127
+PASS scale sweep 128 width<=848
+PASS font readable 128
+PASS scale sweep 129 width<=848
+PASS font readable 129
+PASS scale sweep 130 width<=848
+PASS font readable 130
+PASS scale sweep 131 width<=848
+PASS font readable 131
+PASS scale sweep 132 width<=848
+PASS font readable 132
+PASS scale sweep 133 width<=848
+PASS font readable 133
+PASS scale sweep 134 width<=848
+PASS font readable 134
+PASS scale sweep 135 width<=848
+PASS font readable 135
+PASS scale sweep 136 width<=848
+PASS font readable 136
+PASS scale sweep 137 width<=848
+PASS font readable 137
+PASS scale sweep 138 width<=848
+PASS font readable 138
+PASS scale sweep 139 width<=848
+PASS font readable 139
+PASS scale sweep 140 width<=848
+PASS font readable 140
+PASS scale sweep 141 width<=848
+PASS font readable 141
+PASS scale sweep 142 width<=848
+PASS font readable 142
+PASS scale sweep 143 width<=848
+PASS font readable 143
+PASS scale sweep 144 width<=848
+PASS font readable 144
+PASS scale sweep 145 width<=848
+PASS font readable 145
+PASS scale sweep 146 width<=848
+PASS font readable 146
+PASS scale sweep 147 width<=848
+PASS font readable 147
+PASS scale sweep 148 width<=848
+PASS font readable 148
+PASS scale sweep 149 width<=848
+PASS font readable 149
+PASS scale sweep 150 width<=848
+PASS font readable 150
+PASS scale sweep 151 width<=848
+PASS font readable 151
+PASS scale sweep 152 width<=848
+PASS font readable 152
+PASS scale sweep 153 width<=848
+PASS font readable 153
+PASS scale sweep 154 width<=848
+PASS font readable 154
+PASS scale sweep 155 width<=848
+PASS font readable 155
+PASS scale sweep 156 width<=848
+PASS font readable 156
+PASS scale sweep 157 width<=848
+PASS font readable 157
+PASS scale sweep 158 width<=848
+PASS font readable 158
+PASS scale sweep 159 width<=848
+PASS font readable 159
+PASS scale sweep 160 width<=848
+PASS font readable 160
+PASS scale sweep 161 width<=848
+PASS font readable 161
+PASS scale sweep 162 width<=848
+PASS font readable 162
+PASS scale sweep 163 width<=848
+PASS font readable 163
+PASS scale sweep 164 width<=848
+PASS font readable 164
+PASS scale sweep 165 width<=848
+PASS font readable 165
+PASS scale sweep 166 width<=848
+PASS font readable 166
+PASS scale sweep 167 width<=848
+PASS font readable 167
+PASS scale sweep 168 width<=848
+PASS font readable 168
+PASS scale sweep 169 width<=848
+PASS font readable 169
+PASS scale sweep 170 width<=848
+PASS font readable 170
+PASS scale sweep 171 width<=848
+PASS font readable 171
+PASS scale sweep 172 width<=848
+PASS font readable 172
+PASS scale sweep 173 width<=848
+PASS font readable 173
+PASS scale sweep 174 width<=848
+PASS font readable 174
+PASS scale sweep 175 width<=848
+PASS font readable 175
+PASS scale sweep 176 width<=848
+PASS font readable 176
+PASS scale sweep 177 width<=848
+PASS font readable 177
+PASS scale sweep 178 width<=848
+PASS font readable 178
+PASS scale sweep 179 width<=848
+PASS font readable 179
+PASS scale sweep 180 width<=848
+PASS font readable 180
+PASS scale sweep 181 width<=848
+PASS font readable 181
+PASS scale sweep 182 width<=848
+PASS font readable 182
+PASS scale sweep 183 width<=848
+PASS font readable 183
+PASS scale sweep 184 width<=848
+PASS font readable 184
+PASS scale sweep 185 width<=848
+PASS font readable 185
+PASS scale sweep 186 width<=848
+PASS font readable 186
+PASS scale sweep 187 width<=848
+PASS font readable 187
+PASS scale sweep 188 width<=848
+PASS font readable 188
+PASS scale sweep 189 width<=848
+PASS font readable 189
+PASS scale sweep 190 width<=848
+PASS font readable 190
+PASS scale sweep 191 width<=848
+PASS font readable 191
+PASS scale sweep 192 width<=848
+PASS font readable 192
+PASS scale sweep 193 width<=848
+PASS font readable 193
+PASS scale sweep 194 width<=848
+PASS font readable 194
+PASS scale sweep 195 width<=848
+PASS font readable 195
+PASS scale sweep 196 width<=848
+PASS font readable 196
+PASS scale sweep 197 width<=848
+PASS font readable 197
+PASS scale sweep 198 width<=848
+PASS font readable 198
+PASS scale sweep 199 width<=848
+PASS font readable 199
+PASS scale sweep 200 width<=848
+PASS font readable 200
+TOTAL 419/419
