@@ -1,0 +1,46 @@
+#!/bin/sh
+# 系统优化（安全版）：借鉴 OPPO/SD8E/Puar/UniXNU 的省电与后台治理思路，
+# 只用 macOS 公开 defaults/pmset，不改频率/温度/动画/Dock（负优化已撤销）。
+# 用法: optimize.sh [status|apply|revert]
+set -u
+cmd=${1:-status}
+case "$cmd" in status|apply|revert) ;; *) echo "用法: optimize.sh [status|apply|revert]" >&2; exit 2;; esac
+
+if [ "$cmd" = status ]; then
+  echo "能量模式(电池/电源): $(pmset -g custom 2>/dev/null | awk '/powermode/{printf "%s ", $2}')"
+  echo "hibernatemode: $(pmset -g 2>/dev/null | awk '/hibernatemode/{print $2}')"
+  echo "powernap: $(pmset -g 2>/dev/null | awk '/powernap/{print $2}')"
+  echo "分析数据提交: $(defaults read com.apple.assistant.support 'Siri Data Sharing Opt-In Status' 2>/dev/null || echo unset)"
+  echo "网络盘.DS_Store禁用: $(defaults read com.apple.desktopservices DSDontWriteNetworkStores 2>/dev/null || echo unset)"
+  exit 0
+fi
+
+if [ "$cmd" = apply ]; then
+  # 后台治理：关分析/Siri建议数据提交，减少后台唤醒（不影响功能）
+  defaults write com.apple.assistant.support "Siri Data Sharing Opt-In Status" -int 2 2>/dev/null || true
+  defaults write com.apple.CrashReporter DialogType -string none 2>/dev/null || true
+  # Finder：网络/USB盘不写.DS_Store，减少U盘/局域网卡顿
+  defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true 2>/dev/null || true
+  defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true 2>/dev/null || true
+  # 磁盘900G：iCloud不优化存储，避免反复下载
+  defaults write NSGlobalDomain NSUbiquitousDocumentScopeEnabled -bool false 2>/dev/null || true
+  # 电源（需sudo，失败跳过）：电池低电量模式/插电自动、关休眠写盘、关网络唤醒
+  sudo pmset -b powermode 1 2>/dev/null && echo "电池: 低电量模式" || echo "电池能量模式没改成，跳过"
+  sudo pmset -c powermode 0 2>/dev/null && echo "插电: 自动模式" || echo "插电能量模式没改成，跳过"
+  sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0 womp 0 proximitywake 0 2>/dev/null \
+    && echo "已关休眠写盘/网络唤醒（深睡本就未通，省写盘耗电）" || echo "休眠项没改成，跳过"
+  defaults write org.unixnu.sheng.optimize applied -bool true 2>/dev/null || true
+  echo "优化已应用。恢复: optimize.sh revert"
+  exit 0
+fi
+
+# revert
+defaults delete com.apple.assistant.support "Siri Data Sharing Opt-In Status" 2>/dev/null || true
+defaults delete com.apple.CrashReporter DialogType 2>/dev/null || true
+defaults delete com.apple.desktopservices DSDontWriteNetworkStores 2>/dev/null || true
+defaults delete com.apple.desktopservices DSDontWriteUSBStores 2>/dev/null || true
+defaults delete NSGlobalDomain NSUbiquitousDocumentScopeEnabled 2>/dev/null || true
+sudo pmset -b powermode 0 -c powermode 0 2>/dev/null || true
+sudo pmset -a hibernatemode 3 standby 1 autopoweroff 1 womp 1 proximitywake 1 2>/dev/null || true
+defaults write org.unixnu.sheng.optimize applied -bool false 2>/dev/null || true
+echo "已恢复系统默认。"
