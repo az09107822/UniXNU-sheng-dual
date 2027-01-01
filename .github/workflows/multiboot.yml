@@ -88,7 +88,7 @@ concurrency:
 jobs:
   multiboot:
     permissions:
-      contents: write
+      contents: read  # 构建全程只读；写权限只给下面 publish job（权限最小化）
     runs-on: ${{ inputs.runner || 'macos-15' }}
     timeout-minutes: 360
     env:
@@ -626,22 +626,6 @@ jobs:
             sheng-tools-out/sheng-tools.zip
             sheng-tools-out/sheng-tools.zip.sha256
 
-      - name: publish permanent GitHub Release (optional)
-        if: inputs.publish_release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -e
-          tag="build-${{ github.run_number }}-${GITHUB_SHA::7}"
-          mkdir -p release-out
-          (cd esp-bundle && zip -qr ../release-out/esp-bundle-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}.zip .)
-          (cd multiboot-uefi && zip -qr ../release-out/multiboot-uefi-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}.zip .)
-          if [ -f sheng-tools-out/sheng-tools.zip ]; then cp sheng-tools-out/sheng-tools.zip release-out/; fi
-          (cd release-out && shasum -a 256 *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
-          gh release create "$tag" release-out/* \
-            --title "sheng multiboot build ${{ github.run_number }} (${GITHUB_SHA::7})" \
-            --notes "Permanent copy of esp-bundle + multiboot-uefi (+ sheng-tools if built). Verify SHA256SUMS.txt before flashing. Note: esp-bundle contains the macOS data seed for this device; treat the download as personal."
-
       - name: build root storage
         if: inputs.build_root_storage && inputs.os == 'macos'
         working-directory: UniXNU
@@ -681,3 +665,45 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/userdata/userdata-root.img.zst
             ${{ steps.refs.outputs.work_dir }}/userdata/userdata-root.json
+
+  publish:
+    # 只有用户勾选 publish_release 时才跑，且只有这个短 job 有 contents:write；
+    # 6 小时构建 job 全程只读 token，供应链风险面最小。
+    if: inputs.publish_release
+    needs: multiboot
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: download esp bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: esp-bundle-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
+          path: esp-bundle
+      - name: download multiboot uefi
+        uses: actions/download-artifact@v4
+        with:
+          name: multiboot-uefi-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
+          path: multiboot-uefi
+      - name: download sheng-tools (optional)
+        if: inputs.include_tools
+        uses: actions/download-artifact@v4
+        with:
+          name: sheng-tools-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
+          path: sheng-tools-out
+      - name: publish permanent GitHub Release (optional)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag="build-${{ github.run_number }}-${GITHUB_SHA::7}"
+          mkdir -p release-out
+          (cd esp-bundle && zip -qr ../release-out/esp-bundle-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}.zip .)
+          (cd multiboot-uefi && zip -qr ../release-out/multiboot-uefi-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}.zip .)
+          if [ -f sheng-tools-out/sheng-tools.zip ]; then cp sheng-tools-out/sheng-tools.zip release-out/; fi
+          (cd release-out && sha256sum *.zip > SHA256SUMS.txt && cat SHA256SUMS.txt)
+          gh release create "$tag" release-out/* \
+            --repo "${{ github.repository }}" \
+            --title "sheng multiboot build ${{ github.run_number }} (${GITHUB_SHA::7})" \
+            --notes "Permanent copy of esp-bundle + multiboot-uefi (+ sheng-tools if built). Verify SHA256SUMS.txt before flashing. Note: esp-bundle contains the macOS data seed for this device; treat the download as personal."

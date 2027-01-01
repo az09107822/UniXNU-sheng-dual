@@ -18,6 +18,7 @@ permissions:
 jobs:
   export:
     runs-on: ubuntu-latest
+    timeout-minutes: 30  # 防挂死占 runner
     steps:
       - uses: actions/cache/restore@v4
         id: seed-cache
