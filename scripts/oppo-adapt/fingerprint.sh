@@ -20,6 +20,7 @@ template_count() {
 }
 
 status() {
+  FP_RC=0
   SENSOR=$(sensor_line)
   if [ -n "$SENSOR" ]; then
     echo "指纹传感器：内核已报到（$SENSOR）"
@@ -28,12 +29,14 @@ status() {
     esac
   else
     echo "指纹传感器：内核没报到。确认构建带 fingerprint=1，且刷的是最新版。"
+    FP_RC=1
   fi
   for ta in fpcsheng.mbn keymint.mbn; do
     if [ -f "$FW_DIR/$ta" ]; then
       echo "指纹固件 $ta：已就位（只查存在，不读内容）"
     else
       echo "⚠️ 指纹固件 $ta 缺失：录入会失败（enroll setup failed rc=5）。"
+      FP_RC=1
       echo "   这是 CI 提取顺序问题，需构建时 stage 在 extract 之后并设 UNIXNU_REQUIRE_FINGERPRINT_TA=1；"
       echo "   临时修复：把自有固件包里的 $ta 放到 $FW_DIR/（root:wheel 0644），不用重启。"
     fi
@@ -57,6 +60,7 @@ status() {
     echo "sudo 指纹授权：未开。fingerprint.sh enable-sudo 可开（账号已免密码时非必需）。"
   fi
   echo "边界：无 Secure Enclave，Apple Pay/Touch ID 支付不可用；指纹用于解锁/授权/sudo。"
+  return $FP_RC
 }
 
 enroll() {
@@ -65,7 +69,7 @@ enroll() {
   open "x-apple.systempreferences:com.apple.TouchID-Settings.extension" 2>/dev/null \
     || open "x-apple.systempreferences:com.apple.preference.security" 2>/dev/null \
     || open -a "System Settings" 2>/dev/null \
-    || echo "没能自动打开系统设置，请手动打开：系统设置 > Touch ID 与密码 > 添加指纹。"
+    || { echo "没能自动打开系统设置，请手动打开：系统设置 > Touch ID 与密码 > 添加指纹。" >&2; return 1; }
 }
 
 enable_sudo() {
@@ -110,7 +114,7 @@ case "${1:-status}" in
   enroll) enroll ;;
   enable-sudo) enable_sudo ;;
   disable-sudo) disable_sudo ;;
-  unlock-on) bioutil -w -u 1 2>/dev/null && echo "指纹解锁已开（需已录指纹；锁屏密码开关另见系统设置）。" || echo "没改成功，先录指纹再试。" ;;
-  unlock-off) bioutil -w -u 0 2>/dev/null && echo "指纹解锁已关。" || echo "没改成功。" ;;
+  unlock-on) bioutil -w -u 1 2>/dev/null && echo "指纹解锁已开（需已录指纹；锁屏密码开关另见系统设置）。" || { echo "没改成功，先录指纹再试。" >&2; exit 1; } ;;
+  unlock-off) bioutil -w -u 0 2>/dev/null && echo "指纹解锁已关。" || { echo "没改成功。" >&2; exit 1; } ;;
   *) echo "用法：fingerprint.sh [status|enroll|enable-sudo|disable-sudo|unlock-on|unlock-off]" >&2; exit 2 ;;
 esac
