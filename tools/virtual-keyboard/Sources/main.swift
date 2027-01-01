@@ -395,7 +395,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     private var oneShotDeadline: Date?
     /// 键盘大小倍率（大/小两档），记住上次选择。
     private var scale: CGFloat {
-        get { CGFloat(UserDefaults.standard.double(forKey: "scale")) }
+        get { let v = CGFloat(UserDefaults.standard.double(forKey: "scale")); return v > 0 ? min(max(v, 1.0), 1.18) : 1.0 }
         set { UserDefaults.standard.set(Double(newValue), forKey: "scale") }
     }
     /// 停靠（true，贴底部占满宽度）/ 悬浮（false，可拖动），记住上次选择。
