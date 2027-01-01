@@ -1,32 +1,35 @@
 #!/bin/sh
-# 一键远程（系统级，默认关）：平板助手大按钮一键开/关 SSH 远程登录，
-# 并报告 USB 串口控制台设备状态。清数据重装后脚本随工具包自动回来，
-# 但远程默认保持关闭，必须用户亲手点开（安全默认，不自动裸奔）。
+# 一键远程 Open Remote（通用开放版，任何 Mac 可用，默认关）：
+# 一键开/关 SSH 远程登录，并报告 USB 串口设备状态。
+# 默认保持关闭，必须本人亲手开启（安全默认，不自动裸奔）。
 #
-# 为什么不用 miejianguo 登录 SSH：miejianguo 是免密码账号（用户决定），
-# 拿它开 SSH 等于同 Wi-Fi 任何人免密进平板。改用专用隐藏账号
-# shengremote：开启时生成随机强密码，只在开启那一次显示，不写日志、
-# 不写 defaults、不落盘；sshd 只允许 shengremote，miejianguo 和 root
+# 为什么不用日常账号登录 SSH：日常账号可能免密码或弱密码，
+# 拿它开 SSH 等于同 Wi-Fi 任何人可能进这台 Mac。改用专用隐藏账号
+# openremote：开启时生成随机强密码，只在开启那一次显示，不写日志、
+# 不写 defaults、不落盘；sshd 只允许 openremote，你的日常账号 和 root
 # 一律拒绝。关闭时删账号、删家目录、关远程登录、撤 sshd 硬化配置，
-# miejianguo 免密码自动登录全程不动。
+# 日常账号全程不动。旧版 shengremote 账号/配置在关闭时一并清理（兼容）。
 # 用法: remote.sh [status|enable|disable|toggle]
 set -u
 cmd=${1:-status}
 case "$cmd" in status|enable|disable|toggle) ;; *) echo "用法: remote.sh [status|enable|disable|toggle]" >&2; exit 2;; esac
 
-B=org.unixnu.sheng.remote
-RUSER=shengremote
+B=org.openremote
+RUSER=openremote
 # 路径可用环境变量覆盖（仅供自检假环境模拟，真机用默认值）
-SYSTEMSETUP=${SHENG_REMOTE_SYSTEMSETUP:-/usr/sbin/systemsetup}
-DSCL=${SHENG_REMOTE_DSCL:-/usr/bin/dscl}
-SSHD=${SHENG_REMOTE_SSHD:-/usr/sbin/sshd}
-SSHD_DROPIN=${SHENG_REMOTE_SSHD_DROPIN:-/etc/ssh/sshd_config.d/99-sheng-remote.conf}
-HOME_BASE=${SHENG_REMOTE_HOME_BASE:-/Users}
+SYSTEMSETUP=${OPEN_REMOTE_SYSTEMSETUP:-${SHENG_REMOTE_SYSTEMSETUP:-/usr/sbin/systemsetup}}
+DSCL=${OPEN_REMOTE_DSCL:-${SHENG_REMOTE_DSCL:-/usr/bin/dscl}}
+SSHD=${OPEN_REMOTE_SSHD:-${SHENG_REMOTE_SSHD:-/usr/sbin/sshd}}
+SSHD_DROPIN=${OPEN_REMOTE_SSHD_DROPIN:-${SHENG_REMOTE_SSHD_DROPIN:-/etc/ssh/sshd_config.d/99-open-remote.conf}}
+LEGACY_DROPIN=/etc/ssh/sshd_config.d/99-sheng-remote.conf
+LEGACY_USER=shengremote
+HOME_BASE=${OPEN_REMOTE_HOME_BASE:-${SHENG_REMOTE_HOME_BASE:-/Users}}
 RHOME="$HOME_BASE/$RUSER"
-SUDO=${SHENG_REMOTE_SUDO:-sudo}
+SUDO=${OPEN_REMOTE_SUDO:-${SHENG_REMOTE_SUDO:-sudo}}
 
 ssh_on() { "$SYSTEMSETUP" -getremotelogin 2>/dev/null | grep -qi 'on$'; }
 user_exists() { "$DSCL" . -read "/Users/$RUSER" >/dev/null 2>&1; }
+legacy_exists() { "$DSCL" . -read "/Users/$LEGACY_USER" >/dev/null 2>&1; }
 is_enabled() { ssh_on && user_exists; }
 
 lan_ip() {
@@ -41,10 +44,11 @@ serial_devs() {
 }
 
 if [ "$cmd" = status ]; then
-  if is_enabled; then echo "一键远程: 已开（SSH 只允许 $RUSER，miejianguo/root 拒绝）"
+  if is_enabled; then echo "一键远程: 已开（SSH 只允许 $RUSER，你的日常账号/root 拒绝）"
   elif ssh_on; then echo "一键远程: 警告——远程登录开着但专用账号不存在，请点关闭再重新开启"
-  else echo "一键远程: 已关（默认关，要用在平板助手点「一键远程SSH」）"; fi
-  ip=$(lan_ip); host=$(hostname 2>/dev/null || echo sheng)
+  else echo "一键远程: 已关（默认关，要用时运行 open-remote enable 或点「一键远程SSH」）"; fi
+  legacy_exists && echo "提示: 发现旧版远程账号，运行 disable 会一并清理"
+  ip=$(lan_ip); host=$(hostname 2>/dev/null || echo mac)
   [ -n "$ip" ] && echo "连接命令: ssh $RUSER@$ip（或 ssh $RUSER@$host.local）"
   echo "开启时间: $(defaults read "$B" enabled-at 2>/dev/null || echo 无)"
   sd=$(serial_devs)
@@ -65,13 +69,13 @@ if [ "$cmd" = enable ]; then
   # 随机强密码：20 位，去掉易混字符；只存内存变量，绝不写日志/defaults/文件
   PW=$(LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789' </dev/urandom | head -c 20)
   [ "${#PW}" = "20" ] || { echo "生成密码失败，未开启" >&2; exit 1; }
-  # 建专用隐藏管理员账号（sudo 用同一随机密码；miejianguo 不动）
+  # 建专用隐藏管理员账号（sudo 用同一随机密码；日常账号不动）
   if ! user_exists; then
     uid=599
     while "$DSCL" . -search /Users UniqueID "$uid" 2>/dev/null | grep -q .; do uid=$((uid + 1)); done
     "$SUDO" "$DSCL" . -create "/Users/$RUSER" || { echo "建远程账号失败，未开启" >&2; exit 1; }
     "$SUDO" "$DSCL" . -create "/Users/$RUSER" UserShell /bin/zsh
-    "$SUDO" "$DSCL" . -create "/Users/$RUSER" RealName "Sheng Remote"
+    "$SUDO" "$DSCL" . -create "/Users/$RUSER" RealName "Open Remote"
     "$SUDO" "$DSCL" . -create "/Users/$RUSER" UniqueID "$uid"
     "$SUDO" "$DSCL" . -create "/Users/$RUSER" PrimaryGroupID 20
     "$SUDO" "$DSCL" . -create "/Users/$RUSER" NFSHomeDirectory "$RHOME"
@@ -82,9 +86,9 @@ if [ "$cmd" = enable ]; then
     "$SUDO" "$DSCL" . -append /Groups/admin GroupMembership "$RUSER"
   fi
   # 设密码走 pty 交互输入，密码不进命令行参数（ps 看不到）、不进日志
-  SHENG_REMOTE_PW="$PW" "$SUDO" /usr/bin/python3 - "$DSCL" "$RUSER" <<'PYEOF' || { echo "设远程密码失败，未开启（账号已建，可点关闭清理）" >&2; exit 1; }
+  OPEN_REMOTE_PW="$PW" "$SUDO" /usr/bin/python3 - "$DSCL" "$RUSER" <<'PYEOF' || { echo "设远程密码失败，未开启（账号已建，可点关闭清理）" >&2; exit 1; }
 import os, pty, sys, time
-dscl, user, pw = sys.argv[1], sys.argv[2], os.environ["SHENG_REMOTE_PW"]
+dscl, user, pw = sys.argv[1], sys.argv[2], os.environ["OPEN_REMOTE_PW"]
 pid, fd = pty.fork()
 if pid == 0:
     os.execv(dscl, [dscl, ".", "-passwd", "/Users/" + user])
@@ -94,10 +98,10 @@ os.write(fd, (pw + "\n").encode())
 _, status = os.waitpid(pid, 0)
 sys.exit(os.waitstatus_to_exitcode(status))
 PYEOF
-  # sshd 硬化 drop-in：只允许 shengremote，空密码/root 一律拒绝
+  # sshd 硬化 drop-in：只允许 openremote，空密码/root 一律拒绝
   "$SUDO" mkdir -p "$(dirname "$SSHD_DROPIN")"
   printf '%s\n' \
-    '# sheng one-key remote (remote.sh) - removed on disable' \
+    '# open one-key remote (remote.sh) - removed on disable' \
     "AllowUsers $RUSER" \
     'PermitEmptyPasswords no' \
     'PermitRootLogin no' \
@@ -115,12 +119,12 @@ PYEOF
   if ! ssh_on; then echo "远程登录没打开成功，请看 remote.sh status" >&2; exit 1; fi
   defaults write "$B" enabled -bool true
   defaults write "$B" enabled-at -string "$(date '+%Y-%m-%d %H:%M:%S')"
-  ip=$(lan_ip); host=$(hostname 2>/dev/null || echo sheng)
+  ip=$(lan_ip); host=$(hostname 2>/dev/null || echo mac)
   sd=$(serial_devs)
   echo "✅ 一键远程已开"
   echo "连接命令: ssh $RUSER@${ip:-$host.local}"
   echo "密码（只显示这一次，马上抄好/截图，关掉窗口就没了）: $PW"
-  echo "sudo 密码也是它。用完在平板助手点关闭，账号和密码一起作废。"
+  echo "sudo 密码也是它。用完运行 open-remote disable 关闭，账号和密码一起作废。"
   if [ -n "$sd" ]; then echo "USB串口: 已看到 $sd"; else echo "USB串口: 暂没看到设备，插线后 remote.sh status 再看"; fi
   PW=""
   exit 0
@@ -128,14 +132,21 @@ fi
 
 # disable：关远程登录、撤配置、删账号和家目录，恢复开启前状态
 "$SUDO" "$SYSTEMSETUP" -setremotelogin off >/dev/null 2>&1 || true
-"$SUDO" rm -f "$SSHD_DROPIN"
+"$SUDO" rm -f "$SSHD_DROPIN" "$LEGACY_DROPIN"
+if legacy_exists; then
+  "$SUDO" "$DSCL" . -delete /Groups/admin GroupMembership "$LEGACY_USER" 2>/dev/null || true
+  "$SUDO" "$DSCL" . -delete "/Users/$LEGACY_USER" 2>/dev/null || true
+  [ -d "$HOME_BASE/$LEGACY_USER" ] && "$SUDO" rm -rf "$HOME_BASE/$LEGACY_USER"
+fi
 if user_exists; then
   "$SUDO" "$DSCL" . -delete /Groups/admin GroupMembership "$RUSER" 2>/dev/null || true
   "$SUDO" "$DSCL" . -delete "/Users/$RUSER" 2>/dev/null || true
 fi
 # 家目录只删确切路径，防变量为空误删
-[ "$RHOME" = "$HOME_BASE/shengremote" ] && [ -d "$RHOME" ] && "$SUDO" rm -rf "$RHOME"
+[ "$RHOME" = "$HOME_BASE/openremote" ] && [ -d "$RHOME" ] && "$SUDO" rm -rf "$RHOME"
 defaults write "$B" enabled -bool false
 defaults delete "$B" enabled-at 2>/dev/null || true
+defaults write org.unixnu.sheng.remote enabled -bool false 2>/dev/null || true
+defaults delete org.unixnu.sheng.remote enabled-at 2>/dev/null || true
 if ssh_on; then echo "警告：远程登录还没关掉，请到系统设置-通用-共享里手动关" >&2; exit 1; fi
-echo "一键远程已关：SSH 关闭、远程账号和密码已作废、miejianguo 不受影响。"
+echo "一键远程已关：SSH 关闭、远程账号和密码已作废、日常账号不受影响。"
