@@ -383,6 +383,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var lastEnabled: Bool?
     var lastOutput = AudioObjectID(0)
     var notifiedAuth = false
+    var lastPublished = ""  // 状态没变不重复写 UserDefaults/改标题，降唤醒与磁盘写入
     var lastAttempt = Date.distantPast
     var applying = false
     var lastSampleRate = 0.0
@@ -394,6 +395,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return (preset, enabled)
     }
     func publishState() {
+        let key = "\(engine.state)|\(engine.presetName)|\(engine.running)"
+        guard key != lastPublished else { return }
+        lastPublished = key
         let d = UserDefaults(suiteName: kDomain)
         d?.set(engine.state, forKey: "engineState")
         d?.set(engine.presetName, forKey: "enginePreset")
@@ -470,10 +474,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         statusItem.menu = menu
         apply()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             self?.apply()
         }
-        timer?.tolerance = 0.2 // 降待机唤醒
+        timer?.tolerance = 0.5 // 降待机唤醒；预设/设备变化晚1秒生效无感
     }
     func applicationWillTerminate(_ n: Notification) { timer?.invalidate(); engine.stop() }
 }
