@@ -1,0 +1,438 @@
+TOTAL 437 PASS 437 FAIL 0
+PASS [M1-sim] file present .github/workflows/multiboot.yml 
+PASS [M1-sim] file present board.toml 
+PASS [M1-sim] file present scripts/patch-core-seed.py 
+PASS [M1-sim] file present scripts/sheng-first-boot.sh 
+PASS [M1-sim] file present scripts/macos-first-setup.sh 
+PASS [M1-sim] file present scripts/sheng-doctor.sh 
+PASS [M1-sim] file present scripts/oppo-adapt/swap.sh 
+PASS [M1-sim] file present scripts/oppo-adapt/audio.sh 
+PASS [M1-sim] file present scripts/oppo-adapt/refresh.sh 
+PASS [M1-sim] file present scripts/oppo-adapt/fingerprint.sh 
+PASS [M1-sim] file present tools/virtual-keyboard/Sources/main.swift 
+PASS [M1-sim] file present tools/control-capsule/ControlCapsule.swift 
+PASS [M1-sim] file present tools/audio-eq/AudioEQ.swift 
+PASS [M1-sim] file present tools/tablet-helper/TabletHelper.swift 
+PASS [M1-sim] file present scripts/org.unixnu.sheng.firstboot.plist 
+PASS [M1-sim] file present scripts/prepare-macos-install.py 
+PASS [M1-sim] file present scripts/build-sheng-tools.sh 
+PASS [M1-sim] seed anchor literal in patcher 
+PASS [M1-sim] seed marker 
+PASS [M1-sim] seed idempotent marker check 
+PASS [M1-sim] seed anchor count==1 guard 
+PASS [M1-sim] seed zip min size guard 
+PASS [M1-sim] seed empty-pw relax anchor 
+PASS [M1-sim] seed sudoers chr(10) not raw newline 
+PASS [M1-sim] seed sudoers 0440 
+PASS [M1-sim] seed daemon 0644 
+PASS [M1-sim] seed token zh-Hans-CN 
+PASS [M1-sim] seed token virtualKeyboardOnOff 
+PASS [M1-sim] seed token StartInterval 
+PASS [M1-sim] seed token 300 
+PASS [M1-sim] seed token ShengFirstBoot 
+PASS [M1-sim] seed token powersave 
+PASS [M1-sim] seed token powernap 0 
+PASS [M1-sim] seed token tcpkeepalive 0 
+PASS [M1-sim] seed token displaysleep 5 
+PASS [M1-sim] seed token self-deletes 
+PASS [M1-sim] plist home substituted 
+PASS [M1-sim] plist StartInterval 300 inserted 
+PASS [M1-sim] plist parses, RunAtLoad+300 
+PASS [M1-sim] daemon plist roundtrip 
+PASS [M1-sim] firstboot scenario0 ->skip 
+PASS [M1-sim] firstboot scenario1 ->wait-no-count 
+PASS [M1-sim] firstboot scenario2 ->wait-no-count 
+PASS [M1-sim] firstboot scenario3 ->done-marker 
+PASS [M1-sim] firstboot scenario4 ->done-marker 
+PASS [M1-sim] firstboot scenario5 ->giveup-selfdelete 
+PASS [M1-sim] firstboot scenario6 ->retry 
+PASS [M1-sim] firstboot scenario7 ->retry 
+PASS [M1-sim] firstboot scenario8 ->retry 
+PASS [M1-sim] firstboot scenario9 ->skip 
+PASS [M1-sim] lock alive=True age=0 
+PASS [M1-sim] lock alive=True age=1799 
+PASS [M1-sim] lock alive=True age=1800 
+PASS [M1-sim] lock alive=True age=99999 
+PASS [M1-sim] lock alive=False age=0 
+PASS [M1-sim] lock alive=False age=10 
+PASS [M1-sim] fb lock stale 1800 in text 
+PASS [M1-sim] fb attempts cap 12 in text 
+PASS [M1-sim] fb ENABLE_POWER_SAVE=0 
+PASS [M1-sim] fb marker requires 控制胶囊 
+PASS [M1-sim] fb marker requires ShengVirtualKeyboard 
+PASS [M1-sim] fb marker requires 状态小助手 
+PASS [M1-sim] fb marker requires 剪贴板历史 
+PASS [M1-sim] fb marker requires 平板助手 
+PASS [M1-sim] fb opens 音效引擎 
+PASS [M1-sim] setup default org.unixnu.sheng.refresh rate=120 
+PASS [M1-sim] setup default org.unixnu.sheng.audio preset=movie 
+PASS [M1-sim] setup default org.unixnu.sheng.swap cap_gib=32 
+PASS [M1-sim] setup default org.unixnu.sheng.fingerprint enabled=true 
+PASS [M1-sim] setup flag default1 ENABLE_SWAP 
+PASS [M1-sim] setup flag default1 ENABLE_FINGERPRINT 
+PASS [M1-sim] setup flag default1 ENABLE_CHINESE 
+PASS [M1-sim] setup flag default1 ENABLE_SYSTEM_KEYBOARD 
+PASS [M1-sim] setup flag default1 ENABLE_VIRTUAL_KEYBOARD 
+PASS [M1-sim] setup flag default1 ENABLE_LOGIN_ITEMS 
+PASS [M1-sim] setup flag default1 ENABLE_INSTALL_TOOLS 
+PASS [M2-fuzz] doctor parse boot_epoch=0 
+PASS [M2-fuzz] doctor parse boot_epoch=1 
+PASS [M2-fuzz] doctor parse boot_epoch=74 
+PASS [M2-fuzz] doctor parse boot_epoch=120 
+PASS [M2-fuzz] doctor parse boot_epoch=4882 
+PASS [M2-fuzz] doctor parse boot_epoch=9000 
+PASS [M2-fuzz] doctor parse boot_epoch=16384 
+PASS [M2-fuzz] doctor parse boot_epoch=999999 
+PASS [M2-fuzz] doctor junk boot_epoch '' no crash 
+PASS [M2-fuzz] doctor junk boot_epoch 'garbage' no crash 
+PASS [M2-fuzz] doctor junk boot_epoch 'sec = abc' no crash 
+PASS [M2-fuzz] doctor junk boot_epoch 'type=' no crash 
+PASS [M2-fuzz] doctor junk boot_epoch '%%%' no crash 
+PASS [M2-fuzz] doctor parse swap_used=0 
+PASS [M2-fuzz] doctor parse swap_used=1 
+PASS [M2-fuzz] doctor parse swap_used=74 
+PASS [M2-fuzz] doctor parse swap_used=120 
+PASS [M2-fuzz] doctor parse swap_used=4882 
+PASS [M2-fuzz] doctor parse swap_used=9000 
+PASS [M2-fuzz] doctor parse swap_used=16384 
+PASS [M2-fuzz] doctor parse swap_used=999999 
+PASS [M2-fuzz] doctor junk swap_used '' no crash 
+PASS [M2-fuzz] doctor junk swap_used 'garbage' no crash 
+PASS [M2-fuzz] doctor junk swap_used 'sec = abc' no crash 
+PASS [M2-fuzz] doctor junk swap_used 'type=' no crash 
+PASS [M2-fuzz] doctor junk swap_used '%%%' no crash 
+PASS [M2-fuzz] doctor parse thermal=0 
+PASS [M2-fuzz] doctor parse thermal=1 
+PASS [M2-fuzz] doctor parse thermal=74 
+PASS [M2-fuzz] doctor parse thermal=120 
+PASS [M2-fuzz] doctor parse thermal=4882 
+PASS [M2-fuzz] doctor parse thermal=9000 
+PASS [M2-fuzz] doctor parse thermal=16384 
+PASS [M2-fuzz] doctor parse thermal=999999 
+PASS [M2-fuzz] doctor junk thermal '' no crash 
+PASS [M2-fuzz] doctor junk thermal 'garbage' no crash 
+PASS [M2-fuzz] doctor junk thermal 'sec = abc' no crash 
+PASS [M2-fuzz] doctor junk thermal 'type=' no crash 
+PASS [M2-fuzz] doctor junk thermal '%%%' no crash 
+PASS [M2-fuzz] doctor parse charger_type=0 
+PASS [M2-fuzz] doctor parse charger_type=1 
+PASS [M2-fuzz] doctor parse charger_type=74 
+PASS [M2-fuzz] doctor parse charger_type=120 
+PASS [M2-fuzz] doctor parse charger_type=4882 
+PASS [M2-fuzz] doctor parse charger_type=9000 
+PASS [M2-fuzz] doctor parse charger_type=16384 
+PASS [M2-fuzz] doctor parse charger_type=999999 
+PASS [M2-fuzz] doctor junk charger_type '' no crash 
+PASS [M2-fuzz] doctor junk charger_type 'garbage' no crash 
+PASS [M2-fuzz] doctor junk charger_type 'sec = abc' no crash 
+PASS [M2-fuzz] doctor junk charger_type 'type=' no crash 
+PASS [M2-fuzz] doctor junk charger_type '%%%' no crash 
+PASS [M2-fuzz] doctor parse charger_mv=0 
+PASS [M2-fuzz] doctor parse charger_mv=1 
+PASS [M2-fuzz] doctor parse charger_mv=74 
+PASS [M2-fuzz] doctor parse charger_mv=120 
+PASS [M2-fuzz] doctor parse charger_mv=4882 
+PASS [M2-fuzz] doctor parse charger_mv=9000 
+PASS [M2-fuzz] doctor parse charger_mv=16384 
+PASS [M2-fuzz] doctor parse charger_mv=999999 
+PASS [M2-fuzz] doctor junk charger_mv '' no crash 
+PASS [M2-fuzz] doctor junk charger_mv 'garbage' no crash 
+PASS [M2-fuzz] doctor junk charger_mv 'sec = abc' no crash 
+PASS [M2-fuzz] doctor junk charger_mv 'type=' no crash 
+PASS [M2-fuzz] doctor junk charger_mv '%%%' no crash 
+PASS [M2-fuzz] doctor parse battery_pct=0 
+PASS [M2-fuzz] doctor parse battery_pct=1 
+PASS [M2-fuzz] doctor parse battery_pct=74 
+PASS [M2-fuzz] doctor parse battery_pct=120 
+PASS [M2-fuzz] doctor parse battery_pct=4882 
+PASS [M2-fuzz] doctor parse battery_pct=9000 
+PASS [M2-fuzz] doctor parse battery_pct=16384 
+PASS [M2-fuzz] doctor parse battery_pct=999999 
+PASS [M2-fuzz] doctor junk battery_pct '' no crash 
+PASS [M2-fuzz] doctor junk battery_pct 'garbage' no crash 
+PASS [M2-fuzz] doctor junk battery_pct 'sec = abc' no crash 
+PASS [M2-fuzz] doctor junk battery_pct 'type=' no crash 
+PASS [M2-fuzz] doctor junk battery_pct '%%%' no crash 
+PASS [M2-fuzz] doctor parse fp_count=0 
+PASS [M2-fuzz] doctor parse fp_count=1 
+PASS [M2-fuzz] doctor parse fp_count=74 
+PASS [M2-fuzz] doctor parse fp_count=120 
+PASS [M2-fuzz] doctor parse fp_count=4882 
+PASS [M2-fuzz] doctor parse fp_count=9000 
+PASS [M2-fuzz] doctor parse fp_count=16384 
+PASS [M2-fuzz] doctor parse fp_count=999999 
+PASS [M2-fuzz] doctor junk fp_count '' no crash 
+PASS [M2-fuzz] doctor junk fp_count 'garbage' no crash 
+PASS [M2-fuzz] doctor junk fp_count 'sec = abc' no crash 
+PASS [M2-fuzz] doctor junk fp_count 'type=' no crash 
+PASS [M2-fuzz] doctor junk fp_count '%%%' no crash 
+PASS [M2-fuzz] uptime boot=0 
+PASS [M2-fuzz] uptime boot=-1 
+PASS [M2-fuzz] uptime boot=1798780001 
+PASS [M2-fuzz] uptime boot=1798776400 
+PASS [M2-fuzz] uptime boot=1796188000 
+PASS [M2-fuzz] doctor uptime guard present 
+PASS [M2-fuzz] swap cmds extracted 
+PASS [M2-fuzz] audio cmds extracted 
+PASS [M2-fuzz] refresh cmds extracted 
+PASS [M2-fuzz] refresh rejects '' 
+PASS [M2-fuzz] audio rejects '' 
+PASS [M2-fuzz] swap rejects '' 
+PASS [M2-fuzz] refresh rejects ' ' 
+PASS [M2-fuzz] audio rejects ' ' 
+PASS [M2-fuzz] swap rejects ' ' 
+PASS [M2-fuzz] refresh rejects '144' 
+PASS [M2-fuzz] audio rejects '144' 
+PASS [M2-fuzz] swap rejects '144' 
+PASS [M2-fuzz] refresh rejects '145' 
+PASS [M2-fuzz] audio rejects '145' 
+PASS [M2-fuzz] swap rejects '145' 
+PASS [M2-fuzz] refresh rejects '-1' 
+PASS [M2-fuzz] audio rejects '-1' 
+PASS [M2-fuzz] swap rejects '-1' 
+PASS [M2-fuzz] refresh rejects '0' 
+PASS [M2-fuzz] audio rejects '0' 
+PASS [M2-fuzz] swap rejects '0' 
+PASS [M2-fuzz] refresh rejects 'abc' 
+PASS [M2-fuzz] audio rejects 'abc' 
+PASS [M2-fuzz] swap rejects 'abc' 
+PASS [M2-fuzz] refresh rejects '120;rm' 
+PASS [M2-fuzz] audio rejects '120;rm' 
+PASS [M2-fuzz] swap rejects '120;rm' 
+PASS [M2-fuzz] refresh rejects '$(id)' 
+PASS [M2-fuzz] audio rejects '$(id)' 
+PASS [M2-fuzz] swap rejects '$(id)' 
+PASS [M2-fuzz] refresh rejects '`id`' 
+PASS [M2-fuzz] audio rejects '`id`' 
+PASS [M2-fuzz] swap rejects '`id`' 
+PASS [M2-fuzz] refresh rejects 'movie ' 
+PASS [M2-fuzz] audio rejects 'movie ' 
+PASS [M2-fuzz] swap rejects 'movie ' 
+PASS [M2-fuzz] refresh rejects 'MOVIE' 
+PASS [M2-fuzz] audio rejects 'MOVIE' 
+PASS [M2-fuzz] swap rejects 'MOVIE' 
+PASS [M2-fuzz] refresh rejects 'enable\x00' 
+PASS [M2-fuzz] audio rejects 'enable\x00' 
+PASS [M2-fuzz] swap rejects 'enable\x00' 
+PASS [M2-fuzz] refresh rejects 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 
+PASS [M2-fuzz] audio rejects 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 
+PASS [M2-fuzz] swap rejects 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 
+PASS [M2-fuzz] refresh rejects '60.5' 
+PASS [M2-fuzz] audio rejects '60.5' 
+PASS [M2-fuzz] swap rejects '60.5' 
+PASS [M2-fuzz] refresh rejects '１２０' 
+PASS [M2-fuzz] audio rejects '１２０' 
+PASS [M2-fuzz] swap rejects '１２０' 
+PASS [M2-fuzz] refresh rejects '../etc' 
+PASS [M2-fuzz] audio rejects '../etc' 
+PASS [M2-fuzz] swap rejects '../etc' 
+PASS [M2-fuzz] refresh 144 explicit reject exit1 
+PASS [M2-fuzz] swap unknown exit2 
+PASS [M2-fuzz] audio unknown exit2 
+PASS [M2-fuzz] refresh unknown exit2 
+PASS [M2-fuzz] swap free=0 
+PASS [M2-fuzz] swap free=63 
+PASS [M2-fuzz] swap free=64 
+PASS [M2-fuzz] swap free=900 
+PASS [M2-fuzz] swap free=abc 
+PASS [M2-fuzz] swap free= 
+PASS [M2-fuzz] swap free=-5 
+PASS [M2-fuzz] swap MIN_FREE 64 text 
+PASS [M2-fuzz] swap CAP default 32 text 
+PASS [M2-fuzz] doctor random junk #0 
+PASS [M2-fuzz] doctor random junk #1 
+PASS [M2-fuzz] doctor random junk #2 
+PASS [M2-fuzz] doctor random junk #3 
+PASS [M2-fuzz] doctor random junk #4 
+PASS [M2-fuzz] doctor random junk #5 
+PASS [M2-fuzz] doctor random junk #6 
+PASS [M2-fuzz] doctor random junk #7 
+PASS [M2-fuzz] doctor random junk #8 
+PASS [M2-fuzz] doctor random junk #9 
+PASS [M2-fuzz] doctor random junk #10 
+PASS [M2-fuzz] doctor random junk #11 
+PASS [M2-fuzz] doctor random junk #12 
+PASS [M2-fuzz] doctor random junk #13 
+PASS [M2-fuzz] doctor random junk #14 
+PASS [M2-fuzz] doctor random junk #15 
+PASS [M2-fuzz] doctor random junk #16 
+PASS [M2-fuzz] doctor random junk #17 
+PASS [M2-fuzz] doctor random junk #18 
+PASS [M2-fuzz] doctor random junk #19 
+PASS [M3-mut] base tree no correlation violations 
+PASS [M3-mut] mutation caught board:vsync=120->vsync=144 vsync,vsync144
+PASS [M3-mut] mutation caught board:ucsi-delay=5->ucsi-delay=0 ucsi
+PASS [M3-mut] mutation caught prepare:miejianguo->unixnu account
+PASS [M3-mut] mutation caught wf:retention-days: 30->retention-days: 1 retention
+PASS [M3-mut] mutation caught wf:keymint->keymintX keymint-verify
+PASS [M3-mut] mutation caught wf:verify_fp->verify_xx verify-gate
+PASS [M3-mut] mutation caught wf:oppo-adapt/**->oppo-adaptX/** cache-oppo
+PASS [M3-mut] mutation caught setup:cap_gib -int 32->cap_gib -int 8 swap32
+PASS [M3-mut] mutation caught setup:rate -int 120->rate -int 144 refresh120
+PASS [M3-mut] mutation caught setup:preset -string movie->preset -string flat audio-movie
+PASS [M3-mut] mutation caught kb:872->1020 kb-size
+PASS [M3-mut] mutation caught cap:769->900 cap-size
+PASS [M3-mut] mutation caught fb:平板助手.app->平板助手X.app fb-helper
+PASS [M3-mut] mutation caught fb:-gt 12->-gt 999 fb-cap
+PASS [M3-mut] mutation caught seed:<key>StartInterval</key>-><key>StartIntervalX</key> seed-retry
+PASS [M3-mut] mutation caught seed:chr(10)->chr(0) seed-sudoers
+PASS [M3-mut] mutation caught swap:MIN_FREE_GIB=64->MIN_FREE_GIB=1 swap-guard
+PASS [M3-mut] mutation caught refresh:144)->145) refresh144-reject
+PASS [M3-mut] benign comment no violation 
+PASS [M4-prop] size 1020->872 ratio~0.855 0.855
+PASS [M4-prop] size 900->769 ratio~0.855 0.854
+PASS [M4-prop] size 132->113 ratio~0.855 0.856
+PASS [M4-prop] size 64->55 ratio~0.855 0.859
+PASS [M4-prop] size 62->53 ratio~0.855 0.855
+PASS [M4-prop] size 56->48 ratio~0.855 0.857
+PASS [M4-prop] size 84->72 ratio~0.855 0.857
+PASS [M4-prop] kb width 872 in text 
+PASS [M4-prop] cap width 769 in text 
+PASS [M4-prop] orb 113x55 both 
+PASS [M4-prop] scale clamp 0 
+PASS [M4-prop] cap scale clamp 0 
+PASS [M4-prop] scale clamp 0.5 
+PASS [M4-prop] cap scale clamp 0.5 
+PASS [M4-prop] scale clamp 1.0 
+PASS [M4-prop] cap scale clamp 1.0 
+PASS [M4-prop] scale clamp 1.18 
+PASS [M4-prop] cap scale clamp 1.18 
+PASS [M4-prop] scale clamp 2.0 
+PASS [M4-prop] cap scale clamp 2.0 
+PASS [M4-prop] scale clamp 100 
+PASS [M4-prop] cap scale clamp 100 
+PASS [M4-prop] kb scale clamp text 
+PASS [M4-prop] cap scale clamp text 
+PASS [M4-prop] swap cap 32 <= 900/10 
+PASS [M4-prop] swap reserve = cap 
+PASS [M4-prop] swap guard monotonic free=0 
+PASS [M4-prop] swap guard monotonic free=37 
+PASS [M4-prop] swap guard monotonic free=74 
+PASS [M4-prop] swap guard monotonic free=111 
+PASS [M4-prop] swap guard monotonic free=148 
+PASS [M4-prop] swap guard monotonic free=185 
+PASS [M4-prop] swap guard monotonic free=222 
+PASS [M4-prop] swap guard monotonic free=259 
+PASS [M4-prop] swap guard monotonic free=296 
+PASS [M4-prop] swap guard monotonic free=333 
+PASS [M4-prop] swap guard monotonic free=370 
+PASS [M4-prop] swap guard monotonic free=407 
+PASS [M4-prop] swap guard monotonic free=444 
+PASS [M4-prop] swap guard monotonic free=481 
+PASS [M4-prop] swap guard monotonic free=518 
+PASS [M4-prop] swap guard monotonic free=555 
+PASS [M4-prop] swap guard monotonic free=592 
+PASS [M4-prop] swap guard monotonic free=629 
+PASS [M4-prop] swap guard monotonic free=666 
+PASS [M4-prop] swap guard monotonic free=703 
+PASS [M4-prop] swap guard monotonic free=740 
+PASS [M4-prop] swap guard monotonic free=777 
+PASS [M4-prop] swap guard monotonic free=814 
+PASS [M4-prop] swap guard monotonic free=851 
+PASS [M4-prop] swap guard monotonic free=888 
+PASS [M4-prop] swap guard monotonic free=925 
+PASS [M4-prop] swap guard monotonic free=962 
+PASS [M4-prop] swap guard monotonic free=999 
+PASS [M4-prop] preset movie in eq+audio 
+PASS [M4-prop] preset movie preamp<=0 
+PASS [M4-prop] preset movie ceiling<1 
+PASS [M4-prop] movie hp100 pole<1 r=0.9908
+PASS [M4-prop] movie hp100 coeffs finite 
+PASS [M4-prop] movie peak250 pole<1 r=0.9818
+PASS [M4-prop] movie peak250 coeffs finite 
+PASS [M4-prop] movie peak1000 pole<1 r=0.9402
+PASS [M4-prop] movie peak1000 coeffs finite 
+PASS [M4-prop] movie peak4000 pole<1 r=0.7766
+PASS [M4-prop] movie peak4000 coeffs finite 
+PASS [M4-prop] movie limiter x=-10 
+PASS [M4-prop] movie limiter x=-1 
+PASS [M4-prop] movie limiter x=-0.5 
+PASS [M4-prop] movie limiter x=0 
+PASS [M4-prop] movie limiter x=0.5 
+PASS [M4-prop] movie limiter x=1 
+PASS [M4-prop] movie limiter x=10 
+PASS [M4-prop] preset music in eq+audio 
+PASS [M4-prop] preset music preamp<=0 
+PASS [M4-prop] preset music ceiling<1 
+PASS [M4-prop] music hp90 pole<1 r=0.9917
+PASS [M4-prop] music hp90 coeffs finite 
+PASS [M4-prop] music peak250 pole<1 r=0.9828
+PASS [M4-prop] music peak250 coeffs finite 
+PASS [M4-prop] music hs8000 pole<1 r=0.4834
+PASS [M4-prop] music hs8000 coeffs finite 
+PASS [M4-prop] music limiter x=-10 
+PASS [M4-prop] music limiter x=-1 
+PASS [M4-prop] music limiter x=-0.5 
+PASS [M4-prop] music limiter x=0 
+PASS [M4-prop] music limiter x=0.5 
+PASS [M4-prop] music limiter x=1 
+PASS [M4-prop] music limiter x=10 
+PASS [M4-prop] preset voice in eq+audio 
+PASS [M4-prop] preset voice preamp<=0 
+PASS [M4-prop] preset voice ceiling<1 
+PASS [M4-prop] voice hp120 pole<1 r=0.9890
+PASS [M4-prop] voice hp120 coeffs finite 
+PASS [M4-prop] voice peak200 pole<1 r=0.9846
+PASS [M4-prop] voice peak200 coeffs finite 
+PASS [M4-prop] voice peak2000 pole<1 r=0.8855
+PASS [M4-prop] voice peak2000 coeffs finite 
+PASS [M4-prop] voice limiter x=-10 
+PASS [M4-prop] voice limiter x=-1 
+PASS [M4-prop] voice limiter x=-0.5 
+PASS [M4-prop] voice limiter x=0 
+PASS [M4-prop] voice limiter x=0.5 
+PASS [M4-prop] voice limiter x=1 
+PASS [M4-prop] voice limiter x=10 
+PASS [M4-prop] preset night in eq+audio 
+PASS [M4-prop] preset night preamp<=0 
+PASS [M4-prop] preset night ceiling<1 
+PASS [M4-prop] night hp100 pole<1 r=0.9908
+PASS [M4-prop] night hp100 coeffs finite 
+PASS [M4-prop] night ls100 pole<1 r=0.9897
+PASS [M4-prop] night ls100 coeffs finite 
+PASS [M4-prop] night peak2000 pole<1 r=0.8791
+PASS [M4-prop] night peak2000 coeffs finite 
+PASS [M4-prop] night limiter x=-10 
+PASS [M4-prop] night limiter x=-1 
+PASS [M4-prop] night limiter x=-0.5 
+PASS [M4-prop] night limiter x=0 
+PASS [M4-prop] night limiter x=0.5 
+PASS [M4-prop] night limiter x=1 
+PASS [M4-prop] night limiter x=10 
+PASS [M4-prop] preset flat in eq+audio 
+PASS [M4-prop] preset flat preamp<=0 
+PASS [M4-prop] preset flat ceiling<1 
+PASS [M4-prop] flat limiter x=-10 
+PASS [M4-prop] flat limiter x=-1 
+PASS [M4-prop] flat limiter x=-0.5 
+PASS [M4-prop] flat limiter x=0 
+PASS [M4-prop] flat limiter x=0.5 
+PASS [M4-prop] flat limiter x=1 
+PASS [M4-prop] flat limiter x=10 
+PASS [M5-time] order marker var before attempts 18<53
+PASS [M5-time] order not-found before count 48<55
+PASS [M5-time] order count before cap check 55<56
+PASS [M5-time] order setup run before rc check 65<66
+PASS [M5-time] order marker before done log 71<74
+PASS [M5-time] order refresh before audio default 180<183
+PASS [M5-time] order swap before fingerprint 190<204
+PASS [M5-time] order verify before upload retention 393<588
+PASS [M5-time] retry interval 300s 
+PASS [M5-time] max retry window ~60min 
+PASS [M5-time] lock stale 30min > retry interval 
+PASS [M5-time] timeline eventually done 
+PASS [M5-time] timeline no count before setup found 
+PASS [M5-time] timeline done within cap 
+PASS [M5-time] daemon pmset before self-rm 
+PASS [M5-time] setup swap retry after install section 
+PASS [M5-time] setup open apps near end 
+PASS [M5-time] boot0 marker monotonic 
+PASS [M5-time] boot1 marker monotonic 
+PASS [M5-time] boot2 marker monotonic 
+PASS [M5-time] boot3 marker monotonic 
+PASS [M5-time] boot4 marker monotonic 
+PASS [M5-time] boot5 marker monotonic 
+PASS [M5-time] boot6 marker monotonic 
+PASS [M5-time] boot7 marker monotonic 
+PASS [M5-time] boot8 marker monotonic 
+PASS [M5-time] boot9 marker monotonic 

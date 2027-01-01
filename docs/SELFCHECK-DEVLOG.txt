@@ -1,0 +1,217 @@
+PASS dev author GuangYiDing
+PASS chg author GuangYiDing
+PASS dev author mccding
+PASS chg author mccding
+PASS dev author ctop007
+PASS chg author ctop007
+PASS dev author UniXNU
+PASS chg author UniXNU
+PASS dev author alghiffaryfa19
+PASS chg author alghiffaryfa19
+PASS dev author az09107822
+PASS chg author az09107822
+PASS dev project OPPO-Pad-Mini-macOS-Release
+PASS dev project Snapdragon8Elite-Hackintosh
+PASS dev project Puar
+PASS dev project UniXNU-sheng
+PASS dev project UniXNU-sheng-dual
+PASS dev link https://github.com/GuangYiDing/OPPO-Pad-Mini-macOS-Release
+PASS link format https://github.com/GuangYiDing/OPPO-Pad-Mini-macOS-Release
+PASS dev link https://github.com/mccding/Snapdragon8Elite-Hackintosh
+PASS link format https://github.com/mccding/Snapdragon8Elite-Hackintosh
+PASS dev link https://github.com/ctop007/Puar
+PASS link format https://github.com/ctop007/Puar
+PASS dev link https://github.com/UniXNU/UniXNU-sheng
+PASS link format https://github.com/UniXNU/UniXNU-sheng
+PASS dev link https://github.com/UniXNU/UniXNU
+PASS link format https://github.com/UniXNU/UniXNU
+PASS dev link https://github.com/alghiffaryfa19/UniXNU-sheng
+PASS link format https://github.com/alghiffaryfa19/UniXNU-sheng
+PASS dev license BSD-2-Clause-Patent
+PASS chg license BSD-2-Clause-Patent
+PASS dev license MIT
+PASS chg license MIT
+PASS dev license GPL
+PASS chg license GPL
+PASS dev feature 键盘
+PASS dev feature 胶囊
+PASS dev feature miejianguo
+PASS dev feature 免密码
+PASS dev feature PD
+PASS dev feature 快充
+PASS dev feature 平板助手
+PASS dev feature 120Hz
+PASS dev feature 144Hz
+PASS dev feature EQ
+PASS dev feature swap
+PASS dev feature 32GB
+PASS dev feature 指纹
+PASS dev feature FPC1020
+PASS dev feature 30 天
+PASS dev feature Release
+PASS dev feature 省电
+PASS dev feature 诊断
+PASS dev feature 热点
+PASS dev feature 遮屏
+PASS dev feature 旋转
+PASS dev feature 剪贴板
+PASS dev feature 截图识字
+PASS dev feature 局域网快传
+PASS dev feature 切系统
+PASS dev feature 自动回滚
+PASS dev feature 状态监控
+PASS dev feature 中文
+PASS dev feature 拼音
+PASS dev feature Apple Pay
+PASS dev feature SuperVOOC
+PASS dev feature 杜比
+PASS dev feature 6 扬声器
+PASS dev feature SM8550
+PASS dev feature 12.4
+PASS dev feature 0.855
+PASS dev feature 872
+PASS dev feature 769
+PASS dev feature ucsi-delay
+PASS dev decision 系统级默认
+PASS dev decision 清数据重装
+PASS dev decision 200 次
+PASS dev decision 致命清零
+PASS dev decision 快传不用改
+PASS dev decision 一键启动
+PASS dev decision 残留
+PASS dev decision 原版
+PASS dev decision 不许重写
+PASS dev decision 性能优化
+PASS dev decision Dock
+PASS dev decision 安全规范
+PASS dev decision 900GB
+PASS dev decision 等比例
+PASS dev decision 锁 120Hz
+PASS dev count 499
+PASS chg count 499
+PASS dev count 122
+PASS chg count 122
+PASS dev count 66
+PASS chg count 66
+PASS dev count 249
+PASS chg count 249
+PASS dev count 201
+PASS chg count 201
+PASS dev count 1911
+PASS chg count 1911
+PASS dev count 2566
+PASS chg count 2566
+PASS dev count 265
+PASS chg count 265
+PASS dev count 206
+PASS chg count 206
+PASS dev count 353
+PASS chg count 353
+PASS dev count 358
+PASS chg count 358
+PASS dev count #16
+PASS chg count #16
+PASS dev pending 真机待验证
+PASS dev pending 电压超过 5V
+PASS dev pending 录入成功
+PASS dev pending 重启一次
+PASS dev pending 辅助功能
+PASS dev pending Initialize
+PASS dev pending 30 秒
+PASS dev pending 8 秒
+PASS dev safety userdata
+PASS dev safety sha256
+PASS dev safety by-name
+PASS dev safety 不格式化
+PASS dev safety 回滚
+PASS dev safety Secret
+PASS dev safety 令牌
+PASS dev safety 黑屏
+PASS heading line 0
+PASS heading line 9
+PASS heading line 31
+PASS heading line 33
+PASS heading line 38
+PASS heading line 43
+PASS heading line 50
+PASS heading line 55
+PASS heading line 59
+PASS heading line 65
+PASS heading line 70
+PASS heading line 77
+PASS heading line 82
+PASS heading line 89
+PASS heading line 105
+PASS heading line 122
+PASS heading line 134
+PASS heading line 149
+PASS chg heading 0
+PASS chg heading 4
+PASS chg heading 12
+PASS chg heading 20
+PASS chg heading 32
+PASS chg heading 36
+PASS chg heading 39
+PASS chg heading 41
+PASS chg heading 45
+PASS chg heading 48
+PASS chg heading 51
+PASS chg heading 55
+PASS chg heading 60
+PASS chg heading 62
+PASS chg heading 65
+PASS chg heading 68
+PASS chg heading 73
+PASS chg heading 75
+PASS dev no secret token
+PASS dev chinese ratio
+PASS chg links devlog
+PASS dev table rows
+PASS pair dev GuangYiDing/OPPO-Pad-Mini-macOS-Release
+PASS pair chg GuangYiDing/OPPO-Pad-Mini-macOS-Release
+PASS pair dev mccding/Snapdragon8Elite-Hackintosh
+PASS pair chg mccding/Snapdragon8Elite-Hackintosh
+PASS pair dev ctop007/Puar
+PASS pair chg ctop007/Puar
+PASS pair dev UniXNU/UniXNU-sheng
+PASS pair chg UniXNU/UniXNU-sheng
+PASS pair dev alghiffaryfa19/UniXNU-sheng
+PASS pair chg alghiffaryfa19/UniXNU-sheng
+PASS chg feature 键盘
+PASS chg feature 胶囊
+PASS chg feature miejianguo
+PASS chg feature PD
+PASS chg feature 平板助手
+PASS chg feature 120Hz
+PASS chg feature EQ
+PASS chg feature swap
+PASS chg feature 指纹
+PASS chg feature Release
+PASS chg feature 省电
+PASS chg feature 热点
+PASS chg feature 中文
+PASS chg feature Apple Pay
+PASS chg feature SuperVOOC
+PASS chg feature 杜比
+PASS chg feature SM8550
+PASS chg feature 诊断
+PASS chg feature 回滚
+PASS chg feature 快传
+PASS section 一、借鉴了谁
+PASS section 二、这次做了什么
+PASS section 三、用户决定
+PASS section 四、自检记录
+PASS section 五、不能适配
+PASS section 六、真机待验证
+PASS section 七、安全铁律
+PASS numbered 1
+PASS numbered 2
+PASS numbered 3
+PASS numbered 4
+PASS numbered 5
+PASS numbered 6
+PASS numbered 7
+PASS numbered 8
+PASS numbered 9
+PASS numbered 10
+TOTAL 216 PASS 216 FAIL 0
