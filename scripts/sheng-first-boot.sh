@@ -22,15 +22,6 @@ exec >>"$LOG" 2>&1 || true
 echo "=== $(date) sheng-first-boot ==="
 if [ -f "$MARKER" ]; then echo "已完成，跳过（工具被删/损坏不自动重装，避免每5分钟杀工具重装循环）。"; exit 0; fi
 ATTEMPTS_FILE="$HOME/.sheng-first-boot-attempts"
-ATTEMPTS=$(cat "$ATTEMPTS_FILE" 2>/dev/null || echo 0)
-case "$ATTEMPTS" in *[!0-9]*|"") ATTEMPTS=0;; esac
-ATTEMPTS=$((ATTEMPTS+1)); echo "$ATTEMPTS" > "$ATTEMPTS_FILE" 2>/dev/null || true
-if [ "$ATTEMPTS" -gt 12 ]; then
-  echo "已重试 $ATTEMPTS 次仍未完成，停止自动重试；手动跑 macos-first-setup.sh 修复。"
-  rm -f "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
-  launchctl bootout "gui/$(id -u)/org.unixnu.sheng.firstboot" 2>/dev/null || true
-  exit 0
-fi
 # 主动挂载 esp
 if [ ! -d /Volumes/SHENGESP ] && command -v diskutil >/dev/null 2>&1; then
   ESP_DEV=$(diskutil list 2>/dev/null | awk '/SHENGESP/ {print $NF; exit}')
@@ -55,6 +46,17 @@ if [ -z "$SETUP" ] && [ -f /Volumes/SHENGESP/sheng-tools/sheng-tools.zip ]; then
 fi
 if [ -z "$SETUP" ]; then
   echo "没找到安装脚本/工具包，下次登录再试（不写完成标记）。"
+  exit 0
+fi
+# 只有 setup 真找到并要运行时才计数；没找到不烧次数、不自删，
+# esp 拷贝迟到多久都能等到（上次事故正是工具包迟到）。
+ATTEMPTS=$(cat "$ATTEMPTS_FILE" 2>/dev/null || echo 0)
+case "$ATTEMPTS" in *[!0-9]*|"") ATTEMPTS=0;; esac
+ATTEMPTS=$((ATTEMPTS+1)); echo "$ATTEMPTS" > "$ATTEMPTS_FILE" 2>/dev/null || true
+if [ "$ATTEMPTS" -gt 12 ]; then
+  echo "setup 已真跑 $ATTEMPTS 次仍未完成，停止自动重试；手动跑 macos-first-setup.sh 修复。"
+  rm -f "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
+  launchctl bootout "gui/$(id -u)/org.unixnu.sheng.firstboot" 2>/dev/null || true
   exit 0
 fi
 echo "运行 $SETUP"
