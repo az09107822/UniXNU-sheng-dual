@@ -282,6 +282,9 @@ print_report() {
   if [ "$UP_HOURS" = "未知" ]; then say "开机时长：系统没报准"; else say "开机时长：约 $UP_HOURS 小时"; fi
   say "电量：${BATTERY:-未知}%，充电状态：$CHARGE_STATE，充电上限：${CHARGE_LIMIT:-未知}（0=没开）"
   say "可用内存：约 $free_gib GiB，硬盘当内存用了 ${SWAP_USED} MB"
+# 冲突检查：低电量模式(powermode=1)与120Hz/音效实时处理叠加会卡
+POWERMODES=$(pmset -g custom 2>/dev/null | awk '/powermode/{printf "%s ", $2}')
+case "$POWERMODES" in *1*) say "• 低电量模式开着：会限性能、可能降刷新率，与120Hz锁定冲突，感觉卡先关它：sudo pmset -b powermode 0";; esac
 swap_total_mb=$(printf '%s' "$SWAP" | sed -n 's/.*total = \([0-9.]*\)M.*/\1/p' | cut -d. -f1); swap_total_mb=${swap_total_mb:-0}
 case "$swap_total_mb" in *[!0-9]*) swap_total_mb=0;; esac
 if [ "$swap_total_mb" -eq 0 ]; then
@@ -290,6 +293,7 @@ else
   say "• swap 已启用：总量约 ${swap_total_mb} MB，动态管理正常。"
 fi
   say "刷新率：${REFRESH_PREF}Hz（本机面板上限120Hz，已锁定最高档）"
+  say "双系统：安卓128GiB与macOS约821GiB互不碰数据；指纹两边各录；安卓升级前先看 native-compat.sh ota-check"
   say "$CONCLUSION"
 }
 REPORT_SAVED=""

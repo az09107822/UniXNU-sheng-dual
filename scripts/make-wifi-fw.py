@@ -3,6 +3,8 @@
 Layout: 4096-byte header (magic 'WFW1', u32 count, then per file: 24-byte name, u32 offset, u32 size), files at 4096-byte aligned offsets.
 Never commit the output or the inputs."""
 import struct, sys, os
+if len(sys.argv) < 2:
+    sys.exit('usage: make-wifi-fw.py OUT [DIR]')
 src = sys.argv[2] if len(sys.argv) > 2 else os.path.join('firmware', 'wcn7850')
 names = ['amss.bin', 'm3.bin', 'board-2.bin'] + (['amss2.bin'] if os.path.exists(os.path.join(src, 'amss2.bin')) else [])
 files = [(n, open(os.path.join(src, n), 'rb').read()) for n in names]

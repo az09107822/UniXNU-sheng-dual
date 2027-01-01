@@ -98,6 +98,11 @@ if [ "$ENABLE_CHINESE" = "1" ]; then
   defaults write NSGlobalDomain AppleMeasurementUnits -string "Centimeters"
   defaults write NSGlobalDomain AppleMetricUnits -bool true
   defaults write NSGlobalDomain AppleTemperatureUnit -string "Celsius"
+  defaults write NSGlobalDomain AppleICUForce24HourTime -bool true
+  defaults write NSGlobalDomain AppleFirstWeekday -dict gregorian -int 2
+  defaults write NSGlobalDomain AppleFontSmoothing -int 2
+  # 时区 Asia/Shanghai（systemsetup 需管理员，miejianguo NOPASSWD；失败不卡桌面）
+  sudo -n systemsetup -settimezone Asia/Shanghai >/dev/null 2>&1 || echo "提醒：时区未自动设置，请在系统设置-通用-日期与时间选上海"
   [ "${SHENG_FIRST_BOOT:-0}" = "1" ] || sudo defaults write /Library/Preferences/.GlobalPreferences AppleLanguages -array "zh-Hans-CN" "en-CN" 2>/dev/null || true
   # 输入法合并：保留已有的第三方输入法（如鼠须管 Rime），只补 ABC+拼音，不覆盖。
   python3 - <<'PYEOF' || { echo "⚠️ 输入法合并没成功，可在系统设置>键盘>输入法手动加拼音。" >&2; SETUP_FAILED=1; }
@@ -179,6 +184,8 @@ defaults write com.apple.assistant.support "Siri Data Sharing Opt-In Status" -in
 defaults write com.apple.CrashReporter DialogType -string none 2>/dev/null || true
 defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true 2>/dev/null || true
 defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true 2>/dev/null || true
+# 注意：这里只写了 defaults 类优化；pmset 类（powermode/hibernate）在
+# optimize.sh apply 里，默认不强制低电量（与120Hz冲突）。标记只代表 defaults 段。
 defaults write org.unixnu.sheng.optimize applied -bool true 2>/dev/null || true
 check_default org.unixnu.sheng.optimize applied "1" "系统优化默认开"
 # Dock优化默认开（安全版，见docs/DOCK.md）：关放大官方#357 workaround，可恢复。
@@ -189,6 +196,8 @@ if case "$(defaults read org.unixnu.sheng.dock backed-up 2>/dev/null || echo 0)"
   done
   defaults write org.unixnu.sheng.dock backed-up -bool true 2>/dev/null || true
 fi
+# 已应用过就不再覆盖用户后来改的 Dock 设置（重跑 setup 不打架）
+if [ "$(defaults read org.unixnu.sheng.dock applied 2>/dev/null || echo 0)" != "1" ]; then
 defaults write com.apple.dock magnification -bool false 2>/dev/null || true
 defaults write com.apple.dock tilesize -int 48 2>/dev/null || true
 defaults write com.apple.dock largesize -int 48 2>/dev/null || true
@@ -196,19 +205,21 @@ defaults write com.apple.dock launchanim -bool false 2>/dev/null || true
 defaults write com.apple.dock show-recents -bool false 2>/dev/null || true
 defaults write com.apple.dock mineffect -string scale 2>/dev/null || true
 defaults write org.unixnu.sheng.dock applied -bool true 2>/dev/null || true
+fi
 check_default org.unixnu.sheng.dock applied "1" "Dock优化默认开"
 check_default com.apple.dock magnification "0" "Dock放大关(官方workaround)"
 check_default com.apple.dock tilesize "48" "Dock图标48"
 # 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
 # 这里写用户偏好120，清数据重装后first-boot重跑仍默认120。144是OPPO OLED规格，
 # 本机LCD硬超有花屏/烧屏风险，不设。平板助手可切60/90/120。
-defaults write org.unixnu.sheng.refresh rate -int 120 2>/dev/null || true
-check_default org.unixnu.sheng.refresh rate "120" "刷新率默认120Hz锁定"
+# 只在没设过时写120，重跑不覆盖用户选的60/90省电档
+defaults read org.unixnu.sheng.refresh rate >/dev/null 2>&1 || defaults write org.unixnu.sheng.refresh rate -int 120 2>/dev/null || true
+echo "刷新率偏好：$(defaults read org.unixnu.sheng.refresh rate 2>/dev/null || echo 120)Hz（默认120，可在平板助手切换）"
 # 音效系统级默认：movie预设（6扬声器48kHz保守曲线，EQ引擎见docs/AUDIO.md）
-defaults write org.unixnu.sheng.audio preset -string movie 2>/dev/null || true
-defaults write org.unixnu.sheng.audio enabled -bool true 2>/dev/null || true
-check_default org.unixnu.sheng.audio preset "movie" "音效默认movie预设"
-check_default org.unixnu.sheng.audio enabled "1" "音效引擎默认开"
+# 只在没设过时写默认，重跑不覆盖用户选的预设/开关
+defaults read org.unixnu.sheng.audio preset >/dev/null 2>&1 || defaults write org.unixnu.sheng.audio preset -string movie 2>/dev/null || true
+defaults read org.unixnu.sheng.audio enabled >/dev/null 2>&1 || defaults write org.unixnu.sheng.audio enabled -bool true 2>/dev/null || true
+echo "音效预设：$(defaults read org.unixnu.sheng.audio preset 2>/dev/null || echo movie)（默认movie，可在平板助手切换）"
 # swap 系统级默认：清数据重装后 first-boot 重跑仍开启（约900GiB磁盘，动态上限32GiB按需增长不预占）
 if [ "$ENABLE_SWAP" = "1" ]; then
   defaults write org.unixnu.sheng.swap enabled -bool true 2>/dev/null || true
@@ -537,6 +548,10 @@ elif [ -f "$HOME/sheng-tools/sheng-first-boot.sh" ] && [ -f "$HOME/sheng-tools/o
   echo "首次登录自动安装已就绪（下次重刷后第一次进桌面自动装工具）。"
 fi
 
+# 原生双系统兼容：时区上海+网络对时（切安卓时间不乱），失败不卡桌面
+if [ -f "$HOME/sheng-tools/oppo-adapt/native-compat.sh" ]; then
+  sh "$HOME/sheng-tools/oppo-adapt/native-compat.sh" time || echo "时间同步这次没成，联网后会自动对时。" >&2
+fi
 if [ "$SETUP_FAILED" -ne 0 ]; then
   echo "⚠️ 本次设置有项目没成功（见上面 ⚠️），返回非零让自动安装稍后重试。" >&2
   exit 1
