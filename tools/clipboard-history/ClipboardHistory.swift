@@ -213,9 +213,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         // 先把当前剪贴板记为基线，不把开机前复制的东西塞进历史
         lastChangeCount = NSPasteboard.general.changeCount
-        timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) {
+        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) {
             [weak self] _ in self?.pollPasteboard()
         }
+        timer?.tolerance = 0.5 // 降待机唤醒，剪贴板晚半秒记录无感
     }
 
     // MARK: - 记录
