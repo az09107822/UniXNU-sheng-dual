@@ -308,7 +308,41 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
+
+      # Fingerprint TA order fix (UniXNU/UniXNU-sheng#387): inside
+      # package.sh, build-boot-runtime.py runs
+      # scripts/stage-fingerprint-firmware.py BEFORE the firmware
+      # preflight (scripts/extract-sheng-firmware.py) has extracted
+      # keymint.mbn/fpcsheng.mbn, so on a clean runner both TAs are
+      # silently skipped and Touch ID enrollment later fails on the
+      # tablet with "enroll setup failed rc=5 ta=-1" (loadKmTa has no
+      # fallback path). Extract the pinned firmware archive FIRST --
+      # the exact download+extract pair board.toml [firmware] preflight
+      # already declares; a completed extraction is recorded
+      # (porting-inputs.json), so the later preflight rerun skips the
+      # 7.6 GiB download instead of repeating it. macOS only: only the
+      # macOS profile sets fingerprint=1 / payload.runtime.fingerprint.
+      - name: extract fingerprint TAs before packaging (macos)
+        if: inputs.os == 'macos'
+        working-directory: device
+        env:
+          UNIXNU_REQUIRE_FINGERPRINT_TA: "1"
+        run: |
+          set -e
+          # The switches this whole chain depends on must stay on.
+          grep -q '"fingerprint=1"' board.toml || { echo "::error::board.toml macOS kernel_args lost fingerprint=1; Touch ID would be off. Restore it or drop this step deliberately."; exit 1; }
+          grep -q '"fingerprint" = true' board.toml || { echo "::error::board.toml macOS payload.runtime lost fingerprint=true; fingerprint TAs would not be staged."; exit 1; }
+          for s in scripts/download-sheng-firmware.py scripts/extract-sheng-firmware.py scripts/stage-fingerprint-firmware.py; do
+            [ -f "$s" ] || { echo "::error::$s missing in device checkout; fingerprint TA chain changed upstream -- fix this workflow, do not ship without keymint.mbn (enroll rc=5)."; exit 1; }
+          done
+          python3 scripts/download-sheng-firmware.py
+          python3 scripts/extract-sheng-firmware.py --delete-archive
+          for ta in keymint.mbn fpcsheng.mbn; do
+            f=".cache/firmware/qcom/sm8550/sheng/$ta"
+            [ -s "$f" ] || { echo "::error::$f missing/empty after extract-sheng-firmware.py; stage-fingerprint-firmware.py would skip it and Touch ID enrollment would fail rc=5. Failing the build instead (UNIXNU_REQUIRE_FINGERPRINT_TA=1)."; exit 1; }
+            echo "fingerprint TA extracted: $f ($(wc -c < "$f" | tr -d ' ') bytes)"
+          done
 
       - name: package payload and UEFI
         id: package_payload
@@ -322,6 +356,11 @@ jobs:
           OS_PROFILE: ${{ inputs.os }}
           PAGE_SIZE: ${{ inputs.page_size }}
           RAM_TARGET: ${{ inputs.ram }}
+          # #387: missing keymint/fpcsheng must FAIL the macOS build
+          # loudly, never silently skip (that ships a tablet whose
+          # Touch ID enrollment dies with rc=5). iPadOS profiles do
+          # not enable fingerprint, so they stay at 0.
+          UNIXNU_REQUIRE_FINGERPRINT_TA: ${{ inputs.os == 'macos' && '1' || '0' }}
         run: |
           # User decision: account miejianguo NO password; force empty even if secret set.
           export UNIXNU_LAB_PASSWORD=""
@@ -338,6 +377,29 @@ jobs:
             args+=(--init-data)
           fi
           scripts/package.sh "${args[@]}"
+
+      # Product check (#387): both fingerprint TAs must actually be in
+      # the packaged runtime tree, not only in the extraction cache.
+      # Sizes only are logged; TA contents are never printed/uploaded
+      # separately (they ride inside the normal esp/data artifacts).
+      - name: verify fingerprint TAs in packaged runtime (macos)
+        if: inputs.os == 'macos'
+        env:
+          WORK_DIR: ${{ steps.refs.outputs.work_dir }}
+        run: |
+          set -e
+          [ -d "$WORK_DIR" ] || { echo "::error::work dir $WORK_DIR missing after packaging"; exit 1; }
+          for ta in keymint.mbn fpcsheng.mbn; do
+            hit=$(find "$WORK_DIR" -type f -name "$ta" -size +0c -print -quit)
+            if [ -z "$hit" ]; then
+              echo "::error::$ta not found (non-empty) under $WORK_DIR after packaging. The tablet would miss /private/var/ngpu/firmware/qcom/sm8550/sheng/$ta and Touch ID enrollment would fail rc=5. Refusing to stage/upload ESP bundle."
+              echo "extraction cache contents (names/sizes only):" >&2
+              ls -l device/.cache/firmware/qcom/sm8550/sheng/ >&2 || true
+              exit 1
+            fi
+            echo "fingerprint TA packaged: $hit ($(wc -c < "$hit" | tr -d ' ') bytes)"
+          done
+          echo "Fingerprint TA check passed: keymint.mbn + fpcsheng.mbn present in packaged runtime." >> "$GITHUB_STEP_SUMMARY"
 
       - name: build selector, BootShim+FD, and stage ESP bundle
         env:
@@ -533,7 +595,7 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g-tools${{ inputs.include_tools }}-fp1-${{ hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**') }}
 
       - name: root storage
         if: inputs.build_root_storage && inputs.os == 'macos'
