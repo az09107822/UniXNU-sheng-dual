@@ -395,7 +395,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     private var oneShotDeadline: Date?
     /// 键盘大小倍率（大/小两档），记住上次选择。
     private var scale: CGFloat {
-        get { let v = CGFloat(UserDefaults.standard.double(forKey: "scale")); return v > 0 ? min(max(v, 1.0), 1.18) : 1.0 }
+        get { let v = CGFloat(UserDefaults.standard.double(forKey: "scale")); return v > 0 ? min(max(v, 1.0), 1.08) : 1.0 }
         set { UserDefaults.standard.set(Double(newValue), forKey: "scale") }
     }
     /// 停靠（true，贴底部占满宽度）/ 悬浮（false，可拖动），记住上次选择。
@@ -496,12 +496,13 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
     // 尺寸按物理大小等比缩小：OPPO Pad Mini 8.8" 2520x1680 344ppi，
     // 小米平板6S Pro 12.4" 3048x2032 294ppi（macOS 2x逻辑1524x1016）。
-    // 同一物理尺寸系数 = 294/344 ≈ 0.855，以下默认尺寸均为原尺寸×0.855取整。
+    // 同一物理尺寸系数 = 294/344 ≈ 0.855；用户再要求等比例调小约10%（×0.9），
+    // 默认宽872→785，变大步进1.18→1.08，不再回到旧大尺寸。
     private func buildOrb() {
-        orbPanel = makePanel(size: NSSize(width: 113, height: 55))
-        let button = BigKeyButton(frame: NSRect(x: 0, y: 0, width: 113, height: 55))
+        orbPanel = makePanel(size: NSSize(width: 102, height: 50))
+        let button = BigKeyButton(frame: NSRect(x: 0, y: 0, width: 102, height: 50))
         button.title = "⌨ 键盘"
-        button.style(background: NSColor.systemBlue, foreground: .white, fontSize: 21)
+        button.style(background: NSColor.systemBlue, foreground: .white, fontSize: 19)
         button.onPress = { [weak self] in self?.showKeyboard() }
         orbPanel.contentView = button
         positionOrb()
@@ -513,7 +514,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     private func positionOrb() {
         guard let orbPanel, let screen = NSScreen.main else { return }
         let v = screen.visibleFrame
-        orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 129, y: v.minY + 16))
+        orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 118, y: v.minY + 16))
     }
 
     // MARK: 键盘本体
@@ -524,17 +525,17 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         // 停靠：占满可见宽度贴底部（iPadOS 停靠键盘形态），变大/变小只影响高度。
         let visible = NSScreen.main?.visibleFrame
         let screenWidth = visible?.width ?? 1200
-        let width = docked ? screenWidth : min(872 * s, screenWidth - 16)
+        let width = docked ? screenWidth : min(785 * s, screenWidth - 16)
         let unit = width / 14.0            // 每行约 14 个键宽
         let gap: CGFloat = 5
-        let topBarHeight: CGFloat = 50
-        let statusHeight: CGFloat = 34
+        let topBarHeight: CGFloat = 45
+        let statusHeight: CGFloat = 31
         // 高度先按倍率算；超过可见高度（横屏矮屏/大倍率）就等比
         // 缩小可变部分，保证顶栏和关闭按钮一定在屏幕内。
         func layoutHeight(_ scale: CGFloat) -> CGFloat {
-            let keyH: CGFloat = 53 * scale
-            let candH: CGFloat = 48 * scale
-            let shortH: CGFloat = 46 * scale
+            let keyH: CGFloat = 48 * scale
+            let candH: CGFloat = 43 * scale
+            let shortH: CGFloat = 41 * scale
             return topBarHeight + statusHeight + candH
                 + (shortH + gap) * 2
                 + CGFloat(keyRows.count) * (keyH + gap) + gap * 3
@@ -547,9 +548,9 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                 guardCount += 1
             }
         }
-        let keyHeight: CGFloat = 53 * fitScale
-        let candidateHeight: CGFloat = 48 * fitScale
-        let shortcutHeight: CGFloat = 46 * fitScale   // 编辑栏、终端栏各一行
+        let keyHeight: CGFloat = 48 * fitScale
+        let candidateHeight: CGFloat = 43 * fitScale
+        let shortcutHeight: CGFloat = 41 * fitScale   // 编辑栏、终端栏各一行
         let height = layoutHeight(fitScale)
 
         let oldOrigin = panel?.frame.origin
@@ -593,7 +594,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         closeBtn.onPress = { [weak self] in self?.closeKeyboard() }
         let minBtn = topButton("— 收起", minW, NSColor(white: 0.85, alpha: 1), .black, 19)
         minBtn.onPress = { [weak self] in self?.minimizeKeyboard() }
-        let sizeBtn = topButton(s > 1.05 ? "变小" : "变大", sizeW,
+        let sizeBtn = topButton(s > 1.04 ? "变小" : "变大", sizeW,
                                 NSColor(white: 0.85, alpha: 1), .black, 17)
         sizeBtn.onPress = { [weak self] in self?.toggleSize() }
         let dockBtn = topButton(docked ? "悬浮" : "停靠底部", dockW,
@@ -630,7 +631,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                 root.addSubview(btn)
             }
         }
-        shortcutRow(editShortcuts, background: .systemIndigo, fontSize: 19)
+        shortcutRow(editShortcuts, background: .systemIndigo, fontSize: 16)
         shortcutRow(terminalShortcuts, background: NSColor(white: 0.25, alpha: 1),
                     fontSize: 16)
 
@@ -645,7 +646,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
             let x = gap + CGFloat(index) * (candUnit + gap)
             let btn = makeButton(title: def.0,
                                  frame: NSRect(x: x, y: y, width: candUnit, height: candidateHeight - gap),
-                                 background: NSColor.systemTeal, foreground: .white, fontSize: 17)
+                                 background: NSColor.systemTeal, foreground: .white, fontSize: 16)
             let code = def.1
             btn.onPress = { [weak self] in self?.sendKey(code) }
             root.addSubview(btn)
@@ -664,7 +665,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                     background: isModifier || def.action == "ime"
                         ? NSColor(white: 0.82, alpha: 1) : .white,
                     foreground: .black,
-                    fontSize: def.label.count > 3 ? 16 : 22)
+                    fontSize: def.label.count > 3 ? 15 : 20)
                 btn.repeatable = def.repeatable
                 let captured = def
                 btn.onPress = { [weak self] in self?.handleKey(captured) }
@@ -805,7 +806,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     }
 
     private func toggleSize() {
-        scale = scale > 1.05 ? 1.0 : 1.18
+        scale = scale > 1.04 ? 1.0 : 1.08
         buildKeyboard()
         if shouldShowKeyboard { showKeyboard() }
     }
