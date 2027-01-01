@@ -117,7 +117,10 @@ final class CapsuleButton: NSButton {
     override func mouseDown(with event: NSEvent) {
         isHighlighted = true
         onPress?()
-        while let next = window?.nextEvent(matching: [.leftMouseUp, .leftMouseDragged]) {
+        let deadline = Date(timeIntervalSinceNow: 3)
+        while Date() < deadline, NSEvent.pressedMouseButtons != 0,
+              let next = window?.nextEvent(matching: [.leftMouseUp, .leftMouseDragged],
+                                           until: deadline, inMode: .eventTracking, dequeue: true) {
             if next.type == .leftMouseUp { break }
         }
         isHighlighted = false
