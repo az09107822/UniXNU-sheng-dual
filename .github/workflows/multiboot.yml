@@ -75,7 +75,7 @@ permissions:
 
 concurrency:
   group: multiboot-${{ github.ref }}-${{ inputs.os }}-${{ inputs.page_size }}-${{ inputs.ram }}
-  cancel-in-progress: true
+  cancel-in-progress: false  # 新构建不取消正在交付的构建
 
 jobs:
   multiboot:
@@ -577,6 +577,15 @@ jobs:
           done
           ls esp-bundle/EFI/UniXNU/Payloads/ | grep -qi 'data\.dbr\|scratch-data' || { echo "ESP bundle missing data seed (data.dbr/scratch-data) in Payloads" >&2; exit 1; }
           grep -q 'MieJianguo' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml missing MieJianguo title" >&2; exit 1; }
+          grep -Eq '^timeout = (2[0-9]|[3-9][0-9])' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml timeout<20: 新seed首次开机来不及选Initialize会黑屏" >&2; exit 1; }
+          grep -q 'action = "android"' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml missing android entry" >&2; exit 1; }
+          grep -q 'action = "fastboot"' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml missing fastboot entry" >&2; exit 1; }
+          if [ "${{ inputs.include_tools }}" = "true" ]; then
+            test -s esp-bundle/sheng-tools/sheng-tools.zip || { echo "ESP bundle missing sheng-tools.zip" >&2; exit 1; }
+            test -s esp-bundle/sheng-tools/sheng-tools.zip.sha256 || { echo "ESP bundle missing sheng-tools.zip.sha256" >&2; exit 1; }
+            test -s esp-bundle/sheng-tools/macos-first-setup.sh || { echo "ESP bundle missing macos-first-setup.sh" >&2; exit 1; }
+          fi
+          test ! -d esp-bundle/EFI/EFI || { echo "ESP bundle has nested EFI/EFI" >&2; exit 1; }
           find esp-bundle -type f | sort
 
       # Upload the ESP bundle (and UEFI selector) BEFORE the long/fragile
