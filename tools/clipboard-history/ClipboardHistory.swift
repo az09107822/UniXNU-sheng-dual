@@ -182,6 +182,7 @@ func preview(of s: String) -> String {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    func applicationWillTerminate(_ n: Notification) { timer?.invalidate() } // 退出停定时器降耗电
     private var statusItem: NSStatusItem!
     private var timer: Timer?
     private var history: [String] = []          // 最新在最前
