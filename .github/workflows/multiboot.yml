@@ -181,6 +181,9 @@ jobs:
             --device device \
             --macos-part "${{ inputs.macos_part_label }}"
 
+      - name: inject first-boot agent into Data seed
+        run: python3 device/scripts/patch-core-seed.py --unixnu UniXNU --device device
+
       - name: select Xcode
         run: |
           XCODE_DEV=""
@@ -267,7 +270,7 @@ jobs:
           seed = sys.argv[1].lower()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('seed=' + seed + '\n')
-              out.write('key=data-seed-v3-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
+              out.write('key=data-seed-v4-shengfb-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
           PY
 
       - uses: actions/cache@v4
