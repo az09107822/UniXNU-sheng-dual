@@ -273,7 +273,7 @@ tools_commit_of() {
   sed -n 's/^commit: //p' "$1/VERSION.txt" | head -n 1
 }
 quit_running_tools() {
-  for _app in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard" "截图取字" "切到安卓"; do
+  for _app in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard" "截图取字" "切到安卓" "平板助手" "音效引擎"; do
     osascript -e "tell application \"$_app\" to quit" >/dev/null 2>&1 || true
   done
   # 轮询进程真消失（最多 5 秒）；没消失返回非零，调用方中止覆盖安装，
@@ -281,7 +281,7 @@ quit_running_tools() {
   _waited=0
   while [ "$_waited" -lt 5 ]; do
     _alive=0
-    for _app in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard" "截图取字" "切到安卓"; do
+    for _app in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard" "截图取字" "切到安卓" "平板助手" "音效引擎"; do
       if pgrep -f "$HOME/sheng-tools/$_app.app/Contents/MacOS/" >/dev/null 2>&1; then _alive=1; fi
     done
     [ "$_alive" -eq 0 ] && return 0
@@ -386,7 +386,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
       if [ -d "$TMP_UNZIP/sheng-tools" ]; then TOOLS_SRC_DIR="$TMP_UNZIP/sheng-tools"; else TOOLS_SRC_DIR="$TMP_UNZIP"; fi
       NEW_COMMIT=$(tools_commit_of "$TOOLS_SRC_DIR")
       OLD_COMMIT=$(tools_commit_of "$TOOLS_DEST")
-      if [ "$FORCE_INSTALL_TOOLS" != "1" ] && [ -n "$NEW_COMMIT" ] && [ "$NEW_COMMIT" = "$OLD_COMMIT" ] && [ -d "$TOOLS_DEST/控制胶囊.app" ] && [ -d "$TOOLS_DEST/ShengVirtualKeyboard.app" ] && [ -d "$TOOLS_DEST/状态小助手.app" ] && [ -d "$TOOLS_DEST/剪贴板历史.app" ]; then
+      if [ "$FORCE_INSTALL_TOOLS" != "1" ] && [ -n "$NEW_COMMIT" ] && [ "$NEW_COMMIT" = "$OLD_COMMIT" ] && [ -d "$TOOLS_DEST/控制胶囊.app" ] && [ -d "$TOOLS_DEST/ShengVirtualKeyboard.app" ] && [ -d "$TOOLS_DEST/状态小助手.app" ] && [ -d "$TOOLS_DEST/剪贴板历史.app" ] && [ -d "$TOOLS_DEST/平板助手.app" ] && [ -d "$TOOLS_DEST/音效引擎.app" ]; then
         echo "已装的工具包和这个包是同一版（commit $NEW_COMMIT），跳过安装。想强制重装：FORCE_INSTALL_TOOLS=1 再运行。"
       else
         if install_tools_dir "$TOOLS_SRC_DIR"; then
@@ -416,7 +416,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
 
   if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
     # FAT32/下载过来的文件可能丢可执行权限、带隔离标记，统一修好
-    chmod +x "$TOOLS_DEST"/*.sh "$TOOLS_DEST"/lan-drop/start.sh "$TOOLS_DEST"/esp-ota/*.sh 2>/dev/null || true
+    chmod +x "$TOOLS_DEST"/*.sh "$TOOLS_DEST"/oppo-adapt/*.sh "$TOOLS_DEST"/lan-drop/start.sh "$TOOLS_DEST"/esp-ota/*.sh 2>/dev/null || true
     for app in "$TOOLS_DEST"/*.app; do
       chmod +x "$app"/Contents/MacOS/* 2>/dev/null || true
     done
@@ -471,6 +471,14 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
   fi
 fi
 
+# swap/指纹重试：首次开机工具包刚装好，前面段落跑时 oppo-adapt 脚本还不存在，
+# 现在补跑一次（幂等），保证清数据重装第一次开机就生效。
+if [ "$ENABLE_SWAP" = "1" ] && [ -f "$HOME/sheng-tools/oppo-adapt/swap.sh" ]; then
+  sh "$HOME/sheng-tools/oppo-adapt/swap.sh" enable || echo "⚠️ swap 这次没开起来，不影响进桌面，稍后跑 swap.sh enable 重试。" >&2
+fi
+if [ "$ENABLE_FINGERPRINT" = "1" ] && [ -f "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" ]; then
+  sh "$HOME/sheng-tools/oppo-adapt/fingerprint.sh" enable-sudo || echo "sudo 指纹授权没开成，不影响使用（账号已免密码）。"
+fi
 # 壁纸重试：工具包刚装好时 wallpaper.jpg 才在 ~/sheng-tools 出现
 if [ "$ENABLE_WALLPAPER" = "1" ] && [ -f "$HOME/sheng-tools/wallpaper.jpg" ] && [ ! -f "$HOME/Pictures/MieJianguo-wallpaper.jpg" ]; then
   mkdir -p "$HOME/Pictures"
