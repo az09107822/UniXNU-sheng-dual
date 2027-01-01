@@ -197,7 +197,9 @@ if case "$(defaults read org.unixnu.sheng.dock backed-up 2>/dev/null || echo 0)"
   defaults write org.unixnu.sheng.dock backed-up -bool true 2>/dev/null || true
 fi
 # 已应用过就不再覆盖用户后来改的 Dock 设置（重跑 setup 不打架）
+DOCK_FRESH=0
 if [ "$(defaults read org.unixnu.sheng.dock applied 2>/dev/null || echo 0)" != "1" ]; then
+DOCK_FRESH=1
 defaults write com.apple.dock magnification -bool false 2>/dev/null || true
 defaults write com.apple.dock tilesize -int 48 2>/dev/null || true
 defaults write com.apple.dock largesize -int 48 2>/dev/null || true
@@ -207,8 +209,11 @@ defaults write com.apple.dock mineffect -string scale 2>/dev/null || true
 defaults write org.unixnu.sheng.dock applied -bool true 2>/dev/null || true
 fi
 check_default org.unixnu.sheng.dock applied "1" "Dock优化默认开"
+# 用户后来改 Dock 不算失败：只在本次新应用时校验数值
+if [ "$DOCK_FRESH" = "1" ]; then
 check_default com.apple.dock magnification "0" "Dock放大关(官方workaround)"
 check_default com.apple.dock tilesize "48" "Dock图标48"
+fi
 # 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
 # 这里写用户偏好120，清数据重装后first-boot重跑仍默认120。144是OPPO OLED规格，
 # 本机LCD硬超有花屏/烧屏风险，不设。平板助手可切60/90/120。
@@ -337,12 +342,25 @@ install_tools_dir() { # $1=源目录
       mv "$HOME/sheng-tools.first-backup" "$HOME/sheng-tools.first-backup.noindex" 2>/dev/null || true
     fi
     # 脚本就在 ~/sheng-tools 里跑时不能删自己所在目录，退回合并拷贝
-    if [ "${SCRIPT_DIR:-}" != "$TOOLS_DEST" ]; then
-      rm -rf "$TOOLS_DEST"
+  fi
+  # 原子安装：先装临时目录校验，成功才交换；失败旧工具保留
+  _stage="$HOME/.sheng-tools.stage.$$"
+  rm -rf "$_stage"; mkdir -p "$_stage"
+  if ! { ditto "$1" "$_stage" 2>/dev/null || cp -R "$1"/. "$_stage"/; }; then
+    rm -rf "$_stage"; echo "⚠️ 工具拷贝失败，旧工具保留未动。" >&2; return 1
+  fi
+  ls "$_stage"/*.app >/dev/null 2>&1 || { rm -rf "$_stage"; echo "⚠️ 新工具包里没有 app，旧工具保留。" >&2; return 1; }
+  if [ "${SCRIPT_DIR:-}" = "$TOOLS_DEST" ]; then
+    ditto "$_stage" "$TOOLS_DEST" 2>/dev/null || cp -R "$_stage"/. "$TOOLS_DEST"/
+    rm -rf "$_stage"
+  else
+    rm -rf "$TOOLS_DEST.prev"
+    [ -d "$TOOLS_DEST" ] && mv "$TOOLS_DEST" "$TOOLS_DEST.prev"
+    if mv "$_stage" "$TOOLS_DEST"; then rm -rf "$TOOLS_DEST.prev"; else
+      [ -d "$TOOLS_DEST.prev" ] && mv "$TOOLS_DEST.prev" "$TOOLS_DEST"
+      echo "⚠️ 工具交换失败，已恢复旧工具。" >&2; return 1
     fi
   fi
-  mkdir -p "$TOOLS_DEST"
-  ditto "$1" "$TOOLS_DEST" 2>/dev/null || cp -R "$1"/. "$TOOLS_DEST"/
 }
 
 # --- 工具包自动安装（已编译好的 sheng-tools）--------------------------------

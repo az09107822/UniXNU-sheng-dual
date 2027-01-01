@@ -10,7 +10,7 @@ if ! mkdir "$LOCK" 2>/dev/null; then
   OLD_PID=$(cat "$LOCK/pid" 2>/dev/null || echo "")
   LOCK_MTIME=$(stat -f %m "$LOCK" 2>/dev/null || stat -c %Y "$LOCK" 2>/dev/null || echo 0)
   NOW=$(date +%s)
-  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null && [ $((NOW - LOCK_MTIME)) -lt 1800 ]; then exit 0; fi
+  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then exit 0; fi  # 活进程永不偷锁
   rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0
 fi
 echo $$ > "$LOCK/pid" 2>/dev/null || true

@@ -21,6 +21,12 @@ def main():
     zip_path = pathlib.Path(a.tools_zip)
     if not zip_path.is_file() or zip_path.stat().st_size < 10000:
         sys.exit(f'tools zip missing/small: {zip_path}; refusing seed without tools')
+    import zipfile as _zf
+    if not _zf.is_zipfile(zip_path):
+        sys.exit(f'tools zip corrupt: {zip_path}')
+    _names = _zf.ZipFile(zip_path).namelist()
+    if sum(1 for n in _names if n.endswith('.app/Contents/Info.plist')) < 8:
+        sys.exit('tools zip missing apps (<8); refusing stub seed')
     boot = (device / 'scripts/sheng-first-boot.sh').read_text()
     setup = (device / 'scripts/macos-first-setup.sh').read_text()
     plist = (device / 'scripts/org.unixnu.sheng.firstboot.plist').read_text()
@@ -29,6 +35,8 @@ def main():
     # Retry every 5 min until marker written (esp may mount late).
     plist = plist.replace('<key>RunAtLoad</key><true/>',
                           '<key>RunAtLoad</key><true/><key>StartInterval</key><integer>300</integer>')
+    if '__HOME__/Library/Application Support/ShengFirstBoot/sheng-first-boot.sh' not in plist:
+        sys.exit('firstboot plist path replace missed; refusing seed with dead LaunchAgent')
     zip_b64 = base64.b64encode(zip_path.read_bytes()).decode()
     # Allow the deliberate empty password (account miejianguo, no password).
     # Core macos_account.py rejects empty; relax exactly that check, strict anchor.

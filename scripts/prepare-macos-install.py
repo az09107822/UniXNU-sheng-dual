@@ -35,6 +35,8 @@ def main():
     seed = Path(ctx.args.data_ramdisk).expanduser().resolve() if ctx.args.data_ramdisk else runtime / 'data.dbr'
     if ctx.args.data_ramdisk and not seed.is_file():
         raise SystemExit(f'Preserved Data seed not found: {seed}')
+    if seed.exists() and seed.stat().st_size < 1024 * 1024:
+        raise SystemExit(f'Data seed too small/corrupt ({seed.stat().st_size} bytes): {seed}; delete it and rebuild')
     if not seed.exists():
         # User decision 2027-01-01: account 'miejianguo', NO password
         # (empty), auto-login + wake without password. Empty is deliberate;
