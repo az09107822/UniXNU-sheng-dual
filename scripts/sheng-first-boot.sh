@@ -5,14 +5,22 @@
 # 装好后写标记并自我停用。找不到工具包时不写标记，下次登录再试。
 set -u
 LOCK="$HOME/.sheng-first-boot.lock"
-mkdir "$LOCK" 2>/dev/null || exit 0
-trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
+# Stale-lock steal: power loss/kill during install must not block forever.
+if ! mkdir "$LOCK" 2>/dev/null; then
+  OLD_PID=$(cat "$LOCK/pid" 2>/dev/null || echo "")
+  LOCK_MTIME=$(stat -f %m "$LOCK" 2>/dev/null || stat -c %Y "$LOCK" 2>/dev/null || echo 0)
+  NOW=$(date +%s)
+  if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null && [ $((NOW - LOCK_MTIME)) -lt 1800 ]; then exit 0; fi
+  rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || exit 0
+fi
+echo $$ > "$LOCK/pid" 2>/dev/null || true
+trap 'rm -rf "$LOCK" 2>/dev/null || true' EXIT
 MARKER="$HOME/.sheng-first-boot-done"
 LOG="$HOME/Library/Logs/sheng-first-boot.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 exec >>"$LOG" 2>&1 || true
 echo "=== $(date) sheng-first-boot ==="
-if [ -f "$MARKER" ] && ls "$HOME/sheng-tools"/*.app >/dev/null 2>&1; then echo "已完成，跳过。"; exit 0; fi
+if [ -f "$MARKER" ] && [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ] && [ -d "$HOME/sheng-tools/状态小助手.app" ] && [ -d "$HOME/sheng-tools/剪贴板历史.app" ]; then echo "已完成，跳过。"; exit 0; fi
 # 主动挂载 esp
 if [ ! -d /Volumes/SHENGESP ] && command -v diskutil >/dev/null 2>&1; then
   ESP_DEV=$(diskutil list 2>/dev/null | awk '/SHENGESP/ {print $NF; exit}')

@@ -248,7 +248,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
       if [ -d "$TMP_UNZIP/sheng-tools" ]; then TOOLS_SRC_DIR="$TMP_UNZIP/sheng-tools"; else TOOLS_SRC_DIR="$TMP_UNZIP"; fi
       NEW_COMMIT=$(tools_commit_of "$TOOLS_SRC_DIR")
       OLD_COMMIT=$(tools_commit_of "$TOOLS_DEST")
-      if [ "$FORCE_INSTALL_TOOLS" != "1" ] && [ -n "$NEW_COMMIT" ] && [ "$NEW_COMMIT" = "$OLD_COMMIT" ]; then
+      if [ "$FORCE_INSTALL_TOOLS" != "1" ] && [ -n "$NEW_COMMIT" ] && [ "$NEW_COMMIT" = "$OLD_COMMIT" ] && [ -d "$TOOLS_DEST/控制胶囊.app" ] && [ -d "$TOOLS_DEST/ShengVirtualKeyboard.app" ] && [ -d "$TOOLS_DEST/状态小助手.app" ] && [ -d "$TOOLS_DEST/剪贴板历史.app" ]; then
         echo "已装的工具包和这个包是同一版（commit $NEW_COMMIT），跳过安装。想强制重装：FORCE_INSTALL_TOOLS=1 再运行。"
       else
         quit_running_tools
@@ -323,7 +323,9 @@ done
 echo "完成。工具已打开；注销重新登录（或重启）后开机自动出现。"
 
 # 安装首次登录自动 agent：以后重刷/清数据后第一次登录自动装工具（装好自我停用）
-if [ -f "$HOME/sheng-tools/sheng-first-boot.sh" ] && [ -f "$HOME/sheng-tools/org.unixnu.sheng.firstboot.plist" ]; then
+if [ -f "$HOME/Library/Application Support/ShengFirstBoot/sheng-first-boot.sh" ]; then
+  echo "seed 内嵌首次登录 agent 已存在，不覆盖（保留每 5 分钟重试）。"
+elif [ -f "$HOME/sheng-tools/sheng-first-boot.sh" ] && [ -f "$HOME/sheng-tools/org.unixnu.sheng.firstboot.plist" ]; then
   mkdir -p "$HOME/Library/LaunchAgents"
   sed "s|__HOME__|$HOME|g" "$HOME/sheng-tools/org.unixnu.sheng.firstboot.plist" \
     > "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
