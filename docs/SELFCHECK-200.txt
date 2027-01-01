@@ -1,267 +1,2567 @@
-merged-upload SELFCHECK: 265/265 PASS (base main e76d19e, swap cap 32GiB)
-
-001 PASS file exists board.toml
-002 PASS file nonempty board.toml
-003 PASS file exists docs/REFRESH.md
-004 PASS file nonempty docs/REFRESH.md
-005 PASS file exists docs/REPO-INDEPENDENT.md
-006 PASS file nonempty docs/REPO-INDEPENDENT.md
-007 PASS file exists docs/AUDIO.md
-008 PASS file nonempty docs/AUDIO.md
-009 PASS file exists docs/SWAP.md
-010 PASS file nonempty docs/SWAP.md
-011 PASS file exists scripts/macos-first-setup.sh
-012 PASS file nonempty scripts/macos-first-setup.sh
-013 PASS file exists scripts/sheng-doctor.sh
-014 PASS file nonempty scripts/sheng-doctor.sh
-015 PASS file exists scripts/sheng-first-boot.sh
-016 PASS file nonempty scripts/sheng-first-boot.sh
-017 PASS file exists scripts/build-sheng-tools.sh
-018 PASS file nonempty scripts/build-sheng-tools.sh
-019 PASS file exists scripts/oppo-adapt/refresh.sh
-020 PASS file nonempty scripts/oppo-adapt/refresh.sh
-021 PASS file exists scripts/oppo-adapt/audio.sh
-022 PASS file nonempty scripts/oppo-adapt/audio.sh
-023 PASS file exists scripts/oppo-adapt/swap.sh
-024 PASS file nonempty scripts/oppo-adapt/swap.sh
-025 PASS file exists tools/tablet-helper/TabletHelper.swift
-026 PASS file nonempty tools/tablet-helper/TabletHelper.swift
-027 PASS file exists tools/audio-eq/AudioEQ.swift
-028 PASS file nonempty tools/audio-eq/AudioEQ.swift
-029 PASS file exists tools/audio-eq/README.md
-030 PASS file nonempty tools/audio-eq/README.md
-031 PASS file exists tools/audio-eq/build.sh
-032 PASS file nonempty tools/audio-eq/build.sh
-033 PASS file exists .github/workflows/multiboot.yml
-034 PASS file nonempty .github/workflows/multiboot.yml
-035 PASS sh -n scripts/macos-first-setup.sh
-036 PASS shebang scripts/macos-first-setup.sh
-037 PASS sh -n scripts/sheng-doctor.sh
-038 PASS shebang scripts/sheng-doctor.sh
-039 PASS sh -n scripts/sheng-first-boot.sh
-040 PASS shebang scripts/sheng-first-boot.sh
-041 PASS sh -n scripts/build-sheng-tools.sh
-042 PASS shebang scripts/build-sheng-tools.sh
-043 PASS sh -n scripts/oppo-adapt/refresh.sh
-044 PASS shebang scripts/oppo-adapt/refresh.sh
-045 PASS sh -n scripts/oppo-adapt/audio.sh
-046 PASS shebang scripts/oppo-adapt/audio.sh
-047 PASS sh -n scripts/oppo-adapt/swap.sh
-048 PASS shebang scripts/oppo-adapt/swap.sh
-049 PASS sh -n tools/audio-eq/build.sh
-050 PASS shebang tools/audio-eq/build.sh
-051 PASS board.toml parses
-052 PASS multiboot.yml YAML parses
-053 PASS scripts/macos-first-setup.sh contains org.unixnu.sheng.refresh
-054 PASS scripts/macos-first-setup.sh contains rate
-055 PASS scripts/macos-first-setup.sh contains 120
-056 PASS scripts/macos-first-setup.sh contains org.unixnu.sheng.audio
-057 PASS scripts/macos-first-setup.sh contains movie
-058 PASS scripts/macos-first-setup.sh contains enabled
-059 PASS scripts/macos-first-setup.sh contains org.unixnu.sheng.swap
-060 PASS scripts/macos-first-setup.sh contains cap_gib
-061 PASS scripts/macos-first-setup.sh contains 32
-062 PASS scripts/macos-first-setup.sh contains ENABLE_SWAP
-063 PASS scripts/macos-first-setup.sh contains swap.sh
-064 PASS scripts/macos-first-setup.sh contains 平板助手
-065 PASS scripts/macos-first-setup.sh contains 音效引擎
-066 PASS scripts/macos-first-setup.sh contains LOGIN_APPS
-067 PASS scripts/macos-first-setup.sh contains OPEN_APPS
-068 PASS scripts/macos-first-setup.sh contains check_default
-069 PASS scripts/sheng-doctor.sh contains 刷新率
-070 PASS scripts/sheng-doctor.sh contains 120
-071 PASS scripts/sheng-doctor.sh contains 音效预设
-072 PASS scripts/sheng-doctor.sh contains engineState
-073 PASS scripts/sheng-doctor.sh contains swap
-074 PASS scripts/sheng-doctor.sh contains dynamic_pager
-075 PASS scripts/sheng-doctor.sh contains vm_volume
-076 PASS scripts/sheng-doctor.sh contains swap_pref
-077 PASS scripts/sheng-doctor.sh contains cap_gib
-078 PASS scripts/sheng-doctor.sh contains 32GiB
-079 PASS scripts/sheng-doctor.sh contains charger
-080 PASS scripts/sheng-doctor.sh contains PD
-081 PASS scripts/sheng-doctor.sh contains system_installd
-082 PASS scripts/sheng-doctor.sh contains 开机时长
-083 PASS tools/tablet-helper/TabletHelper.swift contains cycleRefresh
-084 PASS tools/tablet-helper/TabletHelper.swift contains 120/90/60
-085 PASS tools/tablet-helper/TabletHelper.swift contains cycleAudio
-086 PASS tools/tablet-helper/TabletHelper.swift contains toggleAudioEngine
-087 PASS tools/tablet-helper/TabletHelper.swift contains movie
-088 PASS tools/tablet-helper/TabletHelper.swift contains music
-089 PASS tools/tablet-helper/TabletHelper.swift contains voice
-090 PASS tools/tablet-helper/TabletHelper.swift contains night
-091 PASS tools/tablet-helper/TabletHelper.swift contains flat
-092 PASS tools/tablet-helper/TabletHelper.swift contains org.unixnu.sheng.audio
-093 PASS tools/tablet-helper/TabletHelper.swift contains 音效预设
-094 PASS tools/tablet-helper/TabletHelper.swift contains 刷新率
-095 PASS scripts/sheng-first-boot.sh contains 平板助手.app
-096 PASS scripts/sheng-first-boot.sh contains 音效引擎
-097 PASS scripts/sheng-first-boot.sh contains 控制胶囊
-098 PASS scripts/sheng-first-boot.sh contains ShengVirtualKeyboard
-099 PASS scripts/sheng-first-boot.sh contains 状态小助手
-100 PASS scripts/sheng-first-boot.sh contains 剪贴板历史
-101 PASS scripts/sheng-first-boot.sh contains SETUP_RC
-102 PASS scripts/build-sheng-tools.sh contains audio-eq
-103 PASS scripts/build-sheng-tools.sh contains 音效引擎.app
-104 PASS scripts/build-sheng-tools.sh contains oppo-adapt
-105 PASS scripts/build-sheng-tools.sh contains cp 
-106 PASS scripts/build-sheng-tools.sh contains chmod +x
-107 PASS .github/workflows/multiboot.yml contains retention-days: 30
-108 PASS .github/workflows/multiboot.yml contains publish_release
-109 PASS .github/workflows/multiboot.yml contains contents: write
-110 PASS .github/workflows/multiboot.yml contains SHA256SUMS
-111 PASS .github/workflows/multiboot.yml contains menu_timeout
-112 PASS .github/workflows/multiboot.yml contains init_data
-113 PASS .github/workflows/multiboot.yml contains include_tools
-114 PASS board.toml contains vsync=120
-115 PASS board.toml contains vsync-fixed=1
-116 PASS board.toml contains ucsi-delay=5
-117 PASS board.toml contains log-power=1
-118 PASS board.toml contains NT36532E
-119 PASS board.toml contains aks-keybag=0
-120 PASS scripts/oppo-adapt/swap.sh contains CAP_GIB=${SHENG_SWAP_CAP_GIB:-32}
-121 PASS scripts/oppo-adapt/swap.sh contains MIN_FREE_GIB=64
-122 PASS scripts/oppo-adapt/swap.sh contains dynamic_pager
-123 PASS scripts/oppo-adapt/swap.sh contains status
-124 PASS scripts/oppo-adapt/swap.sh contains enable
-125 PASS scripts/oppo-adapt/swap.sh contains disable
-126 PASS scripts/oppo-adapt/swap.sh contains 900GiB
-127 PASS scripts/oppo-adapt/swap.sh contains 按需增长
-128 PASS scripts/oppo-adapt/swap.sh contains 防爆盘
-129 PASS scripts/oppo-adapt/refresh.sh contains 120
-130 PASS scripts/oppo-adapt/refresh.sh contains 90
-131 PASS scripts/oppo-adapt/refresh.sh contains 60
-132 PASS scripts/oppo-adapt/audio.sh contains movie
-133 PASS scripts/oppo-adapt/audio.sh contains music
-134 PASS scripts/oppo-adapt/audio.sh contains voice
-135 PASS scripts/oppo-adapt/audio.sh contains night
-136 PASS scripts/oppo-adapt/audio.sh contains flat
-137 PASS tools/audio-eq/AudioEQ.swift contains movie
-138 PASS tools/audio-eq/AudioEQ.swift contains music
-139 PASS tools/audio-eq/AudioEQ.swift contains voice
-140 PASS tools/audio-eq/AudioEQ.swift contains night
-141 PASS tools/audio-eq/AudioEQ.swift contains flat
-142 PASS tools/audio-eq/AudioEQ.swift contains org.unixnu.sheng.audio
-143 PASS docs/SWAP.md contains 32GiB
-144 PASS docs/SWAP.md contains 900GiB
-145 PASS docs/SWAP.md contains 64GiB
-146 PASS docs/SWAP.md contains 按需增长
-147 PASS docs/SWAP.md contains dynamic_pager
-148 PASS docs/REFRESH.md contains 120
-149 PASS docs/REFRESH.md contains 144
-150 PASS docs/AUDIO.md contains movie
-151 PASS docs/AUDIO.md contains 48kHz
-152 PASS docs/REPO-INDEPENDENT.md contains 30
-153 PASS absent stale cap_gib -int 8
-154 PASS absent stale CAP_GIB:-8
-155 PASS absent stale 动态上限 8GiB
-156 PASS absent stale 动态上限8GiB
-157 PASS absent stale vsync=144
-158 PASS no PAT in workflow
-159 PASS publish_release default false
-160 PASS root-storage retention 1 intentional count==1
-161 PASS retention 30 count>=3
-162 PASS tools/tablet-helper/TabletHelper.swift braces balanced
-163 PASS tools/tablet-helper/TabletHelper.swift parens near-balanced (strings)
-164 PASS tools/audio-eq/AudioEQ.swift braces balanced
-165 PASS tools/audio-eq/AudioEQ.swift parens near-balanced (strings)
-166 PASS board.toml lines>5
-167 PASS board.toml no NUL
-168 PASS docs/REFRESH.md lines>5
-169 PASS docs/REFRESH.md no NUL
-170 PASS docs/REPO-INDEPENDENT.md lines>5
-171 PASS docs/REPO-INDEPENDENT.md no NUL
-172 PASS docs/AUDIO.md lines>5
-173 PASS docs/AUDIO.md no NUL
-174 PASS docs/SWAP.md lines>5
-175 PASS docs/SWAP.md no NUL
-176 PASS scripts/macos-first-setup.sh lines>5
-177 PASS scripts/macos-first-setup.sh no NUL
-178 PASS scripts/sheng-doctor.sh lines>5
-179 PASS scripts/sheng-doctor.sh no NUL
-180 PASS scripts/sheng-first-boot.sh lines>5
-181 PASS scripts/sheng-first-boot.sh no NUL
-182 PASS scripts/build-sheng-tools.sh lines>5
-183 PASS scripts/build-sheng-tools.sh no NUL
-184 PASS scripts/oppo-adapt/refresh.sh lines>5
-185 PASS scripts/oppo-adapt/refresh.sh no NUL
-186 PASS scripts/oppo-adapt/audio.sh lines>5
-187 PASS scripts/oppo-adapt/audio.sh no NUL
-188 PASS scripts/oppo-adapt/swap.sh lines>5
-189 PASS scripts/oppo-adapt/swap.sh no NUL
-190 PASS tools/tablet-helper/TabletHelper.swift lines>5
-191 PASS tools/tablet-helper/TabletHelper.swift no NUL
-192 PASS tools/audio-eq/AudioEQ.swift lines>5
-193 PASS tools/audio-eq/AudioEQ.swift no NUL
-194 PASS tools/audio-eq/README.md lines>5
-195 PASS tools/audio-eq/README.md no NUL
-196 PASS tools/audio-eq/build.sh lines>5
-197 PASS tools/audio-eq/build.sh no NUL
-198 PASS .github/workflows/multiboot.yml lines>5
-199 PASS .github/workflows/multiboot.yml no NUL
-200 PASS docs/REFRESH.md has 真机验证
-201 PASS docs/AUDIO.md has 真机验证
-202 PASS docs/SWAP.md has 真机验证
-203 PASS swap cap 32 = 2x RAM
-204 PASS min free 64 = cap+32
-205 PASS 900-32 reserve huge
-206 PASS doctor conclusion swap 已启用
-207 PASS doctor conclusion swap 还没启用
-208 PASS doctor conclusion 刷新率：
-209 PASS doctor conclusion 音效
-210 PASS first-setup check swap默认开
-211 PASS first-setup check swap动态上限32GiB
-212 PASS first-setup check 音效默认movie预设
-213 PASS first-setup check 刷新率默认120Hz锁定
-214 PASS build tools mentions tablet-helper or 平板助手
-215 PASS board.toml sha256 recorded f90ac854
-216 PASS board.toml utf8 decodable
-217 PASS board.toml ends newline or md
-218 PASS docs/REFRESH.md sha256 recorded 5ccb022b
-219 PASS docs/REFRESH.md utf8 decodable
-220 PASS docs/REFRESH.md ends newline or md
-221 PASS docs/REPO-INDEPENDENT.md sha256 recorded 44fbdea5
-222 PASS docs/REPO-INDEPENDENT.md utf8 decodable
-223 PASS docs/REPO-INDEPENDENT.md ends newline or md
-224 PASS docs/AUDIO.md sha256 recorded a4aeb77f
-225 PASS docs/AUDIO.md utf8 decodable
-226 PASS docs/AUDIO.md ends newline or md
-227 PASS docs/SWAP.md sha256 recorded e14f4066
-228 PASS docs/SWAP.md utf8 decodable
-229 PASS docs/SWAP.md ends newline or md
-230 PASS scripts/macos-first-setup.sh sha256 recorded cf058850
-231 PASS scripts/macos-first-setup.sh utf8 decodable
-232 PASS scripts/macos-first-setup.sh ends newline or md
-233 PASS scripts/sheng-doctor.sh sha256 recorded dd57804c
-234 PASS scripts/sheng-doctor.sh utf8 decodable
-235 PASS scripts/sheng-doctor.sh ends newline or md
-236 PASS scripts/sheng-first-boot.sh sha256 recorded 621def63
-237 PASS scripts/sheng-first-boot.sh utf8 decodable
-238 PASS scripts/sheng-first-boot.sh ends newline or md
-239 PASS scripts/build-sheng-tools.sh sha256 recorded 152772d7
-240 PASS scripts/build-sheng-tools.sh utf8 decodable
-241 PASS scripts/build-sheng-tools.sh ends newline or md
-242 PASS scripts/oppo-adapt/refresh.sh sha256 recorded 42250fa1
-243 PASS scripts/oppo-adapt/refresh.sh utf8 decodable
-244 PASS scripts/oppo-adapt/refresh.sh ends newline or md
-245 PASS scripts/oppo-adapt/audio.sh sha256 recorded cba244c0
-246 PASS scripts/oppo-adapt/audio.sh utf8 decodable
-247 PASS scripts/oppo-adapt/audio.sh ends newline or md
-248 PASS scripts/oppo-adapt/swap.sh sha256 recorded 726dd172
-249 PASS scripts/oppo-adapt/swap.sh utf8 decodable
-250 PASS scripts/oppo-adapt/swap.sh ends newline or md
-251 PASS tools/tablet-helper/TabletHelper.swift sha256 recorded ce51d82c
-252 PASS tools/tablet-helper/TabletHelper.swift utf8 decodable
-253 PASS tools/tablet-helper/TabletHelper.swift ends newline or md
-254 PASS tools/audio-eq/AudioEQ.swift sha256 recorded 0daf018e
-255 PASS tools/audio-eq/AudioEQ.swift utf8 decodable
-256 PASS tools/audio-eq/AudioEQ.swift ends newline or md
-257 PASS tools/audio-eq/README.md sha256 recorded a8f16d7b
-258 PASS tools/audio-eq/README.md utf8 decodable
-259 PASS tools/audio-eq/README.md ends newline or md
-260 PASS tools/audio-eq/build.sh sha256 recorded a7e58cc2
-261 PASS tools/audio-eq/build.sh utf8 decodable
-262 PASS tools/audio-eq/build.sh ends newline or md
-263 PASS .github/workflows/multiboot.yml sha256 recorded 0793179e
-264 PASS .github/workflows/multiboot.yml utf8 decodable
-265 PASS .github/workflows/multiboot.yml ends newline or md
+fingerprint self-check: 2566/2566 PASS
+PASS exists scripts/oppo-adapt/fingerprint.sh
+PASS nonempty scripts/oppo-adapt/fingerprint.sh
+PASS exists scripts/sheng-doctor.sh
+PASS nonempty scripts/sheng-doctor.sh
+PASS exists scripts/macos-first-setup.sh
+PASS nonempty scripts/macos-first-setup.sh
+PASS exists tools/tablet-helper/TabletHelper.swift
+PASS nonempty tools/tablet-helper/TabletHelper.swift
+PASS exists docs/FINGERPRINT.md
+PASS nonempty docs/FINGERPRINT.md
+PASS sh -n scripts/oppo-adapt/fingerprint.sh
+PASS sh -n scripts/sheng-doctor.sh
+PASS sh -n scripts/macos-first-setup.sh
+PASS fp contains fpc1020
+PASS fp contains FPC1020
+PASS fp contains keymint.mbn
+PASS fp contains fpcsheng.mbn
+PASS fp contains bioutil -c
+PASS fp contains bioutil -r
+PASS fp contains bioutil -w -u 1
+PASS fp contains bioutil -w -u 0
+PASS fp contains pam_tid.so
+PASS fp contains sudo_local
+PASS fp contains include.*sudo_local
+PASS fp contains kern.unixnu_fingerprint
+PASS fp contains sheng-biometricd
+PASS fp contains biometrickitd
+PASS fp contains x-apple.systempreferences
+PASS fp contains TouchID-Settings
+PASS fp contains enroll
+PASS fp contains enable-sudo
+PASS fp contains disable-sudo
+PASS fp contains unlock-on
+PASS fp contains unlock-off
+PASS fp contains status
+PASS fp contains root:wheel 0644
+PASS fp contains Secure Enclave
+PASS fp contains Apple Pay
+PASS fp contains 绝不
+PASS fp contains 不联网
+PASS fp contains 电源键
+PASS fp contains 轻触
+PASS fp contains 长按
+PASS fp no curl
+PASS fp no wget
+PASS fp no nc 
+PASS fp no /dev/tcp
+PASS fp no base64
+PASS fp no cat /var/db/sheng-fp
+PASS fp no rm -rf /
+PASS fp no chmod 777
+PASS fp set -u
+PASS fp usage exit2
+PASS fp mktemp
+PASS fp install 0644
+PASS fp grep guard pam
+PASS doctor contains FP_SENSOR
+PASS doctor contains FP_COUNT
+PASS doctor contains FP_KEYMINT
+PASS doctor contains FP_FPC
+PASS doctor contains FP_PAM_TID
+PASS doctor contains kern.unixnu_fingerprint
+PASS doctor contains bioutil -c
+PASS doctor contains keymint.mbn
+PASS doctor contains fpcsheng.mbn
+PASS doctor contains pam_tid
+PASS doctor contains FPC1020
+PASS doctor contains Apple Pay
+PASS doctor keeps charger
+PASS doctor keeps refresh
+PASS doctor keeps swap
+PASS doctor keeps 音效
+PASS doctor keeps system_installd
+PASS doctor keeps thermal
+PASS setup contains ENABLE_FINGERPRINT
+PASS setup contains org.unixnu.sheng.fingerprint
+PASS setup contains bioutil -w -u 1
+PASS setup contains fingerprint.sh
+PASS setup contains enable-sudo
+PASS setup contains check_default org.unixnu.sheng.fingerprint
+PASS setup keeps ENABLE_SWAP
+PASS setup keeps refresh rate
+PASS setup keeps audio preset
+PASS setup keeps askForPassword
+PASS swift contains import LocalAuthentication
+PASS swift contains LAContext
+PASS swift contains canEvaluatePolicy
+PASS swift contains evaluatePolicy
+PASS swift contains deviceOwnerAuthenticationWithBiometrics
+PASS swift contains fingerprint
+PASS swift contains 指纹
+PASS swift contains 电源键
+PASS swift contains Secure Enclave
+PASS swift contains Apple Pay
+PASS swift contains DispatchQueue.main
+PASS swift keeps cycleRefresh
+PASS swift keeps cycleAudio
+PASS swift keeps penStatus
+PASS swift keeps toggleCurtain
+PASS swift keeps onboarding
+PASS swift braces balanced
+PASS swift parens balanced
+PASS swift menu entry
+PASS swift panel entry
+PASS md contains FPC1020
+PASS md contains 侧边指纹
+PASS md contains OPPO
+PASS md contains PIN
+PASS md contains fingerprint=1
+PASS md contains NativeTouchID
+PASS md contains sheng-biometricd
+PASS md contains keymint
+PASS md contains rc=5
+PASS md contains UNIXNU_REQUIRE_FINGERPRINT_TA=1
+PASS md contains Secure Enclave
+PASS md contains Apple Pay
+PASS md contains aks-keybag=0
+PASS md contains miejianguo
+PASS md contains 模板只存本机
+PASS md contains 真机验证
+PASS scripts/sheng-doctor.sh no lines removed (0)
+PASS scripts/sheng-doctor.sh grew
+PASS scripts/macos-first-setup.sh no lines removed (1)
+PASS scripts/macos-first-setup.sh grew
+PASS tools/tablet-helper/TabletHelper.swift no lines removed (2)
+PASS tools/tablet-helper/TabletHelper.swift grew
+PASS scripts/oppo-adapt/fingerprint.sh:1 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:1 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:2 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:2 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:3 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:3 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:4 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:4 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:5 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:5 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:6 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:6 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:7 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:7 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:8 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:8 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:9 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:9 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:10 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:10 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:11 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:11 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:12 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:12 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:13 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:13 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:14 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:14 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:15 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:15 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:16 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:16 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:17 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:17 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:18 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:18 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:19 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:19 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:20 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:20 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:21 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:21 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:22 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:22 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:23 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:23 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:24 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:24 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:25 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:25 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:26 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:26 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:27 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:27 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:28 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:28 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:29 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:29 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:30 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:30 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:31 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:31 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:32 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:32 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:33 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:33 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:34 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:34 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:35 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:35 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:36 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:36 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:37 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:37 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:38 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:38 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:39 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:39 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:40 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:40 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:41 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:41 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:42 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:42 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:43 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:43 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:44 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:44 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:45 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:45 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:46 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:46 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:47 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:47 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:48 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:48 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:49 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:49 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:50 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:50 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:51 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:51 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:52 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:52 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:53 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:53 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:54 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:54 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:55 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:55 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:56 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:56 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:57 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:57 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:58 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:58 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:59 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:59 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:60 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:60 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:61 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:61 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:62 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:62 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:63 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:63 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:64 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:64 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:65 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:65 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:66 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:66 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:67 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:67 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:68 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:68 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:69 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:69 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:70 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:70 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:71 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:71 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:72 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:72 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:73 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:73 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:74 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:74 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:75 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:75 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:76 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:76 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:77 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:77 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:78 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:78 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:79 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:79 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:80 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:80 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:81 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:81 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:82 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:82 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:83 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:83 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:84 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:84 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:85 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:85 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:86 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:86 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:87 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:87 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:88 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:88 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:89 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:89 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:90 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:90 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:91 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:91 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:92 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:92 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:93 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:93 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:94 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:94 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:95 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:95 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:96 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:96 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:97 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:97 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:98 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:98 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:99 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:99 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:100 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:100 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:101 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:101 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:102 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:102 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:103 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:103 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:104 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:104 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:105 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:105 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:106 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:106 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:107 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:107 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:108 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:108 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:109 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:109 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:110 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:110 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:111 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:111 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:112 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:112 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:113 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:113 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:114 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:114 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:115 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:115 len<=220-or-preexisting
+PASS scripts/oppo-adapt/fingerprint.sh:116 no-trailing-ws
+PASS scripts/oppo-adapt/fingerprint.sh:116 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:1 no-trailing-ws
+PASS scripts/sheng-doctor.sh:1 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:2 no-trailing-ws
+PASS scripts/sheng-doctor.sh:2 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:3 no-trailing-ws
+PASS scripts/sheng-doctor.sh:3 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:4 no-trailing-ws
+PASS scripts/sheng-doctor.sh:4 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:5 no-trailing-ws
+PASS scripts/sheng-doctor.sh:5 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:6 no-trailing-ws
+PASS scripts/sheng-doctor.sh:6 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:7 no-trailing-ws
+PASS scripts/sheng-doctor.sh:7 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:8 no-trailing-ws
+PASS scripts/sheng-doctor.sh:8 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:9 no-trailing-ws
+PASS scripts/sheng-doctor.sh:9 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:10 no-trailing-ws
+PASS scripts/sheng-doctor.sh:10 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:11 no-trailing-ws
+PASS scripts/sheng-doctor.sh:11 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:12 no-trailing-ws
+PASS scripts/sheng-doctor.sh:12 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:13 no-trailing-ws
+PASS scripts/sheng-doctor.sh:13 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:14 no-trailing-ws
+PASS scripts/sheng-doctor.sh:14 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:15 no-trailing-ws
+PASS scripts/sheng-doctor.sh:15 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:16 no-trailing-ws
+PASS scripts/sheng-doctor.sh:16 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:17 no-trailing-ws
+PASS scripts/sheng-doctor.sh:17 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:18 no-trailing-ws
+PASS scripts/sheng-doctor.sh:18 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:19 no-trailing-ws
+PASS scripts/sheng-doctor.sh:19 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:20 no-trailing-ws
+PASS scripts/sheng-doctor.sh:20 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:21 no-trailing-ws
+PASS scripts/sheng-doctor.sh:21 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:22 no-trailing-ws
+PASS scripts/sheng-doctor.sh:22 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:23 no-trailing-ws
+PASS scripts/sheng-doctor.sh:23 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:24 no-trailing-ws
+PASS scripts/sheng-doctor.sh:24 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:25 no-trailing-ws
+PASS scripts/sheng-doctor.sh:25 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:26 no-trailing-ws
+PASS scripts/sheng-doctor.sh:26 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:27 no-trailing-ws
+PASS scripts/sheng-doctor.sh:27 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:28 no-trailing-ws
+PASS scripts/sheng-doctor.sh:28 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:29 no-trailing-ws
+PASS scripts/sheng-doctor.sh:29 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:30 no-trailing-ws
+PASS scripts/sheng-doctor.sh:30 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:31 no-trailing-ws
+PASS scripts/sheng-doctor.sh:31 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:32 no-trailing-ws
+PASS scripts/sheng-doctor.sh:32 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:33 no-trailing-ws
+PASS scripts/sheng-doctor.sh:33 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:34 no-trailing-ws
+PASS scripts/sheng-doctor.sh:34 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:35 no-trailing-ws
+PASS scripts/sheng-doctor.sh:35 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:36 no-trailing-ws
+PASS scripts/sheng-doctor.sh:36 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:37 no-trailing-ws
+PASS scripts/sheng-doctor.sh:37 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:38 no-trailing-ws
+PASS scripts/sheng-doctor.sh:38 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:39 no-trailing-ws
+PASS scripts/sheng-doctor.sh:39 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:40 no-trailing-ws
+PASS scripts/sheng-doctor.sh:40 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:41 no-trailing-ws
+PASS scripts/sheng-doctor.sh:41 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:42 no-trailing-ws
+PASS scripts/sheng-doctor.sh:42 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:43 no-trailing-ws
+PASS scripts/sheng-doctor.sh:43 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:44 no-trailing-ws
+PASS scripts/sheng-doctor.sh:44 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:45 no-trailing-ws
+PASS scripts/sheng-doctor.sh:45 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:46 no-trailing-ws
+PASS scripts/sheng-doctor.sh:46 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:47 no-trailing-ws
+PASS scripts/sheng-doctor.sh:47 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:48 no-trailing-ws
+PASS scripts/sheng-doctor.sh:48 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:49 no-trailing-ws
+PASS scripts/sheng-doctor.sh:49 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:50 no-trailing-ws
+PASS scripts/sheng-doctor.sh:50 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:51 no-trailing-ws
+PASS scripts/sheng-doctor.sh:51 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:52 no-trailing-ws
+PASS scripts/sheng-doctor.sh:52 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:53 no-trailing-ws
+PASS scripts/sheng-doctor.sh:53 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:54 no-trailing-ws
+PASS scripts/sheng-doctor.sh:54 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:55 no-trailing-ws
+PASS scripts/sheng-doctor.sh:55 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:56 no-trailing-ws
+PASS scripts/sheng-doctor.sh:56 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:57 no-trailing-ws
+PASS scripts/sheng-doctor.sh:57 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:58 no-trailing-ws
+PASS scripts/sheng-doctor.sh:58 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:59 no-trailing-ws
+PASS scripts/sheng-doctor.sh:59 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:60 no-trailing-ws
+PASS scripts/sheng-doctor.sh:60 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:61 no-trailing-ws
+PASS scripts/sheng-doctor.sh:61 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:62 no-trailing-ws
+PASS scripts/sheng-doctor.sh:62 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:63 no-trailing-ws
+PASS scripts/sheng-doctor.sh:63 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:64 no-trailing-ws
+PASS scripts/sheng-doctor.sh:64 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:65 no-trailing-ws
+PASS scripts/sheng-doctor.sh:65 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:66 no-trailing-ws
+PASS scripts/sheng-doctor.sh:66 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:67 no-trailing-ws
+PASS scripts/sheng-doctor.sh:67 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:68 no-trailing-ws
+PASS scripts/sheng-doctor.sh:68 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:69 no-trailing-ws
+PASS scripts/sheng-doctor.sh:69 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:70 no-trailing-ws
+PASS scripts/sheng-doctor.sh:70 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:71 no-trailing-ws
+PASS scripts/sheng-doctor.sh:71 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:72 no-trailing-ws
+PASS scripts/sheng-doctor.sh:72 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:73 no-trailing-ws
+PASS scripts/sheng-doctor.sh:73 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:74 no-trailing-ws
+PASS scripts/sheng-doctor.sh:74 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:75 no-trailing-ws
+PASS scripts/sheng-doctor.sh:75 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:76 no-trailing-ws
+PASS scripts/sheng-doctor.sh:76 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:77 no-trailing-ws
+PASS scripts/sheng-doctor.sh:77 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:78 no-trailing-ws
+PASS scripts/sheng-doctor.sh:78 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:79 no-trailing-ws
+PASS scripts/sheng-doctor.sh:79 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:80 no-trailing-ws
+PASS scripts/sheng-doctor.sh:80 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:81 no-trailing-ws
+PASS scripts/sheng-doctor.sh:81 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:82 no-trailing-ws
+PASS scripts/sheng-doctor.sh:82 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:83 no-trailing-ws
+PASS scripts/sheng-doctor.sh:83 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:84 no-trailing-ws
+PASS scripts/sheng-doctor.sh:84 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:85 no-trailing-ws
+PASS scripts/sheng-doctor.sh:85 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:86 no-trailing-ws
+PASS scripts/sheng-doctor.sh:86 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:87 no-trailing-ws
+PASS scripts/sheng-doctor.sh:87 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:88 no-trailing-ws
+PASS scripts/sheng-doctor.sh:88 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:89 no-trailing-ws
+PASS scripts/sheng-doctor.sh:89 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:90 no-trailing-ws
+PASS scripts/sheng-doctor.sh:90 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:91 no-trailing-ws
+PASS scripts/sheng-doctor.sh:91 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:92 no-trailing-ws
+PASS scripts/sheng-doctor.sh:92 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:93 no-trailing-ws
+PASS scripts/sheng-doctor.sh:93 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:94 no-trailing-ws
+PASS scripts/sheng-doctor.sh:94 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:95 no-trailing-ws
+PASS scripts/sheng-doctor.sh:95 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:96 no-trailing-ws
+PASS scripts/sheng-doctor.sh:96 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:97 no-trailing-ws
+PASS scripts/sheng-doctor.sh:97 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:98 no-trailing-ws
+PASS scripts/sheng-doctor.sh:98 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:99 no-trailing-ws
+PASS scripts/sheng-doctor.sh:99 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:100 no-trailing-ws
+PASS scripts/sheng-doctor.sh:100 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:101 no-trailing-ws
+PASS scripts/sheng-doctor.sh:101 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:102 no-trailing-ws
+PASS scripts/sheng-doctor.sh:102 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:103 no-trailing-ws
+PASS scripts/sheng-doctor.sh:103 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:104 no-trailing-ws
+PASS scripts/sheng-doctor.sh:104 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:105 no-trailing-ws
+PASS scripts/sheng-doctor.sh:105 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:106 no-trailing-ws
+PASS scripts/sheng-doctor.sh:106 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:107 no-trailing-ws
+PASS scripts/sheng-doctor.sh:107 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:108 no-trailing-ws
+PASS scripts/sheng-doctor.sh:108 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:109 no-trailing-ws
+PASS scripts/sheng-doctor.sh:109 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:110 no-trailing-ws
+PASS scripts/sheng-doctor.sh:110 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:111 no-trailing-ws
+PASS scripts/sheng-doctor.sh:111 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:112 no-trailing-ws
+PASS scripts/sheng-doctor.sh:112 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:113 no-trailing-ws
+PASS scripts/sheng-doctor.sh:113 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:114 no-trailing-ws
+PASS scripts/sheng-doctor.sh:114 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:115 no-trailing-ws
+PASS scripts/sheng-doctor.sh:115 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:116 no-trailing-ws
+PASS scripts/sheng-doctor.sh:116 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:117 no-trailing-ws
+PASS scripts/sheng-doctor.sh:117 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:118 no-trailing-ws
+PASS scripts/sheng-doctor.sh:118 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:119 no-trailing-ws
+PASS scripts/sheng-doctor.sh:119 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:120 no-trailing-ws
+PASS scripts/sheng-doctor.sh:120 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:121 no-trailing-ws
+PASS scripts/sheng-doctor.sh:121 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:122 no-trailing-ws
+PASS scripts/sheng-doctor.sh:122 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:123 no-trailing-ws
+PASS scripts/sheng-doctor.sh:123 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:124 no-trailing-ws
+PASS scripts/sheng-doctor.sh:124 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:125 no-trailing-ws
+PASS scripts/sheng-doctor.sh:125 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:126 no-trailing-ws
+PASS scripts/sheng-doctor.sh:126 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:127 no-trailing-ws
+PASS scripts/sheng-doctor.sh:127 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:128 no-trailing-ws
+PASS scripts/sheng-doctor.sh:128 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:129 no-trailing-ws
+PASS scripts/sheng-doctor.sh:129 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:130 no-trailing-ws
+PASS scripts/sheng-doctor.sh:130 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:131 no-trailing-ws
+PASS scripts/sheng-doctor.sh:131 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:132 no-trailing-ws
+PASS scripts/sheng-doctor.sh:132 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:133 no-trailing-ws
+PASS scripts/sheng-doctor.sh:133 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:134 no-trailing-ws
+PASS scripts/sheng-doctor.sh:134 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:135 no-trailing-ws
+PASS scripts/sheng-doctor.sh:135 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:136 no-trailing-ws
+PASS scripts/sheng-doctor.sh:136 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:137 no-trailing-ws
+PASS scripts/sheng-doctor.sh:137 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:138 no-trailing-ws
+PASS scripts/sheng-doctor.sh:138 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:139 no-trailing-ws
+PASS scripts/sheng-doctor.sh:139 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:140 no-trailing-ws
+PASS scripts/sheng-doctor.sh:140 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:141 no-trailing-ws
+PASS scripts/sheng-doctor.sh:141 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:142 no-trailing-ws
+PASS scripts/sheng-doctor.sh:142 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:143 no-trailing-ws
+PASS scripts/sheng-doctor.sh:143 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:144 no-trailing-ws
+PASS scripts/sheng-doctor.sh:144 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:145 no-trailing-ws
+PASS scripts/sheng-doctor.sh:145 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:146 no-trailing-ws
+PASS scripts/sheng-doctor.sh:146 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:147 no-trailing-ws
+PASS scripts/sheng-doctor.sh:147 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:148 no-trailing-ws
+PASS scripts/sheng-doctor.sh:148 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:149 no-trailing-ws
+PASS scripts/sheng-doctor.sh:149 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:150 no-trailing-ws
+PASS scripts/sheng-doctor.sh:150 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:151 no-trailing-ws
+PASS scripts/sheng-doctor.sh:151 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:152 no-trailing-ws
+PASS scripts/sheng-doctor.sh:152 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:153 no-trailing-ws
+PASS scripts/sheng-doctor.sh:153 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:154 no-trailing-ws
+PASS scripts/sheng-doctor.sh:154 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:155 no-trailing-ws
+PASS scripts/sheng-doctor.sh:155 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:156 no-trailing-ws
+PASS scripts/sheng-doctor.sh:156 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:157 no-trailing-ws
+PASS scripts/sheng-doctor.sh:157 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:158 no-trailing-ws
+PASS scripts/sheng-doctor.sh:158 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:159 no-trailing-ws
+PASS scripts/sheng-doctor.sh:159 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:160 no-trailing-ws
+PASS scripts/sheng-doctor.sh:160 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:161 no-trailing-ws
+PASS scripts/sheng-doctor.sh:161 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:162 no-trailing-ws
+PASS scripts/sheng-doctor.sh:162 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:163 no-trailing-ws
+PASS scripts/sheng-doctor.sh:163 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:164 no-trailing-ws
+PASS scripts/sheng-doctor.sh:164 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:165 no-trailing-ws
+PASS scripts/sheng-doctor.sh:165 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:166 no-trailing-ws
+PASS scripts/sheng-doctor.sh:166 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:167 no-trailing-ws
+PASS scripts/sheng-doctor.sh:167 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:168 no-trailing-ws
+PASS scripts/sheng-doctor.sh:168 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:169 no-trailing-ws
+PASS scripts/sheng-doctor.sh:169 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:170 no-trailing-ws
+PASS scripts/sheng-doctor.sh:170 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:171 no-trailing-ws
+PASS scripts/sheng-doctor.sh:171 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:172 no-trailing-ws
+PASS scripts/sheng-doctor.sh:172 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:173 no-trailing-ws
+PASS scripts/sheng-doctor.sh:173 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:174 no-trailing-ws
+PASS scripts/sheng-doctor.sh:174 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:175 no-trailing-ws
+PASS scripts/sheng-doctor.sh:175 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:176 no-trailing-ws
+PASS scripts/sheng-doctor.sh:176 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:177 no-trailing-ws
+PASS scripts/sheng-doctor.sh:177 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:178 no-trailing-ws
+PASS scripts/sheng-doctor.sh:178 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:179 no-trailing-ws
+PASS scripts/sheng-doctor.sh:179 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:180 no-trailing-ws
+PASS scripts/sheng-doctor.sh:180 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:181 no-trailing-ws
+PASS scripts/sheng-doctor.sh:181 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:182 no-trailing-ws
+PASS scripts/sheng-doctor.sh:182 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:183 no-trailing-ws
+PASS scripts/sheng-doctor.sh:183 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:184 no-trailing-ws
+PASS scripts/sheng-doctor.sh:184 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:185 no-trailing-ws
+PASS scripts/sheng-doctor.sh:185 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:186 no-trailing-ws
+PASS scripts/sheng-doctor.sh:186 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:187 no-trailing-ws
+PASS scripts/sheng-doctor.sh:187 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:188 no-trailing-ws
+PASS scripts/sheng-doctor.sh:188 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:189 no-trailing-ws
+PASS scripts/sheng-doctor.sh:189 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:190 no-trailing-ws
+PASS scripts/sheng-doctor.sh:190 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:191 no-trailing-ws
+PASS scripts/sheng-doctor.sh:191 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:192 no-trailing-ws
+PASS scripts/sheng-doctor.sh:192 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:193 no-trailing-ws
+PASS scripts/sheng-doctor.sh:193 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:194 no-trailing-ws
+PASS scripts/sheng-doctor.sh:194 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:195 no-trailing-ws
+PASS scripts/sheng-doctor.sh:195 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:196 no-trailing-ws
+PASS scripts/sheng-doctor.sh:196 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:197 no-trailing-ws
+PASS scripts/sheng-doctor.sh:197 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:198 no-trailing-ws
+PASS scripts/sheng-doctor.sh:198 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:199 no-trailing-ws
+PASS scripts/sheng-doctor.sh:199 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:200 no-trailing-ws
+PASS scripts/sheng-doctor.sh:200 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:201 no-trailing-ws
+PASS scripts/sheng-doctor.sh:201 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:202 no-trailing-ws
+PASS scripts/sheng-doctor.sh:202 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:203 no-trailing-ws
+PASS scripts/sheng-doctor.sh:203 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:204 no-trailing-ws
+PASS scripts/sheng-doctor.sh:204 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:205 no-trailing-ws
+PASS scripts/sheng-doctor.sh:205 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:206 no-trailing-ws
+PASS scripts/sheng-doctor.sh:206 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:207 no-trailing-ws
+PASS scripts/sheng-doctor.sh:207 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:208 no-trailing-ws
+PASS scripts/sheng-doctor.sh:208 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:209 no-trailing-ws
+PASS scripts/sheng-doctor.sh:209 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:210 no-trailing-ws
+PASS scripts/sheng-doctor.sh:210 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:211 no-trailing-ws
+PASS scripts/sheng-doctor.sh:211 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:212 no-trailing-ws
+PASS scripts/sheng-doctor.sh:212 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:213 no-trailing-ws
+PASS scripts/sheng-doctor.sh:213 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:214 no-trailing-ws
+PASS scripts/sheng-doctor.sh:214 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:215 no-trailing-ws
+PASS scripts/sheng-doctor.sh:215 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:216 no-trailing-ws
+PASS scripts/sheng-doctor.sh:216 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:217 no-trailing-ws
+PASS scripts/sheng-doctor.sh:217 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:218 no-trailing-ws
+PASS scripts/sheng-doctor.sh:218 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:219 no-trailing-ws
+PASS scripts/sheng-doctor.sh:219 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:220 no-trailing-ws
+PASS scripts/sheng-doctor.sh:220 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:221 no-trailing-ws
+PASS scripts/sheng-doctor.sh:221 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:222 no-trailing-ws
+PASS scripts/sheng-doctor.sh:222 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:223 no-trailing-ws
+PASS scripts/sheng-doctor.sh:223 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:224 no-trailing-ws
+PASS scripts/sheng-doctor.sh:224 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:225 no-trailing-ws
+PASS scripts/sheng-doctor.sh:225 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:226 no-trailing-ws
+PASS scripts/sheng-doctor.sh:226 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:227 no-trailing-ws
+PASS scripts/sheng-doctor.sh:227 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:228 no-trailing-ws
+PASS scripts/sheng-doctor.sh:228 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:229 no-trailing-ws
+PASS scripts/sheng-doctor.sh:229 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:230 no-trailing-ws
+PASS scripts/sheng-doctor.sh:230 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:231 no-trailing-ws
+PASS scripts/sheng-doctor.sh:231 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:232 no-trailing-ws
+PASS scripts/sheng-doctor.sh:232 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:233 no-trailing-ws
+PASS scripts/sheng-doctor.sh:233 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:234 no-trailing-ws
+PASS scripts/sheng-doctor.sh:234 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:235 no-trailing-ws
+PASS scripts/sheng-doctor.sh:235 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:236 no-trailing-ws
+PASS scripts/sheng-doctor.sh:236 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:237 no-trailing-ws
+PASS scripts/sheng-doctor.sh:237 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:238 no-trailing-ws
+PASS scripts/sheng-doctor.sh:238 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:239 no-trailing-ws
+PASS scripts/sheng-doctor.sh:239 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:240 no-trailing-ws
+PASS scripts/sheng-doctor.sh:240 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:241 no-trailing-ws
+PASS scripts/sheng-doctor.sh:241 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:242 no-trailing-ws
+PASS scripts/sheng-doctor.sh:242 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:243 no-trailing-ws
+PASS scripts/sheng-doctor.sh:243 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:244 no-trailing-ws
+PASS scripts/sheng-doctor.sh:244 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:245 no-trailing-ws
+PASS scripts/sheng-doctor.sh:245 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:246 no-trailing-ws
+PASS scripts/sheng-doctor.sh:246 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:247 no-trailing-ws
+PASS scripts/sheng-doctor.sh:247 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:248 no-trailing-ws
+PASS scripts/sheng-doctor.sh:248 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:249 no-trailing-ws
+PASS scripts/sheng-doctor.sh:249 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:250 no-trailing-ws
+PASS scripts/sheng-doctor.sh:250 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:251 no-trailing-ws
+PASS scripts/sheng-doctor.sh:251 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:252 no-trailing-ws
+PASS scripts/sheng-doctor.sh:252 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:253 no-trailing-ws
+PASS scripts/sheng-doctor.sh:253 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:254 no-trailing-ws
+PASS scripts/sheng-doctor.sh:254 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:255 no-trailing-ws
+PASS scripts/sheng-doctor.sh:255 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:256 no-trailing-ws
+PASS scripts/sheng-doctor.sh:256 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:257 no-trailing-ws
+PASS scripts/sheng-doctor.sh:257 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:258 no-trailing-ws
+PASS scripts/sheng-doctor.sh:258 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:259 no-trailing-ws
+PASS scripts/sheng-doctor.sh:259 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:260 no-trailing-ws
+PASS scripts/sheng-doctor.sh:260 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:261 no-trailing-ws
+PASS scripts/sheng-doctor.sh:261 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:262 no-trailing-ws
+PASS scripts/sheng-doctor.sh:262 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:263 no-trailing-ws
+PASS scripts/sheng-doctor.sh:263 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:264 no-trailing-ws
+PASS scripts/sheng-doctor.sh:264 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:265 no-trailing-ws
+PASS scripts/sheng-doctor.sh:265 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:266 no-trailing-ws
+PASS scripts/sheng-doctor.sh:266 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:267 no-trailing-ws
+PASS scripts/sheng-doctor.sh:267 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:268 no-trailing-ws
+PASS scripts/sheng-doctor.sh:268 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:269 no-trailing-ws
+PASS scripts/sheng-doctor.sh:269 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:270 no-trailing-ws
+PASS scripts/sheng-doctor.sh:270 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:271 no-trailing-ws
+PASS scripts/sheng-doctor.sh:271 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:272 no-trailing-ws
+PASS scripts/sheng-doctor.sh:272 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:273 no-trailing-ws
+PASS scripts/sheng-doctor.sh:273 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:274 no-trailing-ws
+PASS scripts/sheng-doctor.sh:274 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:275 no-trailing-ws
+PASS scripts/sheng-doctor.sh:275 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:276 no-trailing-ws
+PASS scripts/sheng-doctor.sh:276 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:277 no-trailing-ws
+PASS scripts/sheng-doctor.sh:277 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:278 no-trailing-ws
+PASS scripts/sheng-doctor.sh:278 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:279 no-trailing-ws
+PASS scripts/sheng-doctor.sh:279 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:280 no-trailing-ws
+PASS scripts/sheng-doctor.sh:280 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:281 no-trailing-ws
+PASS scripts/sheng-doctor.sh:281 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:282 no-trailing-ws
+PASS scripts/sheng-doctor.sh:282 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:283 no-trailing-ws
+PASS scripts/sheng-doctor.sh:283 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:284 no-trailing-ws
+PASS scripts/sheng-doctor.sh:284 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:285 no-trailing-ws
+PASS scripts/sheng-doctor.sh:285 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:286 no-trailing-ws
+PASS scripts/sheng-doctor.sh:286 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:287 no-trailing-ws
+PASS scripts/sheng-doctor.sh:287 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:288 no-trailing-ws
+PASS scripts/sheng-doctor.sh:288 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:289 no-trailing-ws
+PASS scripts/sheng-doctor.sh:289 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:290 no-trailing-ws
+PASS scripts/sheng-doctor.sh:290 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:291 no-trailing-ws
+PASS scripts/sheng-doctor.sh:291 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:292 no-trailing-ws
+PASS scripts/sheng-doctor.sh:292 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:293 no-trailing-ws
+PASS scripts/sheng-doctor.sh:293 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:294 no-trailing-ws
+PASS scripts/sheng-doctor.sh:294 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:295 no-trailing-ws
+PASS scripts/sheng-doctor.sh:295 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:296 no-trailing-ws
+PASS scripts/sheng-doctor.sh:296 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:297 no-trailing-ws
+PASS scripts/sheng-doctor.sh:297 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:298 no-trailing-ws
+PASS scripts/sheng-doctor.sh:298 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:299 no-trailing-ws
+PASS scripts/sheng-doctor.sh:299 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:300 no-trailing-ws
+PASS scripts/sheng-doctor.sh:300 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:301 no-trailing-ws
+PASS scripts/sheng-doctor.sh:301 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:302 no-trailing-ws
+PASS scripts/sheng-doctor.sh:302 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:303 no-trailing-ws
+PASS scripts/sheng-doctor.sh:303 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:304 no-trailing-ws
+PASS scripts/sheng-doctor.sh:304 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:305 no-trailing-ws
+PASS scripts/sheng-doctor.sh:305 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:306 no-trailing-ws
+PASS scripts/sheng-doctor.sh:306 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:307 no-trailing-ws
+PASS scripts/sheng-doctor.sh:307 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:308 no-trailing-ws
+PASS scripts/sheng-doctor.sh:308 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:309 no-trailing-ws
+PASS scripts/sheng-doctor.sh:309 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:310 no-trailing-ws
+PASS scripts/sheng-doctor.sh:310 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:311 no-trailing-ws
+PASS scripts/sheng-doctor.sh:311 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:312 no-trailing-ws
+PASS scripts/sheng-doctor.sh:312 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:313 no-trailing-ws
+PASS scripts/sheng-doctor.sh:313 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:314 no-trailing-ws
+PASS scripts/sheng-doctor.sh:314 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:315 no-trailing-ws
+PASS scripts/sheng-doctor.sh:315 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:316 no-trailing-ws
+PASS scripts/sheng-doctor.sh:316 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:317 no-trailing-ws
+PASS scripts/sheng-doctor.sh:317 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:318 no-trailing-ws
+PASS scripts/sheng-doctor.sh:318 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:319 no-trailing-ws
+PASS scripts/sheng-doctor.sh:319 len<=220-or-preexisting
+PASS scripts/sheng-doctor.sh:320 no-trailing-ws
+PASS scripts/sheng-doctor.sh:320 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:1 no-trailing-ws
+PASS scripts/macos-first-setup.sh:1 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:2 no-trailing-ws
+PASS scripts/macos-first-setup.sh:2 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:3 no-trailing-ws
+PASS scripts/macos-first-setup.sh:3 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:4 no-trailing-ws
+PASS scripts/macos-first-setup.sh:4 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:5 no-trailing-ws
+PASS scripts/macos-first-setup.sh:5 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:6 no-trailing-ws
+PASS scripts/macos-first-setup.sh:6 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:7 no-trailing-ws
+PASS scripts/macos-first-setup.sh:7 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:8 no-trailing-ws
+PASS scripts/macos-first-setup.sh:8 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:9 no-trailing-ws
+PASS scripts/macos-first-setup.sh:9 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:10 no-trailing-ws
+PASS scripts/macos-first-setup.sh:10 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:11 no-trailing-ws
+PASS scripts/macos-first-setup.sh:11 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:12 no-trailing-ws
+PASS scripts/macos-first-setup.sh:12 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:13 no-trailing-ws
+PASS scripts/macos-first-setup.sh:13 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:14 no-trailing-ws
+PASS scripts/macos-first-setup.sh:14 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:15 no-trailing-ws
+PASS scripts/macos-first-setup.sh:15 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:16 no-trailing-ws
+PASS scripts/macos-first-setup.sh:16 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:17 no-trailing-ws
+PASS scripts/macos-first-setup.sh:17 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:18 no-trailing-ws
+PASS scripts/macos-first-setup.sh:18 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:19 no-trailing-ws
+PASS scripts/macos-first-setup.sh:19 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:20 no-trailing-ws
+PASS scripts/macos-first-setup.sh:20 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:21 no-trailing-ws
+PASS scripts/macos-first-setup.sh:21 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:22 no-trailing-ws
+PASS scripts/macos-first-setup.sh:22 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:23 no-trailing-ws
+PASS scripts/macos-first-setup.sh:23 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:24 no-trailing-ws
+PASS scripts/macos-first-setup.sh:24 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:25 no-trailing-ws
+PASS scripts/macos-first-setup.sh:25 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:26 no-trailing-ws
+PASS scripts/macos-first-setup.sh:26 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:27 no-trailing-ws
+PASS scripts/macos-first-setup.sh:27 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:28 no-trailing-ws
+PASS scripts/macos-first-setup.sh:28 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:29 no-trailing-ws
+PASS scripts/macos-first-setup.sh:29 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:30 no-trailing-ws
+PASS scripts/macos-first-setup.sh:30 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:31 no-trailing-ws
+PASS scripts/macos-first-setup.sh:31 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:32 no-trailing-ws
+PASS scripts/macos-first-setup.sh:32 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:33 no-trailing-ws
+PASS scripts/macos-first-setup.sh:33 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:34 no-trailing-ws
+PASS scripts/macos-first-setup.sh:34 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:35 no-trailing-ws
+PASS scripts/macos-first-setup.sh:35 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:36 no-trailing-ws
+PASS scripts/macos-first-setup.sh:36 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:37 no-trailing-ws
+PASS scripts/macos-first-setup.sh:37 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:38 no-trailing-ws
+PASS scripts/macos-first-setup.sh:38 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:39 no-trailing-ws
+PASS scripts/macos-first-setup.sh:39 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:40 no-trailing-ws
+PASS scripts/macos-first-setup.sh:40 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:41 no-trailing-ws
+PASS scripts/macos-first-setup.sh:41 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:42 no-trailing-ws
+PASS scripts/macos-first-setup.sh:42 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:43 no-trailing-ws
+PASS scripts/macos-first-setup.sh:43 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:44 no-trailing-ws
+PASS scripts/macos-first-setup.sh:44 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:45 no-trailing-ws
+PASS scripts/macos-first-setup.sh:45 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:46 no-trailing-ws
+PASS scripts/macos-first-setup.sh:46 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:47 no-trailing-ws
+PASS scripts/macos-first-setup.sh:47 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:48 no-trailing-ws
+PASS scripts/macos-first-setup.sh:48 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:49 no-trailing-ws
+PASS scripts/macos-first-setup.sh:49 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:50 no-trailing-ws
+PASS scripts/macos-first-setup.sh:50 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:51 no-trailing-ws
+PASS scripts/macos-first-setup.sh:51 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:52 no-trailing-ws
+PASS scripts/macos-first-setup.sh:52 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:53 no-trailing-ws
+PASS scripts/macos-first-setup.sh:53 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:54 no-trailing-ws
+PASS scripts/macos-first-setup.sh:54 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:55 no-trailing-ws
+PASS scripts/macos-first-setup.sh:55 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:56 no-trailing-ws
+PASS scripts/macos-first-setup.sh:56 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:57 no-trailing-ws
+PASS scripts/macos-first-setup.sh:57 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:58 no-trailing-ws
+PASS scripts/macos-first-setup.sh:58 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:59 no-trailing-ws
+PASS scripts/macos-first-setup.sh:59 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:60 no-trailing-ws
+PASS scripts/macos-first-setup.sh:60 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:61 no-trailing-ws
+PASS scripts/macos-first-setup.sh:61 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:62 no-trailing-ws
+PASS scripts/macos-first-setup.sh:62 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:63 no-trailing-ws
+PASS scripts/macos-first-setup.sh:63 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:64 no-trailing-ws
+PASS scripts/macos-first-setup.sh:64 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:65 no-trailing-ws
+PASS scripts/macos-first-setup.sh:65 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:66 no-trailing-ws
+PASS scripts/macos-first-setup.sh:66 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:67 no-trailing-ws
+PASS scripts/macos-first-setup.sh:67 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:68 no-trailing-ws
+PASS scripts/macos-first-setup.sh:68 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:69 no-trailing-ws
+PASS scripts/macos-first-setup.sh:69 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:70 no-trailing-ws
+PASS scripts/macos-first-setup.sh:70 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:71 no-trailing-ws
+PASS scripts/macos-first-setup.sh:71 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:72 no-trailing-ws
+PASS scripts/macos-first-setup.sh:72 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:73 no-trailing-ws
+PASS scripts/macos-first-setup.sh:73 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:74 no-trailing-ws
+PASS scripts/macos-first-setup.sh:74 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:75 no-trailing-ws
+PASS scripts/macos-first-setup.sh:75 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:76 no-trailing-ws
+PASS scripts/macos-first-setup.sh:76 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:77 no-trailing-ws
+PASS scripts/macos-first-setup.sh:77 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:78 no-trailing-ws
+PASS scripts/macos-first-setup.sh:78 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:79 no-trailing-ws
+PASS scripts/macos-first-setup.sh:79 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:80 no-trailing-ws
+PASS scripts/macos-first-setup.sh:80 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:81 no-trailing-ws
+PASS scripts/macos-first-setup.sh:81 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:82 no-trailing-ws
+PASS scripts/macos-first-setup.sh:82 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:83 no-trailing-ws
+PASS scripts/macos-first-setup.sh:83 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:84 no-trailing-ws
+PASS scripts/macos-first-setup.sh:84 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:85 no-trailing-ws
+PASS scripts/macos-first-setup.sh:85 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:86 no-trailing-ws
+PASS scripts/macos-first-setup.sh:86 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:87 no-trailing-ws
+PASS scripts/macos-first-setup.sh:87 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:88 no-trailing-ws
+PASS scripts/macos-first-setup.sh:88 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:89 no-trailing-ws
+PASS scripts/macos-first-setup.sh:89 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:90 no-trailing-ws
+PASS scripts/macos-first-setup.sh:90 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:91 no-trailing-ws
+PASS scripts/macos-first-setup.sh:91 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:92 no-trailing-ws
+PASS scripts/macos-first-setup.sh:92 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:93 no-trailing-ws
+PASS scripts/macos-first-setup.sh:93 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:94 no-trailing-ws
+PASS scripts/macos-first-setup.sh:94 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:95 no-trailing-ws
+PASS scripts/macos-first-setup.sh:95 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:96 no-trailing-ws
+PASS scripts/macos-first-setup.sh:96 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:97 no-trailing-ws
+PASS scripts/macos-first-setup.sh:97 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:98 no-trailing-ws
+PASS scripts/macos-first-setup.sh:98 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:99 no-trailing-ws
+PASS scripts/macos-first-setup.sh:99 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:100 no-trailing-ws
+PASS scripts/macos-first-setup.sh:100 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:101 no-trailing-ws
+PASS scripts/macos-first-setup.sh:101 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:102 no-trailing-ws
+PASS scripts/macos-first-setup.sh:102 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:103 no-trailing-ws
+PASS scripts/macos-first-setup.sh:103 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:104 no-trailing-ws
+PASS scripts/macos-first-setup.sh:104 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:105 no-trailing-ws
+PASS scripts/macos-first-setup.sh:105 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:106 no-trailing-ws
+PASS scripts/macos-first-setup.sh:106 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:107 no-trailing-ws
+PASS scripts/macos-first-setup.sh:107 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:108 no-trailing-ws
+PASS scripts/macos-first-setup.sh:108 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:109 no-trailing-ws
+PASS scripts/macos-first-setup.sh:109 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:110 no-trailing-ws
+PASS scripts/macos-first-setup.sh:110 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:111 no-trailing-ws
+PASS scripts/macos-first-setup.sh:111 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:112 no-trailing-ws
+PASS scripts/macos-first-setup.sh:112 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:113 no-trailing-ws
+PASS scripts/macos-first-setup.sh:113 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:114 no-trailing-ws
+PASS scripts/macos-first-setup.sh:114 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:115 no-trailing-ws
+PASS scripts/macos-first-setup.sh:115 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:116 no-trailing-ws
+PASS scripts/macos-first-setup.sh:116 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:117 no-trailing-ws
+PASS scripts/macos-first-setup.sh:117 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:118 no-trailing-ws
+PASS scripts/macos-first-setup.sh:118 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:119 no-trailing-ws
+PASS scripts/macos-first-setup.sh:119 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:120 no-trailing-ws
+PASS scripts/macos-first-setup.sh:120 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:121 no-trailing-ws
+PASS scripts/macos-first-setup.sh:121 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:122 no-trailing-ws
+PASS scripts/macos-first-setup.sh:122 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:123 no-trailing-ws
+PASS scripts/macos-first-setup.sh:123 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:124 no-trailing-ws
+PASS scripts/macos-first-setup.sh:124 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:125 no-trailing-ws
+PASS scripts/macos-first-setup.sh:125 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:126 no-trailing-ws
+PASS scripts/macos-first-setup.sh:126 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:127 no-trailing-ws
+PASS scripts/macos-first-setup.sh:127 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:128 no-trailing-ws
+PASS scripts/macos-first-setup.sh:128 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:129 no-trailing-ws
+PASS scripts/macos-first-setup.sh:129 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:130 no-trailing-ws
+PASS scripts/macos-first-setup.sh:130 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:131 no-trailing-ws
+PASS scripts/macos-first-setup.sh:131 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:132 no-trailing-ws
+PASS scripts/macos-first-setup.sh:132 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:133 no-trailing-ws
+PASS scripts/macos-first-setup.sh:133 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:134 no-trailing-ws
+PASS scripts/macos-first-setup.sh:134 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:135 no-trailing-ws
+PASS scripts/macos-first-setup.sh:135 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:136 no-trailing-ws
+PASS scripts/macos-first-setup.sh:136 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:137 no-trailing-ws
+PASS scripts/macos-first-setup.sh:137 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:138 no-trailing-ws
+PASS scripts/macos-first-setup.sh:138 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:139 no-trailing-ws
+PASS scripts/macos-first-setup.sh:139 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:140 no-trailing-ws
+PASS scripts/macos-first-setup.sh:140 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:141 no-trailing-ws
+PASS scripts/macos-first-setup.sh:141 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:142 no-trailing-ws
+PASS scripts/macos-first-setup.sh:142 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:143 no-trailing-ws
+PASS scripts/macos-first-setup.sh:143 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:144 no-trailing-ws
+PASS scripts/macos-first-setup.sh:144 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:145 no-trailing-ws
+PASS scripts/macos-first-setup.sh:145 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:146 no-trailing-ws
+PASS scripts/macos-first-setup.sh:146 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:147 no-trailing-ws
+PASS scripts/macos-first-setup.sh:147 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:148 no-trailing-ws
+PASS scripts/macos-first-setup.sh:148 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:149 no-trailing-ws
+PASS scripts/macos-first-setup.sh:149 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:150 no-trailing-ws
+PASS scripts/macos-first-setup.sh:150 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:151 no-trailing-ws
+PASS scripts/macos-first-setup.sh:151 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:152 no-trailing-ws
+PASS scripts/macos-first-setup.sh:152 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:153 no-trailing-ws
+PASS scripts/macos-first-setup.sh:153 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:154 no-trailing-ws
+PASS scripts/macos-first-setup.sh:154 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:155 no-trailing-ws
+PASS scripts/macos-first-setup.sh:155 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:156 no-trailing-ws
+PASS scripts/macos-first-setup.sh:156 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:157 no-trailing-ws
+PASS scripts/macos-first-setup.sh:157 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:158 no-trailing-ws
+PASS scripts/macos-first-setup.sh:158 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:159 no-trailing-ws
+PASS scripts/macos-first-setup.sh:159 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:160 no-trailing-ws
+PASS scripts/macos-first-setup.sh:160 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:161 no-trailing-ws
+PASS scripts/macos-first-setup.sh:161 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:162 no-trailing-ws
+PASS scripts/macos-first-setup.sh:162 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:163 no-trailing-ws
+PASS scripts/macos-first-setup.sh:163 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:164 no-trailing-ws
+PASS scripts/macos-first-setup.sh:164 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:165 no-trailing-ws
+PASS scripts/macos-first-setup.sh:165 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:166 no-trailing-ws
+PASS scripts/macos-first-setup.sh:166 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:167 no-trailing-ws
+PASS scripts/macos-first-setup.sh:167 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:168 no-trailing-ws
+PASS scripts/macos-first-setup.sh:168 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:169 no-trailing-ws
+PASS scripts/macos-first-setup.sh:169 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:170 no-trailing-ws
+PASS scripts/macos-first-setup.sh:170 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:171 no-trailing-ws
+PASS scripts/macos-first-setup.sh:171 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:172 no-trailing-ws
+PASS scripts/macos-first-setup.sh:172 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:173 no-trailing-ws
+PASS scripts/macos-first-setup.sh:173 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:174 no-trailing-ws
+PASS scripts/macos-first-setup.sh:174 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:175 no-trailing-ws
+PASS scripts/macos-first-setup.sh:175 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:176 no-trailing-ws
+PASS scripts/macos-first-setup.sh:176 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:177 no-trailing-ws
+PASS scripts/macos-first-setup.sh:177 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:178 no-trailing-ws
+PASS scripts/macos-first-setup.sh:178 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:179 no-trailing-ws
+PASS scripts/macos-first-setup.sh:179 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:180 no-trailing-ws
+PASS scripts/macos-first-setup.sh:180 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:181 no-trailing-ws
+PASS scripts/macos-first-setup.sh:181 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:182 no-trailing-ws
+PASS scripts/macos-first-setup.sh:182 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:183 no-trailing-ws
+PASS scripts/macos-first-setup.sh:183 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:184 no-trailing-ws
+PASS scripts/macos-first-setup.sh:184 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:185 no-trailing-ws
+PASS scripts/macos-first-setup.sh:185 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:186 no-trailing-ws
+PASS scripts/macos-first-setup.sh:186 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:187 no-trailing-ws
+PASS scripts/macos-first-setup.sh:187 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:188 no-trailing-ws
+PASS scripts/macos-first-setup.sh:188 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:189 no-trailing-ws
+PASS scripts/macos-first-setup.sh:189 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:190 no-trailing-ws
+PASS scripts/macos-first-setup.sh:190 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:191 no-trailing-ws
+PASS scripts/macos-first-setup.sh:191 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:192 no-trailing-ws
+PASS scripts/macos-first-setup.sh:192 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:193 no-trailing-ws
+PASS scripts/macos-first-setup.sh:193 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:194 no-trailing-ws
+PASS scripts/macos-first-setup.sh:194 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:195 no-trailing-ws
+PASS scripts/macos-first-setup.sh:195 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:196 no-trailing-ws
+PASS scripts/macos-first-setup.sh:196 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:197 no-trailing-ws
+PASS scripts/macos-first-setup.sh:197 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:198 no-trailing-ws
+PASS scripts/macos-first-setup.sh:198 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:199 no-trailing-ws
+PASS scripts/macos-first-setup.sh:199 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:200 no-trailing-ws
+PASS scripts/macos-first-setup.sh:200 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:201 no-trailing-ws
+PASS scripts/macos-first-setup.sh:201 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:202 no-trailing-ws
+PASS scripts/macos-first-setup.sh:202 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:203 no-trailing-ws
+PASS scripts/macos-first-setup.sh:203 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:204 no-trailing-ws
+PASS scripts/macos-first-setup.sh:204 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:205 no-trailing-ws
+PASS scripts/macos-first-setup.sh:205 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:206 no-trailing-ws
+PASS scripts/macos-first-setup.sh:206 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:207 no-trailing-ws
+PASS scripts/macos-first-setup.sh:207 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:208 no-trailing-ws
+PASS scripts/macos-first-setup.sh:208 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:209 no-trailing-ws
+PASS scripts/macos-first-setup.sh:209 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:210 no-trailing-ws
+PASS scripts/macos-first-setup.sh:210 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:211 no-trailing-ws
+PASS scripts/macos-first-setup.sh:211 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:212 no-trailing-ws
+PASS scripts/macos-first-setup.sh:212 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:213 no-trailing-ws
+PASS scripts/macos-first-setup.sh:213 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:214 no-trailing-ws
+PASS scripts/macos-first-setup.sh:214 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:215 no-trailing-ws
+PASS scripts/macos-first-setup.sh:215 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:216 no-trailing-ws
+PASS scripts/macos-first-setup.sh:216 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:217 no-trailing-ws
+PASS scripts/macos-first-setup.sh:217 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:218 no-trailing-ws
+PASS scripts/macos-first-setup.sh:218 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:219 no-trailing-ws
+PASS scripts/macos-first-setup.sh:219 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:220 no-trailing-ws
+PASS scripts/macos-first-setup.sh:220 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:221 no-trailing-ws
+PASS scripts/macos-first-setup.sh:221 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:222 no-trailing-ws
+PASS scripts/macos-first-setup.sh:222 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:223 no-trailing-ws
+PASS scripts/macos-first-setup.sh:223 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:224 no-trailing-ws
+PASS scripts/macos-first-setup.sh:224 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:225 no-trailing-ws
+PASS scripts/macos-first-setup.sh:225 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:226 no-trailing-ws
+PASS scripts/macos-first-setup.sh:226 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:227 no-trailing-ws
+PASS scripts/macos-first-setup.sh:227 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:228 no-trailing-ws
+PASS scripts/macos-first-setup.sh:228 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:229 no-trailing-ws
+PASS scripts/macos-first-setup.sh:229 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:230 no-trailing-ws
+PASS scripts/macos-first-setup.sh:230 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:231 no-trailing-ws
+PASS scripts/macos-first-setup.sh:231 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:232 no-trailing-ws
+PASS scripts/macos-first-setup.sh:232 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:233 no-trailing-ws
+PASS scripts/macos-first-setup.sh:233 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:234 no-trailing-ws
+PASS scripts/macos-first-setup.sh:234 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:235 no-trailing-ws
+PASS scripts/macos-first-setup.sh:235 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:236 no-trailing-ws
+PASS scripts/macos-first-setup.sh:236 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:237 no-trailing-ws
+PASS scripts/macos-first-setup.sh:237 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:238 no-trailing-ws
+PASS scripts/macos-first-setup.sh:238 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:239 no-trailing-ws
+PASS scripts/macos-first-setup.sh:239 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:240 no-trailing-ws
+PASS scripts/macos-first-setup.sh:240 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:241 no-trailing-ws
+PASS scripts/macos-first-setup.sh:241 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:242 no-trailing-ws
+PASS scripts/macos-first-setup.sh:242 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:243 no-trailing-ws
+PASS scripts/macos-first-setup.sh:243 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:244 no-trailing-ws
+PASS scripts/macos-first-setup.sh:244 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:245 no-trailing-ws
+PASS scripts/macos-first-setup.sh:245 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:246 no-trailing-ws
+PASS scripts/macos-first-setup.sh:246 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:247 no-trailing-ws
+PASS scripts/macos-first-setup.sh:247 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:248 no-trailing-ws
+PASS scripts/macos-first-setup.sh:248 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:249 no-trailing-ws
+PASS scripts/macos-first-setup.sh:249 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:250 no-trailing-ws
+PASS scripts/macos-first-setup.sh:250 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:251 no-trailing-ws
+PASS scripts/macos-first-setup.sh:251 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:252 no-trailing-ws
+PASS scripts/macos-first-setup.sh:252 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:253 no-trailing-ws
+PASS scripts/macos-first-setup.sh:253 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:254 no-trailing-ws
+PASS scripts/macos-first-setup.sh:254 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:255 no-trailing-ws
+PASS scripts/macos-first-setup.sh:255 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:256 no-trailing-ws
+PASS scripts/macos-first-setup.sh:256 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:257 no-trailing-ws
+PASS scripts/macos-first-setup.sh:257 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:258 no-trailing-ws
+PASS scripts/macos-first-setup.sh:258 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:259 no-trailing-ws
+PASS scripts/macos-first-setup.sh:259 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:260 no-trailing-ws
+PASS scripts/macos-first-setup.sh:260 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:261 no-trailing-ws
+PASS scripts/macos-first-setup.sh:261 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:262 no-trailing-ws
+PASS scripts/macos-first-setup.sh:262 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:263 no-trailing-ws
+PASS scripts/macos-first-setup.sh:263 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:264 no-trailing-ws
+PASS scripts/macos-first-setup.sh:264 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:265 no-trailing-ws
+PASS scripts/macos-first-setup.sh:265 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:266 no-trailing-ws
+PASS scripts/macos-first-setup.sh:266 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:267 no-trailing-ws
+PASS scripts/macos-first-setup.sh:267 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:268 no-trailing-ws
+PASS scripts/macos-first-setup.sh:268 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:269 no-trailing-ws
+PASS scripts/macos-first-setup.sh:269 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:270 no-trailing-ws
+PASS scripts/macos-first-setup.sh:270 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:271 no-trailing-ws
+PASS scripts/macos-first-setup.sh:271 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:272 no-trailing-ws
+PASS scripts/macos-first-setup.sh:272 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:273 no-trailing-ws
+PASS scripts/macos-first-setup.sh:273 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:274 no-trailing-ws
+PASS scripts/macos-first-setup.sh:274 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:275 no-trailing-ws
+PASS scripts/macos-first-setup.sh:275 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:276 no-trailing-ws
+PASS scripts/macos-first-setup.sh:276 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:277 no-trailing-ws
+PASS scripts/macos-first-setup.sh:277 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:278 no-trailing-ws
+PASS scripts/macos-first-setup.sh:278 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:279 no-trailing-ws
+PASS scripts/macos-first-setup.sh:279 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:280 no-trailing-ws
+PASS scripts/macos-first-setup.sh:280 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:281 no-trailing-ws
+PASS scripts/macos-first-setup.sh:281 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:282 no-trailing-ws
+PASS scripts/macos-first-setup.sh:282 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:283 no-trailing-ws
+PASS scripts/macos-first-setup.sh:283 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:284 no-trailing-ws
+PASS scripts/macos-first-setup.sh:284 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:285 no-trailing-ws
+PASS scripts/macos-first-setup.sh:285 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:286 no-trailing-ws
+PASS scripts/macos-first-setup.sh:286 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:287 no-trailing-ws
+PASS scripts/macos-first-setup.sh:287 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:288 no-trailing-ws
+PASS scripts/macos-first-setup.sh:288 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:289 no-trailing-ws
+PASS scripts/macos-first-setup.sh:289 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:290 no-trailing-ws
+PASS scripts/macos-first-setup.sh:290 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:291 no-trailing-ws
+PASS scripts/macos-first-setup.sh:291 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:292 no-trailing-ws
+PASS scripts/macos-first-setup.sh:292 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:293 no-trailing-ws
+PASS scripts/macos-first-setup.sh:293 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:294 no-trailing-ws
+PASS scripts/macos-first-setup.sh:294 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:295 no-trailing-ws
+PASS scripts/macos-first-setup.sh:295 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:296 no-trailing-ws
+PASS scripts/macos-first-setup.sh:296 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:297 no-trailing-ws
+PASS scripts/macos-first-setup.sh:297 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:298 no-trailing-ws
+PASS scripts/macos-first-setup.sh:298 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:299 no-trailing-ws
+PASS scripts/macos-first-setup.sh:299 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:300 no-trailing-ws
+PASS scripts/macos-first-setup.sh:300 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:301 no-trailing-ws
+PASS scripts/macos-first-setup.sh:301 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:302 no-trailing-ws
+PASS scripts/macos-first-setup.sh:302 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:303 no-trailing-ws
+PASS scripts/macos-first-setup.sh:303 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:304 no-trailing-ws
+PASS scripts/macos-first-setup.sh:304 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:305 no-trailing-ws
+PASS scripts/macos-first-setup.sh:305 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:306 no-trailing-ws
+PASS scripts/macos-first-setup.sh:306 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:307 no-trailing-ws
+PASS scripts/macos-first-setup.sh:307 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:308 no-trailing-ws
+PASS scripts/macos-first-setup.sh:308 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:309 no-trailing-ws
+PASS scripts/macos-first-setup.sh:309 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:310 no-trailing-ws
+PASS scripts/macos-first-setup.sh:310 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:311 no-trailing-ws
+PASS scripts/macos-first-setup.sh:311 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:312 no-trailing-ws
+PASS scripts/macos-first-setup.sh:312 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:313 no-trailing-ws
+PASS scripts/macos-first-setup.sh:313 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:314 no-trailing-ws
+PASS scripts/macos-first-setup.sh:314 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:315 no-trailing-ws
+PASS scripts/macos-first-setup.sh:315 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:316 no-trailing-ws
+PASS scripts/macos-first-setup.sh:316 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:317 no-trailing-ws
+PASS scripts/macos-first-setup.sh:317 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:318 no-trailing-ws
+PASS scripts/macos-first-setup.sh:318 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:319 no-trailing-ws
+PASS scripts/macos-first-setup.sh:319 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:320 no-trailing-ws
+PASS scripts/macos-first-setup.sh:320 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:321 no-trailing-ws
+PASS scripts/macos-first-setup.sh:321 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:322 no-trailing-ws
+PASS scripts/macos-first-setup.sh:322 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:323 no-trailing-ws
+PASS scripts/macos-first-setup.sh:323 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:324 no-trailing-ws
+PASS scripts/macos-first-setup.sh:324 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:325 no-trailing-ws
+PASS scripts/macos-first-setup.sh:325 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:326 no-trailing-ws
+PASS scripts/macos-first-setup.sh:326 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:327 no-trailing-ws
+PASS scripts/macos-first-setup.sh:327 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:328 no-trailing-ws
+PASS scripts/macos-first-setup.sh:328 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:329 no-trailing-ws
+PASS scripts/macos-first-setup.sh:329 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:330 no-trailing-ws
+PASS scripts/macos-first-setup.sh:330 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:331 no-trailing-ws
+PASS scripts/macos-first-setup.sh:331 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:332 no-trailing-ws
+PASS scripts/macos-first-setup.sh:332 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:333 no-trailing-ws
+PASS scripts/macos-first-setup.sh:333 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:334 no-trailing-ws
+PASS scripts/macos-first-setup.sh:334 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:335 no-trailing-ws
+PASS scripts/macos-first-setup.sh:335 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:336 no-trailing-ws
+PASS scripts/macos-first-setup.sh:336 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:337 no-trailing-ws
+PASS scripts/macos-first-setup.sh:337 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:338 no-trailing-ws
+PASS scripts/macos-first-setup.sh:338 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:339 no-trailing-ws
+PASS scripts/macos-first-setup.sh:339 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:340 no-trailing-ws
+PASS scripts/macos-first-setup.sh:340 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:341 no-trailing-ws
+PASS scripts/macos-first-setup.sh:341 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:342 no-trailing-ws
+PASS scripts/macos-first-setup.sh:342 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:343 no-trailing-ws
+PASS scripts/macos-first-setup.sh:343 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:344 no-trailing-ws
+PASS scripts/macos-first-setup.sh:344 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:345 no-trailing-ws
+PASS scripts/macos-first-setup.sh:345 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:346 no-trailing-ws
+PASS scripts/macos-first-setup.sh:346 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:347 no-trailing-ws
+PASS scripts/macos-first-setup.sh:347 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:348 no-trailing-ws
+PASS scripts/macos-first-setup.sh:348 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:349 no-trailing-ws
+PASS scripts/macos-first-setup.sh:349 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:350 no-trailing-ws
+PASS scripts/macos-first-setup.sh:350 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:351 no-trailing-ws
+PASS scripts/macos-first-setup.sh:351 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:352 no-trailing-ws
+PASS scripts/macos-first-setup.sh:352 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:353 no-trailing-ws
+PASS scripts/macos-first-setup.sh:353 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:354 no-trailing-ws
+PASS scripts/macos-first-setup.sh:354 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:355 no-trailing-ws
+PASS scripts/macos-first-setup.sh:355 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:356 no-trailing-ws
+PASS scripts/macos-first-setup.sh:356 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:357 no-trailing-ws
+PASS scripts/macos-first-setup.sh:357 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:358 no-trailing-ws
+PASS scripts/macos-first-setup.sh:358 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:359 no-trailing-ws
+PASS scripts/macos-first-setup.sh:359 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:360 no-trailing-ws
+PASS scripts/macos-first-setup.sh:360 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:361 no-trailing-ws
+PASS scripts/macos-first-setup.sh:361 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:362 no-trailing-ws
+PASS scripts/macos-first-setup.sh:362 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:363 no-trailing-ws
+PASS scripts/macos-first-setup.sh:363 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:364 no-trailing-ws
+PASS scripts/macos-first-setup.sh:364 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:365 no-trailing-ws
+PASS scripts/macos-first-setup.sh:365 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:366 no-trailing-ws
+PASS scripts/macos-first-setup.sh:366 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:367 no-trailing-ws
+PASS scripts/macos-first-setup.sh:367 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:368 no-trailing-ws
+PASS scripts/macos-first-setup.sh:368 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:369 no-trailing-ws
+PASS scripts/macos-first-setup.sh:369 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:370 no-trailing-ws
+PASS scripts/macos-first-setup.sh:370 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:371 no-trailing-ws
+PASS scripts/macos-first-setup.sh:371 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:372 no-trailing-ws
+PASS scripts/macos-first-setup.sh:372 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:373 no-trailing-ws
+PASS scripts/macos-first-setup.sh:373 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:374 no-trailing-ws
+PASS scripts/macos-first-setup.sh:374 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:375 no-trailing-ws
+PASS scripts/macos-first-setup.sh:375 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:376 no-trailing-ws
+PASS scripts/macos-first-setup.sh:376 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:377 no-trailing-ws
+PASS scripts/macos-first-setup.sh:377 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:378 no-trailing-ws
+PASS scripts/macos-first-setup.sh:378 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:379 no-trailing-ws
+PASS scripts/macos-first-setup.sh:379 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:380 no-trailing-ws
+PASS scripts/macos-first-setup.sh:380 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:381 no-trailing-ws
+PASS scripts/macos-first-setup.sh:381 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:382 no-trailing-ws
+PASS scripts/macos-first-setup.sh:382 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:383 no-trailing-ws
+PASS scripts/macos-first-setup.sh:383 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:384 no-trailing-ws
+PASS scripts/macos-first-setup.sh:384 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:385 no-trailing-ws
+PASS scripts/macos-first-setup.sh:385 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:386 no-trailing-ws
+PASS scripts/macos-first-setup.sh:386 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:387 no-trailing-ws
+PASS scripts/macos-first-setup.sh:387 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:388 no-trailing-ws
+PASS scripts/macos-first-setup.sh:388 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:389 no-trailing-ws
+PASS scripts/macos-first-setup.sh:389 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:390 no-trailing-ws
+PASS scripts/macos-first-setup.sh:390 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:391 no-trailing-ws
+PASS scripts/macos-first-setup.sh:391 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:392 no-trailing-ws
+PASS scripts/macos-first-setup.sh:392 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:393 no-trailing-ws
+PASS scripts/macos-first-setup.sh:393 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:394 no-trailing-ws
+PASS scripts/macos-first-setup.sh:394 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:395 no-trailing-ws
+PASS scripts/macos-first-setup.sh:395 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:396 no-trailing-ws
+PASS scripts/macos-first-setup.sh:396 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:397 no-trailing-ws
+PASS scripts/macos-first-setup.sh:397 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:398 no-trailing-ws
+PASS scripts/macos-first-setup.sh:398 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:399 no-trailing-ws
+PASS scripts/macos-first-setup.sh:399 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:400 no-trailing-ws
+PASS scripts/macos-first-setup.sh:400 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:401 no-trailing-ws
+PASS scripts/macos-first-setup.sh:401 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:402 no-trailing-ws
+PASS scripts/macos-first-setup.sh:402 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:403 no-trailing-ws
+PASS scripts/macos-first-setup.sh:403 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:404 no-trailing-ws
+PASS scripts/macos-first-setup.sh:404 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:405 no-trailing-ws
+PASS scripts/macos-first-setup.sh:405 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:406 no-trailing-ws
+PASS scripts/macos-first-setup.sh:406 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:407 no-trailing-ws
+PASS scripts/macos-first-setup.sh:407 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:408 no-trailing-ws
+PASS scripts/macos-first-setup.sh:408 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:409 no-trailing-ws
+PASS scripts/macos-first-setup.sh:409 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:410 no-trailing-ws
+PASS scripts/macos-first-setup.sh:410 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:411 no-trailing-ws
+PASS scripts/macos-first-setup.sh:411 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:412 no-trailing-ws
+PASS scripts/macos-first-setup.sh:412 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:413 no-trailing-ws
+PASS scripts/macos-first-setup.sh:413 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:414 no-trailing-ws
+PASS scripts/macos-first-setup.sh:414 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:415 no-trailing-ws
+PASS scripts/macos-first-setup.sh:415 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:416 no-trailing-ws
+PASS scripts/macos-first-setup.sh:416 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:417 no-trailing-ws
+PASS scripts/macos-first-setup.sh:417 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:418 no-trailing-ws
+PASS scripts/macos-first-setup.sh:418 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:419 no-trailing-ws
+PASS scripts/macos-first-setup.sh:419 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:420 no-trailing-ws
+PASS scripts/macos-first-setup.sh:420 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:421 no-trailing-ws
+PASS scripts/macos-first-setup.sh:421 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:422 no-trailing-ws
+PASS scripts/macos-first-setup.sh:422 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:423 no-trailing-ws
+PASS scripts/macos-first-setup.sh:423 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:424 no-trailing-ws
+PASS scripts/macos-first-setup.sh:424 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:425 no-trailing-ws
+PASS scripts/macos-first-setup.sh:425 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:426 no-trailing-ws
+PASS scripts/macos-first-setup.sh:426 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:427 no-trailing-ws
+PASS scripts/macos-first-setup.sh:427 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:428 no-trailing-ws
+PASS scripts/macos-first-setup.sh:428 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:429 no-trailing-ws
+PASS scripts/macos-first-setup.sh:429 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:430 no-trailing-ws
+PASS scripts/macos-first-setup.sh:430 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:431 no-trailing-ws
+PASS scripts/macos-first-setup.sh:431 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:432 no-trailing-ws
+PASS scripts/macos-first-setup.sh:432 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:433 no-trailing-ws
+PASS scripts/macos-first-setup.sh:433 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:434 no-trailing-ws
+PASS scripts/macos-first-setup.sh:434 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:435 no-trailing-ws
+PASS scripts/macos-first-setup.sh:435 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:436 no-trailing-ws
+PASS scripts/macos-first-setup.sh:436 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:437 no-trailing-ws
+PASS scripts/macos-first-setup.sh:437 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:438 no-trailing-ws
+PASS scripts/macos-first-setup.sh:438 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:439 no-trailing-ws
+PASS scripts/macos-first-setup.sh:439 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:440 no-trailing-ws
+PASS scripts/macos-first-setup.sh:440 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:441 no-trailing-ws
+PASS scripts/macos-first-setup.sh:441 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:442 no-trailing-ws
+PASS scripts/macos-first-setup.sh:442 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:443 no-trailing-ws
+PASS scripts/macos-first-setup.sh:443 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:444 no-trailing-ws
+PASS scripts/macos-first-setup.sh:444 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:445 no-trailing-ws
+PASS scripts/macos-first-setup.sh:445 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:446 no-trailing-ws
+PASS scripts/macos-first-setup.sh:446 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:447 no-trailing-ws
+PASS scripts/macos-first-setup.sh:447 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:448 no-trailing-ws
+PASS scripts/macos-first-setup.sh:448 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:449 no-trailing-ws
+PASS scripts/macos-first-setup.sh:449 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:450 no-trailing-ws
+PASS scripts/macos-first-setup.sh:450 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:451 no-trailing-ws
+PASS scripts/macos-first-setup.sh:451 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:452 no-trailing-ws
+PASS scripts/macos-first-setup.sh:452 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:453 no-trailing-ws
+PASS scripts/macos-first-setup.sh:453 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:454 no-trailing-ws
+PASS scripts/macos-first-setup.sh:454 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:455 no-trailing-ws
+PASS scripts/macos-first-setup.sh:455 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:456 no-trailing-ws
+PASS scripts/macos-first-setup.sh:456 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:457 no-trailing-ws
+PASS scripts/macos-first-setup.sh:457 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:458 no-trailing-ws
+PASS scripts/macos-first-setup.sh:458 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:459 no-trailing-ws
+PASS scripts/macos-first-setup.sh:459 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:460 no-trailing-ws
+PASS scripts/macos-first-setup.sh:460 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:461 no-trailing-ws
+PASS scripts/macos-first-setup.sh:461 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:462 no-trailing-ws
+PASS scripts/macos-first-setup.sh:462 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:463 no-trailing-ws
+PASS scripts/macos-first-setup.sh:463 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:464 no-trailing-ws
+PASS scripts/macos-first-setup.sh:464 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:465 no-trailing-ws
+PASS scripts/macos-first-setup.sh:465 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:466 no-trailing-ws
+PASS scripts/macos-first-setup.sh:466 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:467 no-trailing-ws
+PASS scripts/macos-first-setup.sh:467 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:468 no-trailing-ws
+PASS scripts/macos-first-setup.sh:468 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:469 no-trailing-ws
+PASS scripts/macos-first-setup.sh:469 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:470 no-trailing-ws
+PASS scripts/macos-first-setup.sh:470 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:471 no-trailing-ws
+PASS scripts/macos-first-setup.sh:471 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:472 no-trailing-ws
+PASS scripts/macos-first-setup.sh:472 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:473 no-trailing-ws
+PASS scripts/macos-first-setup.sh:473 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:474 no-trailing-ws
+PASS scripts/macos-first-setup.sh:474 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:475 no-trailing-ws
+PASS scripts/macos-first-setup.sh:475 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:476 no-trailing-ws
+PASS scripts/macos-first-setup.sh:476 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:477 no-trailing-ws
+PASS scripts/macos-first-setup.sh:477 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:478 no-trailing-ws
+PASS scripts/macos-first-setup.sh:478 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:479 no-trailing-ws
+PASS scripts/macos-first-setup.sh:479 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:480 no-trailing-ws
+PASS scripts/macos-first-setup.sh:480 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:481 no-trailing-ws
+PASS scripts/macos-first-setup.sh:481 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:482 no-trailing-ws
+PASS scripts/macos-first-setup.sh:482 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:483 no-trailing-ws
+PASS scripts/macos-first-setup.sh:483 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:484 no-trailing-ws
+PASS scripts/macos-first-setup.sh:484 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:485 no-trailing-ws
+PASS scripts/macos-first-setup.sh:485 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:486 no-trailing-ws
+PASS scripts/macos-first-setup.sh:486 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:487 no-trailing-ws
+PASS scripts/macos-first-setup.sh:487 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:488 no-trailing-ws
+PASS scripts/macos-first-setup.sh:488 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:489 no-trailing-ws
+PASS scripts/macos-first-setup.sh:489 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:490 no-trailing-ws
+PASS scripts/macos-first-setup.sh:490 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:491 no-trailing-ws
+PASS scripts/macos-first-setup.sh:491 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:492 no-trailing-ws
+PASS scripts/macos-first-setup.sh:492 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:493 no-trailing-ws
+PASS scripts/macos-first-setup.sh:493 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:494 no-trailing-ws
+PASS scripts/macos-first-setup.sh:494 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:495 no-trailing-ws
+PASS scripts/macos-first-setup.sh:495 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:496 no-trailing-ws
+PASS scripts/macos-first-setup.sh:496 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:497 no-trailing-ws
+PASS scripts/macos-first-setup.sh:497 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:498 no-trailing-ws
+PASS scripts/macos-first-setup.sh:498 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:499 no-trailing-ws
+PASS scripts/macos-first-setup.sh:499 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:500 no-trailing-ws
+PASS scripts/macos-first-setup.sh:500 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:501 no-trailing-ws
+PASS scripts/macos-first-setup.sh:501 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:502 no-trailing-ws
+PASS scripts/macos-first-setup.sh:502 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:503 no-trailing-ws
+PASS scripts/macos-first-setup.sh:503 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:504 no-trailing-ws
+PASS scripts/macos-first-setup.sh:504 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:505 no-trailing-ws
+PASS scripts/macos-first-setup.sh:505 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:506 no-trailing-ws
+PASS scripts/macos-first-setup.sh:506 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:507 no-trailing-ws
+PASS scripts/macos-first-setup.sh:507 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:508 no-trailing-ws
+PASS scripts/macos-first-setup.sh:508 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:509 no-trailing-ws
+PASS scripts/macos-first-setup.sh:509 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:510 no-trailing-ws
+PASS scripts/macos-first-setup.sh:510 len<=220-or-preexisting
+PASS scripts/macos-first-setup.sh:511 no-trailing-ws
+PASS scripts/macos-first-setup.sh:511 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:1 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:1 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:2 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:2 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:3 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:3 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:4 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:4 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:5 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:5 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:6 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:6 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:7 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:7 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:8 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:8 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:9 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:9 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:10 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:10 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:11 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:11 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:12 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:12 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:13 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:13 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:14 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:14 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:15 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:15 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:16 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:16 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:17 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:17 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:18 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:18 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:19 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:19 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:20 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:20 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:21 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:21 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:22 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:22 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:23 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:23 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:24 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:24 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:25 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:25 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:26 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:26 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:27 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:27 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:28 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:28 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:29 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:29 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:30 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:30 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:31 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:31 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:32 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:32 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:33 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:33 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:34 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:34 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:35 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:35 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:36 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:36 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:37 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:37 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:38 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:38 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:39 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:39 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:40 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:40 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:41 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:41 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:42 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:42 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:43 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:43 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:44 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:44 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:45 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:45 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:46 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:46 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:47 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:47 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:48 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:48 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:49 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:49 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:50 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:50 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:51 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:51 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:52 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:52 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:53 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:53 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:54 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:54 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:55 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:55 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:56 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:56 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:57 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:57 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:58 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:58 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:59 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:59 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:60 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:60 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:61 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:61 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:62 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:62 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:63 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:63 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:64 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:64 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:65 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:65 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:66 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:66 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:67 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:67 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:68 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:68 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:69 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:69 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:70 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:70 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:71 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:71 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:72 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:72 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:73 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:73 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:74 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:74 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:75 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:75 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:76 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:76 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:77 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:77 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:78 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:78 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:79 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:79 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:80 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:80 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:81 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:81 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:82 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:82 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:83 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:83 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:84 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:84 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:85 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:85 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:86 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:86 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:87 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:87 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:88 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:88 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:89 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:89 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:90 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:90 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:91 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:91 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:92 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:92 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:93 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:93 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:94 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:94 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:95 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:95 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:96 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:96 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:97 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:97 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:98 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:98 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:99 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:99 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:100 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:100 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:101 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:101 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:102 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:102 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:103 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:103 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:104 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:104 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:105 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:105 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:106 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:106 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:107 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:107 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:108 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:108 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:109 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:109 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:110 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:110 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:111 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:111 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:112 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:112 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:113 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:113 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:114 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:114 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:115 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:115 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:116 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:116 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:117 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:117 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:118 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:118 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:119 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:119 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:120 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:120 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:121 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:121 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:122 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:122 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:123 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:123 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:124 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:124 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:125 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:125 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:126 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:126 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:127 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:127 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:128 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:128 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:129 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:129 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:130 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:130 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:131 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:131 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:132 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:132 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:133 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:133 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:134 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:134 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:135 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:135 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:136 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:136 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:137 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:137 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:138 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:138 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:139 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:139 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:140 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:140 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:141 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:141 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:142 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:142 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:143 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:143 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:144 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:144 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:145 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:145 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:146 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:146 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:147 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:147 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:148 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:148 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:149 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:149 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:150 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:150 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:151 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:151 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:152 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:152 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:153 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:153 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:154 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:154 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:155 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:155 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:156 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:156 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:157 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:157 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:158 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:158 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:159 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:159 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:160 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:160 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:161 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:161 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:162 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:162 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:163 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:163 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:164 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:164 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:165 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:165 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:166 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:166 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:167 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:167 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:168 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:168 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:169 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:169 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:170 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:170 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:171 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:171 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:172 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:172 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:173 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:173 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:174 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:174 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:175 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:175 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:176 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:176 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:177 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:177 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:178 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:178 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:179 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:179 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:180 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:180 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:181 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:181 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:182 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:182 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:183 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:183 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:184 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:184 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:185 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:185 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:186 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:186 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:187 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:187 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:188 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:188 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:189 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:189 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:190 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:190 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:191 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:191 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:192 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:192 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:193 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:193 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:194 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:194 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:195 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:195 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:196 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:196 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:197 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:197 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:198 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:198 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:199 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:199 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:200 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:200 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:201 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:201 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:202 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:202 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:203 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:203 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:204 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:204 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:205 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:205 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:206 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:206 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:207 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:207 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:208 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:208 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:209 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:209 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:210 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:210 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:211 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:211 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:212 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:212 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:213 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:213 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:214 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:214 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:215 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:215 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:216 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:216 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:217 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:217 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:218 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:218 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:219 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:219 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:220 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:220 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:221 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:221 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:222 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:222 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:223 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:223 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:224 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:224 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:225 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:225 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:226 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:226 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:227 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:227 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:228 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:228 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:229 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:229 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:230 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:230 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:231 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:231 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:232 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:232 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:233 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:233 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:234 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:234 len<=220-or-preexisting
+PASS tools/tablet-helper/TabletHelper.swift:235 no-trailing-ws
+PASS tools/tablet-helper/TabletHelper.swift:235 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:1 no-trailing-ws
+PASS docs/FINGERPRINT.md:1 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:2 no-trailing-ws
+PASS docs/FINGERPRINT.md:2 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:3 no-trailing-ws
+PASS docs/FINGERPRINT.md:3 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:4 no-trailing-ws
+PASS docs/FINGERPRINT.md:4 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:5 no-trailing-ws
+PASS docs/FINGERPRINT.md:5 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:6 no-trailing-ws
+PASS docs/FINGERPRINT.md:6 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:7 no-trailing-ws
+PASS docs/FINGERPRINT.md:7 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:8 no-trailing-ws
+PASS docs/FINGERPRINT.md:8 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:9 no-trailing-ws
+PASS docs/FINGERPRINT.md:9 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:10 no-trailing-ws
+PASS docs/FINGERPRINT.md:10 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:11 no-trailing-ws
+PASS docs/FINGERPRINT.md:11 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:12 no-trailing-ws
+PASS docs/FINGERPRINT.md:12 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:13 no-trailing-ws
+PASS docs/FINGERPRINT.md:13 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:14 no-trailing-ws
+PASS docs/FINGERPRINT.md:14 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:15 no-trailing-ws
+PASS docs/FINGERPRINT.md:15 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:16 no-trailing-ws
+PASS docs/FINGERPRINT.md:16 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:17 no-trailing-ws
+PASS docs/FINGERPRINT.md:17 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:18 no-trailing-ws
+PASS docs/FINGERPRINT.md:18 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:19 no-trailing-ws
+PASS docs/FINGERPRINT.md:19 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:20 no-trailing-ws
+PASS docs/FINGERPRINT.md:20 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:21 no-trailing-ws
+PASS docs/FINGERPRINT.md:21 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:22 no-trailing-ws
+PASS docs/FINGERPRINT.md:22 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:23 no-trailing-ws
+PASS docs/FINGERPRINT.md:23 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:24 no-trailing-ws
+PASS docs/FINGERPRINT.md:24 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:25 no-trailing-ws
+PASS docs/FINGERPRINT.md:25 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:26 no-trailing-ws
+PASS docs/FINGERPRINT.md:26 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:27 no-trailing-ws
+PASS docs/FINGERPRINT.md:27 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:28 no-trailing-ws
+PASS docs/FINGERPRINT.md:28 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:29 no-trailing-ws
+PASS docs/FINGERPRINT.md:29 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:30 no-trailing-ws
+PASS docs/FINGERPRINT.md:30 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:31 no-trailing-ws
+PASS docs/FINGERPRINT.md:31 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:32 no-trailing-ws
+PASS docs/FINGERPRINT.md:32 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:33 no-trailing-ws
+PASS docs/FINGERPRINT.md:33 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:34 no-trailing-ws
+PASS docs/FINGERPRINT.md:34 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:35 no-trailing-ws
+PASS docs/FINGERPRINT.md:35 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:36 no-trailing-ws
+PASS docs/FINGERPRINT.md:36 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:37 no-trailing-ws
+PASS docs/FINGERPRINT.md:37 len<=220-or-preexisting
+PASS docs/FINGERPRINT.md:38 no-trailing-ws
+PASS docs/FINGERPRINT.md:38 len<=220-or-preexisting

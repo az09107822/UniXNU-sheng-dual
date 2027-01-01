@@ -1,0 +1,58 @@
+01 PASS yaml parses
+02 PASS pre-extract step exists
+03 PASS package step exists
+04 PASS verify step exists
+05 PASS pre-extract before package
+06 PASS verify after package
+07 PASS verify before ESP staging
+08 PASS verify before ESP upload
+09 PASS pre-extract macos only
+10 PASS verify macos only
+11 PASS REQUIRE=1 pre step
+12 PASS REQUIRE macos expr package
+13 PASS download before extract
+14 PASS extract before package.sh
+15 PASS cache fp1 marker x2
+16 PASS board fingerprint=1
+17 PASS board fingerprint=true
+18 PASS board preflight pair declared
+19 PASS workflow mentions keymint.mbn
+20 PASS workflow mentions fpcsheng.mbn
+21 PASS workflow mentions .cache/firmware/qcom/sm8550/sheng
+22 PASS workflow mentions rc=5
+23 PASS workflow mentions #387
+24 PASS workflow mentions GITHUB_STEP_SUMMARY
+25 PASS workflow mentions ::error::
+26 PASS no TA binary in staging
+27 PASS no archive in staging
+28 PASS docs CI audit section
+29 PASS docs manual rescue path
+30 PASS docs package.yml followup
+31 PASS only cache-key lines removed/changed
+32 PASS retention 30 kept x3
+33 PASS publish_release kept
+34 PASS miejianguo no-password kept
+35 PASS menu timeout guard kept
+36 PASS 2 new run blocks found
+37 PASS bash -n new block 0 
+38 PASS bash -n new block 1 
+39 PASS sim missing both fails
+40 PASS sim only keymint fails
+41 PASS sim empty fpc fails
+42 PASS sim both present passes
+43 PASS grep guard fingerprint=1 hits board
+44 PASS grep guard fingerprint=true hits board
+45 PASS no secret/token in additions
+46 PASS no TA content/hash printed
+47 PASS sizes only logging
+48 PASS step count = merged+2
+49 PASS job timeout kept 360
+50 PASS permissions contents write kept
+51 PASS pre step env REQUIRE via yaml
+52 PASS package env REQUIRE expr via yaml
+53 PASS verify env WORK_DIR via yaml
+54 PASS inputs unchanged count
+55 PASS concurrency kept
+56 PASS find -size +0c nonempty guard
+57 PASS set -e in new steps
+TOTAL 57/57 PASS
