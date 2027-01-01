@@ -441,8 +441,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
             self?.apply()
         }
+        timer?.tolerance = 0.2 // 降待机唤醒
     }
-    func applicationWillTerminate(_ n: Notification) { engine.stop() }
+    func applicationWillTerminate(_ n: Notification) { timer?.invalidate(); engine.stop() }
 }
 
 let app = NSApplication.shared
