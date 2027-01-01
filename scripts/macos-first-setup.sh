@@ -24,9 +24,6 @@
 #   ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh       # 只系统键盘
 # ENABLE_VIRTUAL_KEYBOARD 只控制是否把悬浮键盘加入登录项（见工具包段）。
 set -u
-# 低电量边界：<20%且没插电先提醒插电，安装照常不卡桌面
-BATT_PCT=$(pmset -g batt 2>/dev/null | grep -o "[0-9]*%" | head -1 | tr -d "%"); case "$BATT_PCT" in *[!0-9]*|"") BATT_PCT=100;; esac
-if [ "$BATT_PCT" -lt 20 ] && ! pmset -g batt 2>/dev/null | grep -qi "AC Power"; then echo "⚠️ 电量只剩${BATT_PCT}%且没插电，建议插上充电器再继续。"; fi
 
 ENABLE_CHINESE=${ENABLE_CHINESE:-1}
 ENABLE_VIRTUAL_KEYBOARD=${ENABLE_VIRTUAL_KEYBOARD:-1}  # 悬浮键盘加登录项
@@ -177,6 +174,13 @@ defaults write com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool f
 check_default com.apple.SoftwareUpdate AutomaticCheckEnabled "1" "自动更新检查"
 check_default com.apple.SoftwareUpdate AutomaticDownload "0" "自动更新不自动下载"
 check_default com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates "0" "自动更新不自动安装"
+# 系统优化默认（安全版，见docs/OPTIMIZE.md）：后台治理，不改频率/动画/Dock
+defaults write com.apple.assistant.support "Siri Data Sharing Opt-In Status" -int 2 2>/dev/null || true
+defaults write com.apple.CrashReporter DialogType -string none 2>/dev/null || true
+defaults write com.apple.desktopservices DSDontWriteNetworkStores -bool true 2>/dev/null || true
+defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true 2>/dev/null || true
+defaults write org.unixnu.sheng.optimize applied -bool true 2>/dev/null || true
+check_default org.unixnu.sheng.optimize applied "1" "系统优化默认开"
 # 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
 # 这里写用户偏好120，清数据重装后first-boot重跑仍默认120。144是OPPO OLED规格，
 # 本机LCD硬超有花屏/烧屏风险，不设。平板助手可切60/90/120。
