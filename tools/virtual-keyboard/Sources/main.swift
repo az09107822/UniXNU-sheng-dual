@@ -175,7 +175,10 @@ final class BigKeyButton: NSButton {
             repeatTimer = timer
         }
         // 跟踪到抬手为止；手指滑出按钮再抬手也能正确结束，不会卡住。
-        while let next = window?.nextEvent(matching: [.leftMouseUp, .leftMouseDragged]) {
+        let deadline = Date(timeIntervalSinceNow: 3)
+        while Date() < deadline, NSEvent.pressedMouseButtons != 0,
+              let next = window?.nextEvent(matching: [.leftMouseUp, .leftMouseDragged],
+                                           until: deadline, inMode: .eventTracking, dequeue: true) {
             if next.type == .leftMouseUp { break }
         }
         stopRepeat()
