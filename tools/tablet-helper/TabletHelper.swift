@@ -5,6 +5,7 @@
 // 尺寸按物理等比例 0.855 (294/344ppi) 缩小：面板 769pt 宽，按钮高 62pt(>=44)。
 import AppKit
 import Foundation
+import LocalAuthentication
 
 let kBundleID = "local.sheng.tablet-helper"
 let scale: CGFloat = 0.855 // OPPO 344ppi -> 小米 294ppi
@@ -55,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          ("焦点自动弹键盘开/关", #selector(toggleFocus)),
                          ("选区工具条", #selector(selectionBar)),
                          ("笔状态", #selector(penStatus)),
+                         ("指纹状态/录入", #selector(fingerprint)),
                          ("色彩空间检查", #selector(colorspace)),
                          ("息屏策略", #selector(sleepPolicy)),
                          ("诊断日志包", #selector(diagnostics)),
@@ -81,7 +83,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ("刷新率120/90/60", #selector(cycleRefresh)),
                 ("音效预设", #selector(cycleAudio)),
                 ("幕布遮屏", #selector(toggleCurtain)), ("充电提示音", #selector(toggleChime)),
-                ("个人热点", #selector(hotspot)), ("自动弹键盘", #selector(toggleFocus)),
+                ("个人热点", #selector(hotspot)), ("指纹", #selector(fingerprint)),
+                ("自动弹键盘", #selector(toggleFocus)),
                 ("选区工具条", #selector(selectionBar)), ("笔状态", #selector(penStatus)),
                 ("色彩检查", #selector(colorspace)), ("息屏策略", #selector(sleepPolicy)),
                 ("诊断日志包", #selector(diagnostics)), ("首次引导", #selector(onboarding))]
@@ -198,10 +201,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = run("/usr/bin/osascript", ["-e",
             "tell application \"System Events\" to keystroke \"\(key)\" using command down"])
     }
+
+    @objc func fingerprint() {
+        // FPC1020 电源键侧边指纹：状态走 fingerprint.sh，授权测试走 LAContext。
+        // 只报可用性/成败，绝不接触模板数据。无 Secure Enclave：Apple Pay 不可用。
+        let st = script("fingerprint.sh", ["status"])
+        let ctx = LAContext()
+        var err: NSError?
+        let can = ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: &err)
+        if !can {
+            notify("指纹", st + "\n系统生物识别暂不可用（多半还没录指纹）。点确定后打开录入页，轻触电源键录入。")
+            _ = script("fingerprint.sh", ["enroll"])
+            return
+        }
+        ctx.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
+                           localizedReason: "测试指纹授权（轻触电源键）") { ok, e in
+            DispatchQueue.main.async {
+                notify("指纹", st + (ok ? "\n✅ 指纹授权测试通过。" : "\n指纹测试没通过：\(e?.localizedDescription ?? "已取消")"))
+            }
+        }
+    }
     @objc func onboarding() {
         UserDefaults.standard.set(true, forKey: "onboarded")
         notify("欢迎使用平板助手",
-               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
+               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、指纹、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
     }
 }
 
