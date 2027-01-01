@@ -214,6 +214,37 @@ if [ "$DOCK_FRESH" = "1" ]; then
 check_default com.apple.dock magnification "0" "Dock放大关(官方workaround)"
 check_default com.apple.dock tilesize "48" "Dock图标48"
 fi
+# 无障碍大字/好点默认开（安全版，见docs/ACCESSIBILITY.md）：大光标、大侧栏、
+# 滚动条常显、双击放宽、不只靠颜色、减透明。直接写 defaults 真生效；
+# 原值只备份一次，accessibility.sh revert 精确还原。已应用过不覆盖用户改的。
+A11Y_ITEMS="NSGlobalDomain|AppleShowScrollBars|string|Always
+NSGlobalDomain|NSTableViewDefaultSizeMode|int|3
+NSGlobalDomain|com.apple.mouse.doubleClickThreshold|float|0.9
+com.apple.universalaccess|mouseDriverCursorSize|float|2
+com.apple.universalaccess|differentiateWithoutColor|bool|true
+com.apple.universalaccess|reduceTransparency|bool|true"
+if case "$(defaults read org.unixnu.sheng.accessibility backed-up 2>/dev/null || echo 0)" in 1|true) false;; *) true;; esac; then
+  _ai=0
+  echo "$A11Y_ITEMS" | while IFS='|' read -r _ad _ak _at _av; do
+    _ai=$((_ai + 1))
+    defaults write org.unixnu.sheng.accessibility "orig-$_ai" -string "$(defaults read "$_ad" "$_ak" 2>/dev/null || echo unset)" 2>/dev/null || true
+  done
+  defaults write org.unixnu.sheng.accessibility backed-up -bool true 2>/dev/null || true
+fi
+if [ "$(defaults read org.unixnu.sheng.accessibility applied 2>/dev/null || echo 0)" != "1" ]; then
+  echo "$A11Y_ITEMS" | while IFS='|' read -r _ad _ak _at _av; do
+    case "$_at" in
+      string) defaults write "$_ad" "$_ak" -string "$_av" 2>/dev/null || true ;;
+      int) defaults write "$_ad" "$_ak" -int "$_av" 2>/dev/null || true ;;
+      float) defaults write "$_ad" "$_ak" -float "$_av" 2>/dev/null || true ;;
+      bool) defaults write "$_ad" "$_ak" -bool "$_av" 2>/dev/null || true ;;
+    esac
+  done
+  defaults write org.unixnu.sheng.accessibility applied -bool true 2>/dev/null || true
+  check_default NSGlobalDomain AppleShowScrollBars "Always" "滚动条常显"
+  check_default NSGlobalDomain NSTableViewDefaultSizeMode "3" "大侧栏图标"
+fi
+check_default org.unixnu.sheng.accessibility applied "1" "无障碍大字默认开"
 # 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
 # 这里写用户偏好120，清数据重装后first-boot重跑仍默认120。144是OPPO OLED规格，
 # 本机LCD硬超有花屏/烧屏风险，不设。平板助手可切60/90/120。
