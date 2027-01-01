@@ -167,7 +167,7 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     private var lastKeyboardLaunch: Date?
     /// 胶囊大小倍率（大/小两档，默认小档已按物理尺寸等比缩小），记住选择。
     private var capsuleScale: CGFloat {
-        get { let v = UserDefaults.standard.double(forKey: "capsuleScale"); return v > 0 ? CGFloat(v) : 1.0 }
+        get { let v = UserDefaults.standard.double(forKey: "capsuleScale"); return v > 0 ? min(max(CGFloat(v), 1.0), 1.18) : 1.0 }
         set { UserDefaults.standard.set(Double(newValue), forKey: "capsuleScale") }
     }
 
@@ -233,7 +233,7 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     }
 
     /// 收起小按钮的固定位置：可见区左下角（113x55，左边距/下边距 16）。
-    /// 虚拟键盘的小按钮固定在右下角（x = v.maxX - 148），永不重叠。
+    /// 虚拟键盘的小按钮固定在右下角（x = v.maxX - 129），永不重叠。
     /// 小按钮不可拖动，每次收起/屏幕变化都回到这里，保证错开不漂移。
     private func positionOrb() {
         guard let orbPanel, let screen = NSScreen.main else { return }
@@ -252,6 +252,9 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         let gap: CGFloat = 9
         let height = messageHeight + buttonHeight + gap * 3
 
+        let oldOrigin = panel?.frame.origin
+        let oldMessage = messageLabel?.stringValue
+        panel?.orderOut(nil)
         panel = makePanel(size: NSSize(width: width, height: height))
         let root = DragView(frame: NSRect(x: 0, y: 0, width: width, height: height))
         let backdrop = NSVisualEffectView(frame: root.bounds)
@@ -266,7 +269,7 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         // 大字体提示区：结果/错误都写在这里，字够大、不用凑近看。
         messageLabel = NSTextField(wrappingLabelWithString: "点下面的大按钮就行。")
         messageLabel.frame = NSRect(x: 15, y: height - messageHeight - gap,
-                                    width: width - 150 * cs, height: messageHeight)
+                                    width: width - 160 * cs, height: messageHeight)
         messageLabel.font = NSFont.boldSystemFont(ofSize: 22 * cs)
         messageLabel.textColor = .labelColor
         messageLabel.maximumNumberOfLines = 3
@@ -293,6 +296,8 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         }
         root.addSubview(sizeBtn)
 
+        if let oldOrigin { panel.setFrameOrigin(oldOrigin) }
+        if let oldMessage { messageLabel.stringValue = oldMessage }
         // (标题, 底色, 字色, 动作)；黄色按钮配黑字，其余白字，保证看得清。
         let defs: [(String, NSColor, NSColor, () -> Void)] = [
             ("⌨ 键盘开关", .systemBlue, .white,
