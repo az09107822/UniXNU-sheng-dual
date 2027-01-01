@@ -179,6 +179,11 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
   SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
   TOOLS_ZIP=""
   TOOLS_SRC_DIR=""
+  # 主动挂载 esp（macOS 默认不自动挂载 SHENGESP）
+  if [ ! -d /Volumes/SHENGESP ] && command -v diskutil >/dev/null 2>&1; then
+    ESP_DEV=$(diskutil list 2>/dev/null | awk '/SHENGESP/ {print $NF; exit}')
+    [ -n "$ESP_DEV" ] && diskutil mount "$ESP_DEV" >/dev/null 2>&1 || true
+  fi
   for candidate in \
     "${SHENG_TOOLS_ZIP:-}" \
     "$SCRIPT_DIR/sheng-tools.zip" \
@@ -302,4 +307,8 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
   fi
 fi
 
-echo "完成。注销重新登录（或重启）后全部生效。"
+# 装完立刻打开，不等下次登录
+for app_name in 控制胶囊 ShengVirtualKeyboard 状态小助手; do
+  [ -d "$HOME/sheng-tools/$app_name.app" ] && open "$HOME/sheng-tools/$app_name.app" 2>/dev/null || true
+done
+echo "完成。工具已打开；注销重新登录（或重启）后开机自动出现。"
