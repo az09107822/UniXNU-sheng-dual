@@ -158,14 +158,6 @@ if [ "$INSTALLD_CPU" -ge 50 ]; then
   CONCLUSION="$CONCLUSION
 • 系统正在首次安装/校验（system_installd 占 ${INSTALLD_CPU}%），这是新装后常见的卡。插电放 30-60 分钟等它跑完，不要杀进程、不要关机。"
 fi
-if [ -n "${TEMP_LINE:-}" ]; then
-  CONCLUSION="$CONCLUSION
-• 当前温度：$TEMP_LINE"
-fi
-if [ -n "${LAG_LINE:-}" ]; then
-  CONCLUSION="$CONCLUSION
-• 显示帧延迟分布：$LAG_LINE（多为 0/-1 帧属正常，偶发长帧多为后台负载）"
-fi
 if [ "$MDS_CPU" -ge 50 ]; then
   CONCLUSION="$CONCLUSION
 • 系统正在后台建搜索索引（Spotlight），这是新装/更新后常见的卡，跑完自己会好。先插上充电器放着别关机，等它跑完。"
@@ -215,10 +207,10 @@ if [ -z "${CHARGER_DIAG:-}" ]; then
 • 这个版本系统读不到充电诊断细节（旧版本没有这个字段），充电这项先跳过，不代表充电有问题。"
 fi
 # 充电类型人话：1=SDP电脑口 2=DCP 3=CDP 5=Type-C电流 6=PD 7=PD_DRP 8=PD_PPS
-case "${CHARGER_REAL:-}" in
-  6|7|8) CONCLUSION="$CONCLUSION
+case "${CHARGER_ON:-}:${CHARGER_REAL:-}" in
+  1:6|1:7|1:8) CONCLUSION="$CONCLUSION
 • 快充协议已谈上（PD，${CHARGER_MV:-?}mV/${CHARGER_MA:-?}mA）。" ;;
-  1|2|3|4|5) CONCLUSION="$CONCLUSION
+  1:1|1:2|1:3|1:4|1:5) CONCLUSION="$CONCLUSION
 • ⚠️ 没谈上快充：充电源被认成慢充口（type=${CHARGER_TYPE:-?} real=${CHARGER_REAL:-?}，${CHARGER_MV:-?}mV/${CHARGER_MA:-?}mA，约5V慢充）。原装120W头+原装线直连仍这样的话：拔线等10秒翻面重插触发重新识别；还不行就是UCSI/PD时序问题，把本报告发给帮你的人，带 log-power=1 的开机日志报上游，不要乱改充电参数。" ;;
 esac
 # 待机耗电：powernap/tcpkeepalive 开着会在熄屏时后台唤醒联网，掉电快；
@@ -240,7 +232,7 @@ fi
 # 先把完整报告拼好再保存；保存成功才说已保存，失败如实说，不假装。
 print_report() {
   say "========== 诊断结论 =========="
-  say "开机时长：约 $UP_HOURS 小时（未知=系统没报准）"
+  if [ "$UP_HOURS" = "未知" ]; then say "开机时长：系统没报准"; else say "开机时长：约 $UP_HOURS 小时"; fi
   say "电量：${BATTERY:-未知}%，充电状态：$CHARGE_STATE，充电上限：${CHARGE_LIMIT:-未知}（0=没开）"
   say "可用内存：约 $free_gib GiB，硬盘当内存用了 ${SWAP_USED} MB"
   say "$CONCLUSION"

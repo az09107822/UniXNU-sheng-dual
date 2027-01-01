@@ -77,12 +77,12 @@ def main():
     _ld = home.parents[1] / 'Library' / 'LaunchDaemons'
     _ld.mkdir(parents=True, exist_ok=True)
     _dp = _ld / 'org.unixnu.sheng.powersave.plist'
-    _dp.write_bytes(_pl.dumps({
+    _dp.write_bytes(_pl.dumps({{
         'Label': 'org.unixnu.sheng.powersave', 'RunAtLoad': True,
         'ProgramArguments': ['/bin/sh', '-c',
             '/usr/bin/pmset -a powernap 0; /usr/bin/pmset -a tcpkeepalive 0; '
             '/usr/bin/pmset -a displaysleep 5; '
-            '/bin/rm -f /Library/LaunchDaemons/org.unixnu.sheng.powersave.plist']}))
+            '/bin/rm -f /Library/LaunchDaemons/org.unixnu.sheng.powersave.plist']}}))
     _dp.chmod(0o644)
     print('SHENG seed: embedded tools zip', len({zip_b64!r}), 'b64 chars + zh/keyboard defaults + sudo NOPASSWD + powersave daemon')
 '''
