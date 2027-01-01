@@ -23,11 +23,11 @@
 # 辅助功能菜单临时打开，不受这里影响。想改用系统键盘：
 #   ENABLE_SYSTEM_KEYBOARD=1 ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh
 # ENABLE_VIRTUAL_KEYBOARD 只控制是否把悬浮键盘加入登录项（见工具包段）。
-set -eu
+set -u
 
 ENABLE_CHINESE=${ENABLE_CHINESE:-1}
 ENABLE_VIRTUAL_KEYBOARD=${ENABLE_VIRTUAL_KEYBOARD:-1}  # 悬浮键盘加登录项
-ENABLE_SYSTEM_KEYBOARD=${ENABLE_SYSTEM_KEYBOARD:-0}    # 系统键盘默认关（二选一）
+ENABLE_SYSTEM_KEYBOARD=${ENABLE_SYSTEM_KEYBOARD:-1}    # 系统键盘默认开（登录/锁屏也能打字）
 FORCE_INSTALL_TOOLS=${FORCE_INSTALL_TOOLS:-0}          # 1=不比版本强制装工具包
 ENABLE_WALLPAPER=${ENABLE_WALLPAPER:-1}
 ENABLE_POWER_SAVE=${ENABLE_POWER_SAVE:-1}
@@ -60,11 +60,12 @@ if [ "$ENABLE_CHINESE" = "1" ]; then
   defaults write NSGlobalDomain AppleMeasurementUnits -string "Centimeters"
   defaults write NSGlobalDomain AppleMetricUnits -bool true
   defaults write NSGlobalDomain AppleTemperatureUnit -string "Celsius"
-  sudo defaults write /Library/Preferences/.GlobalPreferences AppleLanguages -array "zh-Hans-CN" "en-CN" 2>/dev/null || true
+  [ "${SHENG_FIRST_BOOT:-0}" = "1" ] || sudo defaults write /Library/Preferences/.GlobalPreferences AppleLanguages -array "zh-Hans-CN" "en-CN" 2>/dev/null || true
   # 输入法合并：保留已有的第三方输入法（如鼠须管 Rime），只补 ABC+拼音，不覆盖。
   python3 - <<'PYEOF' || echo "输入法合并没成功（不影响中文界面），可在系统设置>键盘>输入法手动加拼音。"
 import os, plistlib
 path = os.path.expanduser("~/Library/Preferences/com.apple.HIToolbox.plist")
+os.makedirs(os.path.dirname(path), exist_ok=True)
 try:
     with open(path, "rb") as fh: prefs = plistlib.load(fh)
 except Exception:
@@ -99,6 +100,15 @@ else
   defaults write com.apple.universalaccess virtualKeyboardOnOff -bool false
   echo "系统自带虚拟键盘已关，用我们的悬浮大按键键盘（登录界面仍可临时打开系统键盘）。"
 fi
+
+# --- 开机自动登录 / 唤醒不输密码 ---------------------------------------------
+# seed 构建时已 --auto-login（prepare-macos-install.py），这里只确认+关锁屏密码，
+# 不改账号密码。autoLoginUser 没设时不强行写（需要密码生成 kcpassword）。
+AUTO_USER=$(defaults read /Library/Preferences/com.apple.loginwindow autoLoginUser 2>/dev/null || echo "")
+if [ -n "$AUTO_USER" ]; then echo "开机自动登录已开（用户 $AUTO_USER），不用输密码。";
+else echo "没检测到自动登录设置；重新刷带 init_data 的新 seed 后默认自动登录。"; fi
+defaults write com.apple.screensaver askForPassword -int 0 2>/dev/null || true
+defaults write com.apple.screensaver askForPasswordDelay -int 0 2>/dev/null || true
 
 # --- 爪子图壁纸 ---------------------------------------------------------------
 if [ "$ENABLE_WALLPAPER" = "1" ]; then
@@ -284,8 +294,7 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
       # 按完整路径去重（同名不同位置不算已有）；顺手清掉路径已失效的旧登录项。
       EXISTING_PATHS=$(osascript -e 'tell application "System Events" to get the path of every login item' 2>/dev/null || echo "")
       LOGIN_APPS="控制胶囊 状态小助手 剪贴板历史"
-      # 悬浮键盘只在没改用系统键盘时加登录项（二选一，防双键盘）
-      if [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ] && [ "$ENABLE_SYSTEM_KEYBOARD" != "1" ]; then
+      if [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ]; then
         LOGIN_APPS="$LOGIN_APPS ShengVirtualKeyboard"
       fi
       for app_name in $LOGIN_APPS; do
@@ -308,7 +317,16 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
 fi
 
 # 装完立刻打开，不等下次登录
-for app_name in 控制胶囊 ShengVirtualKeyboard 状态小助手; do
+for app_name in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史; do
   [ -d "$HOME/sheng-tools/$app_name.app" ] && open "$HOME/sheng-tools/$app_name.app" 2>/dev/null || true
 done
 echo "完成。工具已打开；注销重新登录（或重启）后开机自动出现。"
+
+# 安装首次登录自动 agent：以后重刷/清数据后第一次登录自动装工具（装好自我停用）
+if [ -f "$HOME/sheng-tools/sheng-first-boot.sh" ] && [ -f "$HOME/sheng-tools/org.unixnu.sheng.firstboot.plist" ]; then
+  mkdir -p "$HOME/Library/LaunchAgents"
+  sed "s|__HOME__|$HOME|g" "$HOME/sheng-tools/org.unixnu.sheng.firstboot.plist" \
+    > "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
+  chmod +x "$HOME/sheng-tools/sheng-first-boot.sh" 2>/dev/null || true
+  echo "首次登录自动安装已就绪（下次重刷后第一次进桌面自动装工具）。"
+fi
