@@ -24,15 +24,9 @@ import Vision
 
 /// 与 build.sh 里 CFBundleIdentifier 一致，单实例检查用。
 private let kBundleID = "local.sheng.screenshot-ocr"
-/// 重复打开时新实例发给已有实例的通知：再框选截图一次
-/// （保持「双击打开 = 立刻框选」的老习惯，而不是毫无反应）。
-private let kCaptureNotification =
-    Notification.Name("org.unixnu.sheng.screenshot-ocr.capture")
-
-private func postDistributed(_ name: Notification.Name) {
-    DistributedNotificationCenter.default().postNotificationName(
-        name, object: kBundleID, userInfo: nil, deliverImmediately: true)
-}
+// 重复打开走 applicationShouldHandleReopen（系统投递），不再用
+// DistributedNotification：任意本地 app 都能伪造分布式通知触发
+// 截图+覆盖剪贴板，reopen 只有用户真打开本 app 时系统才发。
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
@@ -69,14 +63,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu.addItem(quit)
         statusItem.menu = menu
 
-        // 重复打开时新实例发 capture 通知过来（见文件末尾单实例检查）。
-        // accessory 程序几乎从不 active，监听要用 .deliverImmediately，
-        // 否则 NSApplication 挂起投递、通知会被攒着不送。
-        DistributedNotificationCenter.default().addObserver(
-            self, selector: #selector(startCapture),
-            name: kCaptureNotification, object: nil,
-            suspensionBehavior: .deliverImmediately)
-
         // 双击打开 = 立刻框选一次（稍等菜单栏就绪）
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             self?.startCapture()
@@ -84,6 +70,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func quit() { NSApp.terminate(nil) }
+
+    /// 已在运行时用户再次打开本 app：系统发 reopen，再框选一次。
+    func applicationShouldHandleReopen(_ sender: NSApplication,
+                                       hasVisibleWindows flag: Bool) -> Bool {
+        startCapture()
+        return true
+    }
 
     // MARK: - 截图 + 识别（后台线程跑，不卡界面）
 
@@ -142,6 +135,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         } catch {
             return .failed("打不开系统截图工具 screencapture："
                            + error.localizedDescription)
+        }
+        // busy 超时：screencapture 挂住（权限弹窗没处理等）不能让
+        // 菜单永远「取字中…」。120 秒没结束就杀掉子进程报错。
+        let deadline = Date(timeIntervalSinceNow: 120)
+        while proc.isRunning && Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        if proc.isRunning {
+            proc.terminate()
+            proc.waitUntilExit()
+            return .failed("截图等太久没完成，已取消。如果弹了屏幕录制权限框，请先允许再重试。")
         }
         proc.waitUntilExit()
 
@@ -289,22 +293,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
-// 单实例：已有实例在跑就激活它、通知它再框选一次，然后退出，
-// 菜单栏不堆两个「截图取字」。竞态处理：两个实例几乎同时启动时
-// 都会看到对方，若都退出就一个都不剩；以 pid 最小者为准——
-// 有比自己 pid 更小的实例才退出（它留下），自己最小就留下
-// （对方会退出），不会双双退出。已有实例是刚启动的竞态双胞胎
-// （启动不超过 2 秒）时不发 capture：它自己启动后就会框选一次，
-// 再发会连着框选两次。
+// 单实例：已有实例在跑就退出（用户再次打开走系统 reopen 触发框选，
+// 不发可伪造的分布式通知）。pid 最小者留下，防双双退出。
 let myPID = ProcessInfo.processInfo.processIdentifier
 let others = NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID)
     .filter { $0.processIdentifier != myPID }
 if let existing = others.min(by: { $0.processIdentifier < $1.processIdentifier }),
    existing.processIdentifier < myPID {
-    _ = existing.activate(options: [.activateIgnoringOtherApps])
-    if let launched = existing.launchDate, Date().timeIntervalSince(launched) > 2 {
-        postDistributed(kCaptureNotification)
-    }
     exit(0)
 }
 
