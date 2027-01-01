@@ -3,7 +3,7 @@ name: package (single / dual boot)
 # Builds single-boot (userdata) or dual-boot (unixnu partition) images for sheng
 # on a macOS runner, modeled on upstream .github/workflows/package.yml.
 # Works zero-config on forks: uses public default platform seed 00000001 and
-# default account miejianguo/password (multiboot path: no password) when secrets are unset.
+# account miejianguo with NO password (user decision, same as multiboot), fingerprint TAs required+verified on macos, seed cache keyed on seed-affecting files.
 
 on:
   workflow_dispatch:
@@ -12,7 +12,7 @@ on:
         description: "Partition target: single (stock userdata) or dual (unixnu partition, fallback userdata)"
         type: choice
         options: ["single", "dual"]
-        default: "single"
+        default: "dual"  # 本机双系统 (same as multiboot)
       os:
         description: "OS profile of the images"
         type: choice
@@ -27,15 +27,15 @@ on:
         description: "UEFI RAM memory-map target (all builds boot-8gb.img, boot-12gb.img and boot-16gb.img)"
         type: choice
         options: ["all", "8gb", "12gb", "16gb"]
-        default: "all"
+        default: "16gb"  # 本机 16GB (same as multiboot)
       data_size_gib:
         description: "Data partition size in GiB (empty: board.toml default for single boot; required for dual boot, e.g. unixnu_gib - 18)"
         type: string
         default: ""
       menu_timeout:
-        description: "UEFI menu timeout in seconds for macOS (empty: board.toml default)"
+        description: "UEFI menu timeout in seconds for macOS (init_data needs >=20 to select Initialize)"
         type: string
-        default: "5"
+        default: "30"  # same as multiboot; 5s 来不及选 Initialize 会黑屏
       build_root_storage:
         description: "Also build userdata-root.img.zst root image (macOS only)"
         type: boolean
@@ -66,7 +66,7 @@ permissions:
 
 concurrency:
   group: package-boot-modes-${{ github.ref }}-${{ inputs.boot_mode }}-${{ inputs.os }}-${{ inputs.page_size }}
-  cancel-in-progress: true
+  cancel-in-progress: false  # 不取消正在交付的构建 (same as multiboot)
 
 jobs:
   package:
@@ -264,6 +264,15 @@ jobs:
           DEVELOPER_DIR="$XCODE_DEV" xcodebuild -version
           DEVELOPER_DIR="$XCODE_DEV" xcrun --sdk iphoneos --show-sdk-version
 
+
+      - name: build sheng-tools + inject seed (macos, same as multiboot)
+        if: inputs.os == 'macos'
+        run: |
+          set -e
+          sh device/scripts/build-sheng-tools.sh sheng-tools-out
+          python3 device/scripts/patch-core-seed.py --unixnu UniXNU --device device --tools-zip sheng-tools-out/sheng-tools.zip
+          grep -q SHENG_FIRST_BOOT_SEED_V2 UniXNU/scripts/make-macos-data-seed.py || { echo 'seed injection missing'; exit 1; }
+
       - name: tools
         run: |
           brew install dtc llvm lld cmake mtools ninja bison pkgconf rustup blacktop/tap/ipsw unifdef zstd openssl@3 glslang
@@ -317,7 +326,8 @@ jobs:
           SECRET_SEED: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
           INPUT_DATA_GIB: ${{ inputs.data_size_gib }}
         run: |
-          SEED="${INPUT_SEED:-${SECRET_SEED:-00000001}}"
+          if [ -z "$INPUT_SEED" ] && [ -z "$SECRET_SEED" ]; then echo "unique_chip_id and secret UNIXNU_UNIQUE_CHIP_ID are both empty; refusing silent fallback to 00000001 (serial/MAC would change). Pass 00000001 explicitly if intended." >&2; exit 1; fi
+          SEED="${INPUT_SEED:-$SECRET_SEED}"
           if ! [[ "$SEED" =~ ^[0-9a-fA-F]{8}$ ]]; then
             echo "unique_chip_id / UNIXNU_UNIQUE_CHIP_ID must be 8 hex digits, got '$SEED'" >&2
             exit 1
@@ -329,7 +339,6 @@ jobs:
           DATA_TAG="${INPUT_DATA_GIB:+${INPUT_DATA_GIB}g}"
           DATA_TAG="${DATA_TAG:-default}"
           if [ -z "$INPUT_SEED" ] && [ -z "$SECRET_SEED" ]; then
-            echo "::notice::Using public default platform seed 00000001 (aks-data-identity=2 generates a unique AKS identity per device on first boot)."
           fi
           python3 - "$SEED" "$DATA_TAG" <<'PY'
           import hashlib, os, sys
@@ -338,7 +347,7 @@ jobs:
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('seed=' + seed + '\n')
               out.write('data_gib_tag=' + data_tag + '\n')
-              out.write('key=data-seed-v4-account-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
+              out.write('key=data-seed-v7-account-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
           PY
 
       - uses: actions/cache@v4
@@ -354,7 +363,7 @@ jobs:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}-${{ inputs.boot_mode }}-${{ steps.seed-key.outputs.data_gib_tag }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}-${{ inputs.boot_mode }}-${{ steps.seed-key.outputs.data_gib_tag }}-fp1-${{hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**')}}
 
       - name: prepare preserved Data seed
         if: steps.refs.outputs.uses_seed == 'true'
@@ -392,9 +401,7 @@ jobs:
           UNIXNU_LAB_PASSWORD: ${{ secrets.UNIXNU_LAB_PASSWORD }}
           UNIXNU_UNIQUE_CHIP_ID: ${{ steps.seed-key.outputs.seed }}
         run: |
-          if [ -z "$UNIXNU_LAB_PASSWORD" ]; then
-            export UNIXNU_LAB_PASSWORD=password
-          fi
+          export UNIXNU_LAB_PASSWORD=""  # miejianguo NO password (user decision)
           if [ "${{ steps.refs.outputs.effective_page }}" = "4k" ]; then
             ./unixnu defconfig sheng_macos_4k_defconfig -D ../device --os macos-27
           else
@@ -402,7 +409,29 @@ jobs:
           fi
           ./unixnu fetch --os macos-27
           python3 ../device/scripts/prepare-macos-install.py
+
+      - name: extract fingerprint TAs before packaging (macos)
+        if: inputs.os == 'macos'
+        working-directory: device
+        env:
+          UNIXNU_REQUIRE_FINGERPRINT_TA: "1"
+        run: |
+          set -e
+          grep -q '"fingerprint=1"' board.toml || { echo "::error::board.toml lost fingerprint=1"; exit 1; }
+          grep -q '"fingerprint" = true' board.toml || { echo "::error::board.toml lost fingerprint=true"; exit 1; }
+          for s in scripts/download-sheng-firmware.py scripts/extract-sheng-firmware.py scripts/stage-fingerprint-firmware.py; do
+            [ -f "$s" ] || { echo "::error::$s missing; fingerprint TA chain changed, refusing to ship without keymint.mbn"; exit 1; }
+          done
+          python3 scripts/download-sheng-firmware.py
+          python3 scripts/extract-sheng-firmware.py --delete-archive
+          for ta in keymint.mbn fpcsheng.mbn; do
+            f=".cache/firmware/qcom/sm8550/sheng/$ta"
+            [ -s "$f" ] || { echo "::error::$f missing/empty; Touch ID enrollment would fail rc=5"; exit 1; }
+            echo "fingerprint TA extracted: $f ($(wc -c < "$f" | tr -d ' ') bytes)"
+          done
+
       - name: package
+        id: package_payload
         working-directory: device
         env:
           UNIXNU_UNIQUE_CHIP_ID: ${{ steps.seed-key.outputs.seed }}
@@ -413,12 +442,11 @@ jobs:
           OS_PROFILE: ${{ inputs.os }}
           PAGE_SIZE: ${{ steps.refs.outputs.effective_page }}
           RAM_TARGET: ${{ inputs.ram }}
+          UNIXNU_REQUIRE_FINGERPRINT_TA: ${{ inputs.os == 'macos' && '1' || '0' }}
           USES_SEED: ${{ steps.refs.outputs.uses_seed }}
         run: |
-          if [ -z "$UNIXNU_LAB_PASSWORD" ]; then
-            export UNIXNU_LAB_PASSWORD="password"
-            echo "::warning::UNIXNU_LAB_PASSWORD is not set; using public default password 'password' for user 'miejianguo'. Change it after first login!"
-          fi
+          export UNIXNU_LAB_PASSWORD=""  # miejianguo NO password (user decision, same as multiboot)
+          echo "::warning::account 'miejianguo' with NO password (user decision)."
           args=(
             --os "$OS_PROFILE"
             --page-size "$PAGE_SIZE"
@@ -452,16 +480,84 @@ jobs:
           PY
           zstd -T0 -3 --sparse "../$WORK_DIR/userdata/userdata-root.img" -o "../$WORK_DIR/userdata/userdata-root.img.zst"
 
+
+      - name: verify fingerprint TAs in packaged runtime (macos)
+        id: verify_fp
+        if: inputs.os == 'macos'
+        env:
+          WORK_DIR: ${{ steps.refs.outputs.work_dir }}
+        run: |
+          set -e
+          [ -d "$WORK_DIR" ] || { echo "::error::work dir $WORK_DIR missing after packaging"; exit 1; }
+          python3 - "$WORK_DIR" <<'PY'
+          import hashlib, json, struct, sys, zlib
+          from pathlib import Path
+          work = Path(sys.argv[1])
+          manifest = json.loads(Path('device/firmware/fingerprint/manifest.json').read_text())
+          prefix = manifest['prefix']
+          found = {}
+          addons = 0
+          for path in sorted(work.rglob('*')):
+              if not path.is_file():
+                  continue
+              try:
+                  b = path.read_bytes()
+              except OSError:
+                  continue
+              if len(b) < 24 or b[:8] != b'NGPUADD2':
+                  continue
+              addons += 1
+              at = 24
+              try:
+                  count = struct.unpack_from('<I', b, 8)[0]
+                  for _ in range(count):
+                      n, mode, size, packed = struct.unpack_from('<IIQQ', b, at)
+                      at += 24
+                      name = b[at:at+n-1].decode()
+                      at += (n + 7) & ~7
+                      data = zlib.decompress(b[at:at+packed]) if packed else b''
+                      at += (packed + 7) & ~7
+                      if name.startswith(prefix + '/'):
+                          found[name] = (path, data)
+              except Exception as e:
+                  print(f'::error::unparsable NGPUADD2 addon {path}: {e}')
+                  sys.exit(1)
+          ok = True
+          for ta, expected in manifest['files'].items():
+              entry = f'{prefix}/{ta}'
+              if entry not in found:
+                  print(f'::error::{ta} not found inside any NGPUADD2 addon under {work} (scanned {addons} addon(s)). The tablet would miss /private/var/ngpu/{entry} and Touch ID enrollment would fail rc=5. Refusing to stage/upload ESP bundle.')
+                  ok = False
+                  continue
+              path, data = found[entry]
+              allowed = [expected['sha256']] + list(expected.get('alt_sha256', []))
+              digest = hashlib.sha256(data).hexdigest()
+              if len(data) != expected['bytes'] or digest not in allowed:
+                  print(f'::error::{ta} in {path} identity mismatch: {len(data)} bytes sha256={digest}, manifest expects {expected["bytes"]} bytes sha256 in {allowed}. Refusing.')
+                  ok = False
+                  continue
+              print(f'fingerprint TA packaged: {entry} in {path} ({len(data)} bytes, sha256 verified)')
+          if not ok:
+              print('extraction cache contents (names/sizes only):', file=sys.stderr)
+              cache = Path('device/.cache/firmware/qcom/sm8550/sheng')
+              if cache.is_dir():
+                  for f in sorted(cache.iterdir()):
+                      print(f'  {f.name} {f.stat().st_size}', file=sys.stderr)
+              sys.exit(1)
+          print('Fingerprint TA check passed: keymint.mbn + fpcsheng.mbn verified inside packaged addon.')
+          PY
+          echo "Fingerprint TA check passed: keymint.mbn + fpcsheng.mbn verified inside packaged addon." >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/cache/save@v4
-        if: always() && steps.refs.outputs.uses_seed == 'true' && steps.data-cache.outputs.cache-hit != 'true' && hashFiles(format('{0}/runtime/data.dbr', steps.refs.outputs.work_dir)) != ''
+        if: success() && steps.package_payload.outcome == 'success' && (inputs.os != 'macos' || steps.verify_fp.outcome == 'success') && steps.refs.outputs.uses_seed == 'true' && steps.data-cache.outputs.cache-hit != 'true' && hashFiles(format('{0}/runtime/data.dbr', steps.refs.outputs.work_dir)) != ''
         with:
           path: |
             ${{ steps.refs.outputs.work_dir }}/runtime/data.dbr
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
-          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}-${{ inputs.boot_mode }}-${{ steps.seed-key.outputs.data_gib_tag }}
+          key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}-${{ inputs.boot_mode }}-${{ steps.seed-key.outputs.data_gib_tag }}-fp1-${{hashFiles('device/scripts/patch-core-seed.py', 'device/scripts/prepare-macos-install.py', 'device/scripts/sheng-first-boot.sh', 'device/scripts/macos-first-setup.sh', 'device/scripts/org.unixnu.sheng.firstboot.plist', 'device/scripts/build-sheng-tools.sh', 'device/scripts/sheng-doctor.sh', 'device/scripts/oppo-adapt/**', 'device/board.toml', 'device/scripts/esp-ota/**', 'device/assets/wallpaper.jpg', 'device/tools/**')}}
 
       - name: installation seed backup
-        if: always() && steps.refs.outputs.uses_seed == 'true' && hashFiles(format('{0}/runtime/data.dbr', steps.refs.outputs.work_dir)) != ''
+        if: success() && steps.refs.outputs.uses_seed == 'true' && hashFiles(format('{0}/runtime/data.dbr', steps.refs.outputs.work_dir)) != ''
         uses: actions/upload-artifact@v4
         with:
           name: installation-seed-${{ inputs.boot_mode }}-${{ inputs.os }}-${{ steps.refs.outputs.effective_page }}
