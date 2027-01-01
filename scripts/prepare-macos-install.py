@@ -36,14 +36,17 @@ def main():
     if ctx.args.data_ramdisk and not seed.is_file():
         raise SystemExit(f'Preserved Data seed not found: {seed}')
     if not seed.exists():
+        # User decision 2027-01-01: account 'miejianguo', NO password
+        # (empty), auto-login + wake without password. Empty is deliberate;
+        # patch-core-seed.py relaxes core validation for exactly this.
         password = os.environ.get('UNIXNU_LAB_PASSWORD', '')
-        if not password or '\0' in password:
-            raise SystemExit('Set UNIXNU_LAB_PASSWORD to create the macOS administrator account')
+        if '\0' in password:
+            raise SystemExit('UNIXNU_LAB_PASSWORD must not contain NUL')
         subprocess.run(['sudo', sys.executable, str(ROOT / 'scripts/make-macos-data-seed.py'),
                         str(source.disk_image('OS')), str(seed), '--gib',
                         str(ctx.board['payload']['runtime']['data_gib']), '--skip-setup',
                         '--user-stdin', '--auto-login'],
-                       input=json.dumps({'name': 'unixnu', 'password': password}).encode(), check=True)
+                       input=json.dumps({'name': 'miejianguo', 'password': password, 'real_name': 'MieJianguo'}).encode(), check=True)
         subprocess.run(['sudo', 'chown', str(os.getuid()), str(seed)], check=True)
     policies = ctx.work / 'policies'
     shipped_policies = ctx.device / 'scripts/policies' / ctx.work.parent.name

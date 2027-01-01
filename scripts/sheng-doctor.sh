@@ -65,8 +65,10 @@ say ""
 UPTIME=$(get sysctl -n kern.boottime)
 BOOT_EPOCH=$(printf '%s' "$UPTIME" | sed -n 's/.*sec = \([0-9]*\).*/\1/p')
 NOW=$(date +%s)
-UP_HOURS="?"
-if [ -n "${BOOT_EPOCH:-}" ]; then
+UP_HOURS="未知"
+case "${BOOT_EPOCH:-}" in ''|*[!0-9]*) BOOT_EPOCH="";; esac
+# boottime sec 为 0/异常时 (NOW-0)/3600 会算出几十万小时，必须校验范围
+if [ -n "$BOOT_EPOCH" ] && [ "$BOOT_EPOCH" -gt 1577836800 ] && [ "$BOOT_EPOCH" -le "$NOW" ]; then
   UP_HOURS=$(( (NOW - BOOT_EPOCH) / 3600 ))
 fi
 
@@ -96,6 +98,10 @@ PMSET_BATT=$(get pmset -g batt)
 # 注意：不能用 sed 's/.*\([0-9]*\)%;.*/\1/'，贪婪 .* 会把数字吃掉只剩空。
 BATTERY=$(printf '%s\n' "$PMSET_BATT" | grep -o '[0-9][0-9]*%' | head -1 | tr -d '%')
 TOPCPU=$(get ps -Ao %cpu,comm -r | head -6 | tail -5)
+INSTALLD_CPU=$(get ps -Ao %cpu,comm | awk '$2 ~ /system_installd/ {s+=$1} END {printf "%.0f", s+0}')
+INSTALLD_CPU=${INSTALLD_CPU:-0}
+TEMP_LINE=$(printf '%s\n' "$DISP" | grep '\[thermal\]' | head -1)
+LAG_LINE=$(printf '%s\n' "$DISP" | grep '\[mfb lag\]' | head -1)
 
 # --- 充电诊断采集 -----------------------------------------------------------
 # kern.unixnu_charger_diag 是内核只读充电遥测（多行 key=value 文本，见
@@ -104,6 +110,10 @@ TOPCPU=$(get ps -Ao %cpu,comm -r | head -6 | tail -5)
 # （读不用权限，改要 sudo）。
 CHARGER_DIAG=$(get sysctl -n kern.unixnu_charger_diag)
 CHARGE_LIMIT=$(get sysctl -n kern.unixnu_charge_limit)
+CHARGER_TYPE=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^charger:.* type=\([0-9-]*\).*/\1/p' | head -1)
+CHARGER_REAL=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^charger:.* real=\([0-9-]*\).*/\1/p' | head -1)
+CHARGER_MV=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^charger:.* mv=\([0-9-]*\).*/\1/p' | head -1)
+CHARGER_MA=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^charger:.* ma=\([0-9-]*\).*/\1/p' | head -1)
 CHARGER_ON=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^charger: on=\([0-9-]*\).*/\1/p' | head -1)
 CHARGER_PCT=$(printf '%s\n' "$CHARGER_DIAG" | sed -n 's/^battery:.* pct=\([0-9-]*\).*/\1/p' | head -1)
 # pmset 读不到电量时，用内核充电诊断里的电量百分比兜底。
@@ -129,6 +139,10 @@ raw "电量%: ${BATTERY:-未知}"
 raw "charger_diag: ${CHARGER_DIAG:-无此字段}"
 raw "charge_limit: ${CHARGE_LIMIT:-无此字段}"
 raw "pmset: powernap=${PM_POWERNAP:-?} tcpkeepalive=${PM_TCPKEEPALIVE:-?} displaysleep=${PM_DISPLAYSLEEP:-?}"
+raw "system_installd CPU%: $INSTALLD_CPU"
+raw "温度: ${TEMP_LINE:-无}"
+raw "显示lag: ${LAG_LINE:-无}"
+raw "charger type=${CHARGER_TYPE:-?} real=${CHARGER_REAL:-?} mv=${CHARGER_MV:-?} ma=${CHARGER_MA:-?}"
 raw "占用最高的进程:"
 raw "$TOPCPU"
 
@@ -139,6 +153,19 @@ case "$swap_int" in *[!0-9]*) swap_int=0;; esac
 case "$MDS_CPU" in *[!0-9]*) MDS_CPU=0;; esac
 
 CONCLUSION=""
+case "$INSTALLD_CPU" in *[!0-9]*) INSTALLD_CPU=0;; esac
+if [ "$INSTALLD_CPU" -ge 50 ]; then
+  CONCLUSION="$CONCLUSION
+• 系统正在首次安装/校验（system_installd 占 ${INSTALLD_CPU}%），这是新装后常见的卡。插电放 30-60 分钟等它跑完，不要杀进程、不要关机。"
+fi
+if [ -n "${TEMP_LINE:-}" ]; then
+  CONCLUSION="$CONCLUSION
+• 当前温度：$TEMP_LINE"
+fi
+if [ -n "${LAG_LINE:-}" ]; then
+  CONCLUSION="$CONCLUSION
+• 显示帧延迟分布：$LAG_LINE（多为 0/-1 帧属正常，偶发长帧多为后台负载）"
+fi
 if [ "$MDS_CPU" -ge 50 ]; then
   CONCLUSION="$CONCLUSION
 • 系统正在后台建搜索索引（Spotlight），这是新装/更新后常见的卡，跑完自己会好。先插上充电器放着别关机，等它跑完。"
@@ -187,6 +214,13 @@ if [ -z "${CHARGER_DIAG:-}" ]; then
   CONCLUSION="$CONCLUSION
 • 这个版本系统读不到充电诊断细节（旧版本没有这个字段），充电这项先跳过，不代表充电有问题。"
 fi
+# 充电类型人话：1=SDP电脑口 2=DCP 3=CDP 5=Type-C电流 6=PD 7=PD_DRP 8=PD_PPS
+case "${CHARGER_REAL:-}" in
+  6|7|8) CONCLUSION="$CONCLUSION
+• 快充协议已谈上（PD，${CHARGER_MV:-?}mV/${CHARGER_MA:-?}mA）。" ;;
+  1|2|3|4|5) CONCLUSION="$CONCLUSION
+• ⚠️ 没谈上快充：充电源被认成慢充口（type=${CHARGER_TYPE:-?} real=${CHARGER_REAL:-?}，${CHARGER_MV:-?}mV/${CHARGER_MA:-?}mA，约5V慢充）。原装120W头+原装线直连仍这样的话：拔线等10秒翻面重插触发重新识别；还不行就是UCSI/PD时序问题，把本报告发给帮你的人，带 log-power=1 的开机日志报上游，不要乱改充电参数。" ;;
+esac
 # 待机耗电：powernap/tcpkeepalive 开着会在熄屏时后台唤醒联网，掉电快；
 # displaysleep=0 是屏幕永不熄灭，也费电。
 if [ "${PM_POWERNAP:-}" = "1" ] || [ "${PM_TCPKEEPALIVE:-}" = "1" ]; then
@@ -206,7 +240,7 @@ fi
 # 先把完整报告拼好再保存；保存成功才说已保存，失败如实说，不假装。
 print_report() {
   say "========== 诊断结论 =========="
-  say "开机时长：约 $UP_HOURS 小时"
+  say "开机时长：约 $UP_HOURS 小时（未知=系统没报准）"
   say "电量：${BATTERY:-未知}%，充电状态：$CHARGE_STATE，充电上限：${CHARGE_LIMIT:-未知}（0=没开）"
   say "可用内存：约 $free_gib GiB，硬盘当内存用了 ${SWAP_USED} MB"
   say "$CONCLUSION"

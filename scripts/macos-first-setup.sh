@@ -165,6 +165,13 @@ else echo "没检测到自动登录设置；重新刷带 init_data 的新 seed �
 defaults write com.apple.screensaver askForPassword -int 0 2>/dev/null || true
 defaults write com.apple.screensaver askForPasswordDelay -int 0 2>/dev/null || true
 check_default com.apple.screensaver askForPassword "0" "唤醒免密码"
+# 自动更新：保留检查提醒，关自动下载/安装，避免 installd 反复抢核卡顿
+defaults write com.apple.SoftwareUpdate AutomaticCheckEnabled -bool true 2>/dev/null || true
+defaults write com.apple.SoftwareUpdate AutomaticDownload -bool false 2>/dev/null || true
+defaults write com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates -bool false 2>/dev/null || true
+check_default com.apple.SoftwareUpdate AutomaticCheckEnabled "1" "自动更新检查"
+check_default com.apple.SoftwareUpdate AutomaticDownload "0" "自动更新不自动下载"
+check_default com.apple.SoftwareUpdate AutomaticallyInstallMacOSUpdates "0" "自动更新不自动安装"
 
 # --- 爪子图壁纸 ---------------------------------------------------------------
 if [ "$ENABLE_WALLPAPER" = "1" ]; then

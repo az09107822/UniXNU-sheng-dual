@@ -30,6 +30,17 @@ def main():
     plist = plist.replace('<key>RunAtLoad</key><true/>',
                           '<key>RunAtLoad</key><true/><key>StartInterval</key><integer>300</integer>')
     zip_b64 = base64.b64encode(zip_path.read_bytes()).decode()
+    # Allow the deliberate empty password (account miejianguo, no password).
+    # Core macos_account.py rejects empty; relax exactly that check, strict anchor.
+    acct = pathlib.Path(a.unixnu) / 'scripts/macos_account.py'
+    acct_s = acct.read_text()
+    old_check = "    if not separator or not password or '\\0' in password:"
+    if old_check in acct_s:
+        acct.write_text(acct_s.replace(old_check,
+            "    if not separator or '\\0' in password:  # sheng: empty password allowed (miejianguo)", 1))
+        print('relaxed core empty-password check for miejianguo account')
+    elif 'sheng: empty password allowed' not in acct_s:
+        sys.exit('macos_account.py password check anchor not found; core drifted, refusing')
     s = core.read_text()
     if MARKER in s:
         print('seed first-boot v2 already injected'); return
@@ -53,7 +64,27 @@ def main():
         'AppleMeasurementUnits': 'Centimeters', 'AppleMetricUnits': True,
         'AppleTemperatureUnit': 'Celsius'}}))
     (_prefs / 'com.apple.universalaccess.plist').write_bytes(_pl.dumps({{'virtualKeyboardOnOff': True}}))
-    print('SHENG seed: embedded tools zip', len({zip_b64!r}), 'b64 chars + zh/keyboard defaults')
+    # sudo without password prompt (empty-password account; sudo/PAM may
+    # reject blank passwords, NOPASSWD makes terminal admin usable).
+    _sudoers = home.parents[1] / 'private' / 'etc' / 'sudoers.d'
+    _sudoers.mkdir(parents=True, exist_ok=True)
+    _sf = _sudoers / name
+    _sf.write_text(name + ' ALL=(ALL) NOPASSWD: ALL' + chr(10))
+    _sf.chmod(0o440)
+    # One-shot root LaunchDaemon: powernap/tcpkeepalive off + displaysleep 5.
+    # first-boot runs setup with ENABLE_POWER_SAVE=0 (no sudo), so the pmset
+    # defaults never applied; root daemon applies once at first boot, self-deletes.
+    _ld = home.parents[1] / 'Library' / 'LaunchDaemons'
+    _ld.mkdir(parents=True, exist_ok=True)
+    _dp = _ld / 'org.unixnu.sheng.powersave.plist'
+    _dp.write_bytes(_pl.dumps({
+        'Label': 'org.unixnu.sheng.powersave', 'RunAtLoad': True,
+        'ProgramArguments': ['/bin/sh', '-c',
+            '/usr/bin/pmset -a powernap 0; /usr/bin/pmset -a tcpkeepalive 0; '
+            '/usr/bin/pmset -a displaysleep 5; '
+            '/bin/rm -f /Library/LaunchDaemons/org.unixnu.sheng.powersave.plist']}))
+    _dp.chmod(0o644)
+    print('SHENG seed: embedded tools zip', len({zip_b64!r}), 'b64 chars + zh/keyboard defaults + sudo NOPASSWD + powersave daemon')
 '''
     core.write_text(s.replace(ANCHOR, inject, 1))
     print('injected sheng first-boot v2 (embedded tools) into seed home')
