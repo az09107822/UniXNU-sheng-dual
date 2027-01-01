@@ -1,362 +1,209 @@
-001 PASS wf input runner
-002 PASS wf input os
-003 PASS wf input page_size
-004 PASS wf input ram
-005 PASS wf input macos_part_label
-006 PASS wf input data_size_gib
-007 PASS wf input menu_timeout
-008 PASS wf input build_root_storage
-009 PASS wf input unixnu_ref
-010 PASS wf input init_data
-011 PASS wf input unique_chip_id
-012 PASS wf input include_tools
-013 PASS wf input publish_release
-014 PASS wf step exists resolve refs
-015 PASS wf step exists build sheng-tools
-016 PASS wf step exists inject first-boot
-017 PASS wf step exists warn if sheng-tools
-018 PASS wf step exists tools
-019 PASS wf step exists platform seed
-020 PASS wf step exists extract fingerprint
-021 PASS wf step exists package payload
-022 PASS wf step exists verify fingerprint
-023 PASS wf step exists build selector
-024 PASS wf step exists copy sheng-tools
-025 PASS wf step exists validate ESP
-026 PASS wf step exists multiboot UEFI
-027 PASS wf step exists ESP bundle
-028 PASS wf step exists sheng-tools (prebuilt
-029 PASS wf step exists publish permanent
-030 PASS wf step exists build root storage
-031 PASS wf step exists root storage
-032 PASS wf order resolve refs < build sheng-tools
-033 PASS wf order build sheng-tools < inject first-boot
-034 PASS wf order inject first-boot < warn if sheng-tools
-035 PASS wf order warn if sheng-tools < tools
-036 PASS wf order tools < platform seed
-037 PASS wf order platform seed < extract fingerprint
-038 PASS wf order extract fingerprint < package payload
-039 PASS wf order package payload < verify fingerprint
-040 PASS wf order verify fingerprint < build selector
-041 PASS wf order build selector < copy sheng-tools
-042 PASS wf order copy sheng-tools < validate ESP
-043 PASS wf order validate ESP < multiboot UEFI
-044 PASS wf order multiboot UEFI < ESP bundle
-045 PASS wf order ESP bundle < sheng-tools (prebuilt
-046 PASS wf order sheng-tools (prebuilt < publish permanent
-047 PASS wf order publish permanent < build root storage
-048 PASS wf order build root storage < root storage
-049 PASS wf menu_timeout guard >=20 init
-050 PASS wf seed empty fails
-051 PASS wf seed 8hex
-052 PASS wf force empty password
-053 PASS wf publish default false
-054 PASS wf contents write only job
-055 PASS wf artifact multiboot-uefi-
-056 PASS wf artifact esp-bundle-
-057 PASS wf artifact sheng-tools-
-058 PASS wf artifact root-storage-
-059 PASS wf retention esp/uefi/tools 30
-060 PASS wf retention root 1
-061 PASS wf esp validate toml
-062 PASS wf esp validate kernel
-063 PASS wf esp validate seed
-064 PASS wf esp validate MieJianguo
-065 PASS wf copy tools zip
-066 PASS wf copy first-setup esp
-067 PASS wf copy first-boot esp
-068 PASS wf copy plist esp
-069 PASS wf copy usage txt
-070 PASS wf inject grep marker
-071 PASS wf tools fail fatal
-072 PASS wf cache restore+save keys present
-073 PASS wf cache keys identical
-074 PASS seed-key v7-account
-075 PASS cache key has inputs.os
-076 PASS cache key has inputs.page_size
-077 PASS cache key has inputs.data_size_gib
-078 PASS cache key has inputs.include_tools
-079 PASS cache key has -fp1-
-080 PASS cache key has patch-core-seed.py
-081 PASS cache key has prepare-macos-install.py
-082 PASS cache key has sheng-first-boot.sh
-083 PASS cache key has macos-first-setup.sh
-084 PASS cache key has org.unixnu.sheng.firstboot.plist
-085 PASS cache key has build-sheng-tools.sh
-086 PASS cache key has sheng-doctor.sh
-087 PASS cache key has esp-ota/**
-088 PASS cache key has wallpaper.jpg
-089 PASS cache key has tools/**
-090 PASS cache key has scripts/oppo-adapt/** (embedded zip/board changes invalidate seed)
-091 PASS cache key has board.toml (embedded zip/board changes invalidate seed)
-092 PASS cache save gated package success
-093 PASS cache save gated fingerprint verify success
-094 PASS board fingerprint=1
-095 PASS board fingerprint=true
-096 PASS wf extract before package
-097 PASS wf verify after package
-098 PASS wf verify before ESP stage
-099 PASS wf REQUIRE_TA macos
-100 PASS fp script exists download-sheng-firmware.py
-101 PASS wf references download-sheng-firmware.py
-102 PASS fp script exists extract-sheng-firmware.py
-103 PASS wf references extract-sheng-firmware.py
-104 PASS fp script exists stage-fingerprint-firmware.py
-105 PASS wf references stage-fingerprint-firmware.py
-106 PASS wf checks keymint.mbn extract
-107 PASS doctor checks keymint.mbn
-108 PASS wf checks fpcsheng.mbn extract
-109 PASS doctor checks fpcsheng.mbn
-110 PASS fp script exists oppo
-111 PASS fingerprint.sh cmd status
-112 PASS fingerprint.sh cmd enroll
-113 PASS fingerprint.sh cmd enable-sudo
-114 PASS fingerprint.sh cmd disable-sudo
-115 PASS fingerprint.sh cmd unlock-on
-116 PASS fingerprint.sh cmd unlock-off
-117 PASS tablet fp status
-118 PASS tablet fp enroll
-119 PASS first-setup fp enable-sudo
-120 PASS first-setup fp retry after tools install
-121 PASS board macos aks=1
-122 PASS board macos aks-data-identity=1
-123 PASS board macos aks-keybag=0
-124 PASS board macos fingerprint=1
-125 PASS board macos ucsi-delay=5
-126 PASS board macos log-power=1
-127 PASS board macos vsync=120
-128 PASS board macos vsync-fixed=1
-129 PASS board macos no aks-sls=3
-130 PASS board no vsync=144
-131 PASS board confirm data-reset
-132 PASS prep account miejianguo
-133 PASS prep real_name MieJianguo
-134 PASS prep auto-login
-135 PASS prep skip-setup
-136 PASS prep password env
-137 PASS patch relax empty pw anchor
-138 PASS patch sudoers NOPASSWD
-139 PASS patch sudoers 440
-140 PASS patch chr(10) no raw newline bug
-141 PASS package.yml exists
-142 PASS package.yml no silent unixnu account
-143 PASS package-boot-modes.yml exists
-144 PASS package-boot-modes.yml no silent unixnu account
-145 PASS patch marker
-146 PASS patch anchor skipbuddy
-147 PASS patch anchor count strict
-148 PASS patch embeds zip
-149 PASS patch embeds first-boot
-150 PASS patch embeds setup
-151 PASS patch zh prefs
-152 PASS patch system keyboard pref
-153 PASS patch powersave daemon
-154 PASS patch daemon 644
-155 PASS patch plist home replace
-156 PASS patch StartInterval 300
-157 PASS plist __HOME__ placeholder
-158 PASS plist label
-159 PASS first-boot label match
-160 PASS first-boot marker
-161 PASS first-boot attempts cap
-162 PASS first-boot embedded zip env
-163 PASS first-setup reads SHENG_TOOLS_ZIP
-164 PASS build-tools 8 tools
-165 PASS tool dir virtual-keyboard
-166 PASS tool build.sh virtual-keyboard
-167 PASS tool README virtual-keyboard
-168 PASS usage txt mentions ShengVirtualKeyboard.app
-169 PASS tool dir switch-to-android
-170 PASS tool build.sh switch-to-android
-171 PASS tool README switch-to-android
-172 PASS usage txt mentions 切到安卓.app
-173 PASS tool dir status-monitor
-174 PASS tool build.sh status-monitor
-175 PASS tool README status-monitor
-176 PASS usage txt mentions 状态小助手.app
-177 PASS tool dir control-capsule
-178 PASS tool build.sh control-capsule
-179 PASS tool README control-capsule
-180 PASS usage txt mentions 控制胶囊.app
-181 PASS tool dir clipboard-history
-182 PASS tool build.sh clipboard-history
-183 PASS tool README clipboard-history
-184 PASS usage txt mentions 剪贴板历史.app
-185 PASS tool dir screenshot-ocr
-186 PASS tool build.sh screenshot-ocr
-187 PASS tool README screenshot-ocr
-188 PASS usage txt mentions 截图取字.app
-189 PASS tool dir tablet-helper
-190 PASS tool build.sh tablet-helper
-191 PASS tool README tablet-helper
-192 PASS usage txt mentions 平板助手.app
-193 PASS tool dir audio-eq
-194 PASS tool build.sh audio-eq
-195 PASS tool README audio-eq
-196 PASS usage txt mentions 音效引擎.app
-197 PASS first-boot opens or requires ShengVirtualKeyboard
-198 PASS first-boot opens or requires 切到安卓
-199 PASS first-boot opens or requires 状态小助手
-200 PASS first-boot opens or requires 控制胶囊
-201 PASS first-boot opens or requires 剪贴板历史
-202 PASS first-boot opens or requires 截图取字
-203 PASS first-boot opens or requires 平板助手
-204 PASS first-boot opens or requires 音效引擎
-205 PASS login item 控制胶囊
-206 PASS open after setup 控制胶囊
-207 PASS first-boot open 控制胶囊
-208 PASS login item 状态小助手
-209 PASS open after setup 状态小助手
-210 PASS first-boot open 状态小助手
-211 PASS login item 剪贴板历史
-212 PASS open after setup 剪贴板历史
-213 PASS first-boot open 剪贴板历史
-214 PASS login item 平板助手
-215 PASS open after setup 平板助手
-216 PASS first-boot open 平板助手
-217 PASS login item 音效引擎
-218 PASS open after setup 音效引擎
-219 PASS first-boot open 音效引擎
-220 PASS no login item 切到安卓
-221 PASS no login item 截图取字
-222 PASS quit before overwrite ShengVirtualKeyboard
-223 PASS quit before overwrite 切到安卓
-224 PASS quit before overwrite 状态小助手
-225 PASS quit before overwrite 控制胶囊
-226 PASS quit before overwrite 剪贴板历史
-227 PASS quit before overwrite 截图取字
-228 PASS quit before overwrite 平板助手
-229 PASS quit before overwrite 音效引擎
-230 PASS same-version skip requires tablet-helper
-231 PASS same-version skip requires audio-eq
-232 PASS chmod oppo-adapt after install
-233 PASS build-tools copies oppo-adapt
-234 PASS build-tools copies doctor
-235 PASS build-tools copies first-setup
-236 PASS build-tools copies first-boot
-237 PASS build-tools copies plist
-238 PASS build-tools copies lan-drop
-239 PASS build-tools copies esp-ota
-240 PASS build-tools zip size guard
-241 PASS build-tools sha256
-242 PASS oppo scripts >=14
-243 PASS tablet script exists audio.sh
-244 PASS tablet script exists chime.sh
-245 PASS tablet script exists colorspace-check.sh
-246 PASS tablet script exists diagnostics.sh
-247 PASS tablet script exists display-scale.sh
-248 PASS tablet script exists fingerprint.sh
-249 PASS tablet script exists hotspot.sh
-250 PASS tablet script exists refresh.sh
-251 PASS tablet script exists rotate.sh
-252 PASS tablet script exists sleep-policy.sh
-253 PASS fs/doctor script exists fingerprint.sh
-254 PASS fs/doctor script exists swap.sh
-255 PASS oppo audio.sh shebang
-256 PASS oppo audio.sh no rm -rf /
-257 PASS oppo chime.sh shebang
-258 PASS oppo chime.sh no rm -rf /
-259 PASS oppo colorspace-check.sh shebang
-260 PASS oppo colorspace-check.sh no rm -rf /
-261 PASS oppo diagnostics.sh shebang
-262 PASS oppo diagnostics.sh no rm -rf /
-263 PASS oppo display-scale.sh shebang
-264 PASS oppo display-scale.sh no rm -rf /
-265 PASS oppo early-kickstart.sh shebang
-266 PASS oppo early-kickstart.sh no rm -rf /
-267 PASS oppo fingerprint.sh shebang
-268 PASS oppo fingerprint.sh no rm -rf /
-269 PASS oppo fn-esc.sh shebang
-270 PASS oppo fn-esc.sh no rm -rf /
-271 PASS oppo hotspot.sh shebang
-272 PASS oppo hotspot.sh no rm -rf /
-273 PASS oppo materialize-check.sh shebang
-274 PASS oppo materialize-check.sh no rm -rf /
-275 PASS oppo refresh.sh shebang
-276 PASS oppo refresh.sh no rm -rf /
-277 PASS oppo rotate.sh shebang
-278 PASS oppo rotate.sh no rm -rf /
-279 PASS oppo sleep-policy.sh shebang
-280 PASS oppo sleep-policy.sh no rm -rf /
-281 PASS oppo smallscreen-tune.sh shebang
-282 PASS oppo smallscreen-tune.sh no rm -rf /
-283 PASS oppo swap.sh shebang
-284 PASS oppo swap.sh no rm -rf /
-285 PASS fs writes org.unixnu.sheng.refresh rate
-286 PASS fs checks org.unixnu.sheng.refresh rate
-287 PASS fs writes org.unixnu.sheng.audio preset
-288 PASS fs checks org.unixnu.sheng.audio preset
-289 PASS fs writes org.unixnu.sheng.audio enabled
-290 PASS fs checks org.unixnu.sheng.audio enabled
-291 PASS fs writes org.unixnu.sheng.swap enabled
-292 PASS fs checks org.unixnu.sheng.swap enabled
-293 PASS fs writes org.unixnu.sheng.swap cap_gib
-294 PASS fs checks org.unixnu.sheng.swap cap_gib
-295 PASS fs writes org.unixnu.sheng.fingerprint enabled
-296 PASS fs checks org.unixnu.sheng.fingerprint enabled
-297 PASS doctor reads org.unixnu.sheng.refresh rate
-298 PASS doctor reads org.unixnu.sheng.audio preset
-299 PASS doctor reads org.unixnu.sheng.swap cap_gib
-300 PASS tablet audio suite
-301 PASS audio-eq suite
-302 PASS preset movie audio.sh
-303 PASS preset movie AudioEQ
-304 PASS preset movie tablet
-305 PASS preset music audio.sh
-306 PASS preset music AudioEQ
-307 PASS preset music tablet
-308 PASS preset voice audio.sh
-309 PASS preset voice AudioEQ
-310 PASS preset voice tablet
-311 PASS preset night audio.sh
-312 PASS preset night AudioEQ
-313 PASS preset night tablet
-314 PASS preset flat audio.sh
-315 PASS preset flat AudioEQ
-316 PASS preset flat tablet
-317 PASS fs audio default movie
-318 PASS fs refresh default 120
-319 PASS refresh.sh rejects 144
-320 PASS doctor refresh hint
-321 PASS swap cap 32 script
-322 PASS swap cap 32 fs
-323 PASS swap cap 32 doctor
-324 PASS swap no 8GiB stale fs
-325 PASS fs swap retry after tools install
-326 PASS doctor PD hint
-327 PASS doctor charger type human
-328 PASS doctor uptime guard
-329 PASS doctor installd hint
-330 PASS doc AUDIO.md
-331 PASS doc FINGERPRINT.md
-332 PASS doc OPPO-ADAPT.md
-333 PASS doc PD-CHARGE.md
-334 PASS doc REFRESH.md
-335 PASS doc REPO-INDEPENDENT.md
-336 PASS doc SWAP.md
-337 PASS build-tools wf calls script
-338 PASS build-tools wf retention
-339 PASS fs switch ENABLE_CHINESE default
-340 PASS fs switch ENABLE_VIRTUAL_KEYBOARD default
-341 PASS fs switch ENABLE_SYSTEM_KEYBOARD default
-342 PASS fs switch ENABLE_WALLPAPER default
-343 PASS fs switch ENABLE_POWER_SAVE default
-344 PASS fs switch ENABLE_INSTALL_TOOLS default
-345 PASS fs switch ENABLE_LOGIN_ITEMS default
-346 PASS fs switch ENABLE_SWAP default
-347 PASS fs switch ENABLE_FINGERPRINT default
-348 PASS fb disables power save sudo
-349 PASS fs powernap off
-350 PASS patch daemon powernap off match
-351 PASS fs displaysleep 5 match daemon
-352 PASS fs askForPassword 0
-353 PASS fs softwareupdate no autodownload
+自检 206/206 PASS
+PASS README含 小米平板 6S Pro
+PASS zh含 小米平板 6S Pro
+PASS README含 16GB
+PASS zh含 16GB
+PASS README含 1TB
+PASS zh含 1TB
+PASS README含 128GiB
+PASS zh含 128GiB
+PASS README含 821GiB
+PASS zh含 821GiB
+PASS README含 2GiB
+PASS zh含 2GiB
+PASS README含 macOS 27.3
+PASS zh含 macOS 27.3
+PASS README含 26C5035r
+PASS zh含 26C5035r
+PASS README含 SM8550
+PASS zh含 SM8550
+PASS README含 3048×2032
+PASS zh含 3048×2032
+PASS README含 120Hz
+PASS zh含 120Hz
+PASS README含 miejianguo
+PASS zh含 miejianguo
+PASS README含 32GB
+PASS zh含 32GB
+PASS README含 FPC1020
+PASS zh含 FPC1020
+PASS README含 6 扬声器
+PASS zh含 6 扬声器
+PASS README含 HyperOS
+PASS zh含 HyperOS
+PASS README含 843GiB
+PASS zh含 843GiB
+PASS README含 Adreno 740
+PASS zh含 Adreno 740
+PASS README含 sheng
+PASS zh含 sheng
+PASS README标题第一行设备名
+PASS zh标题第一行设备名
+PASS 旧标题UniXNU sheng已删
+PASS 开发者日志在Status前
+PASS 开发者日志在Setup前
+PASS 配置表在开发者日志前
+PASS 开发者日志含 GuangYiDing
+PASS 开发者日志含 OPPO-Pad-Mini-macOS-Release
+PASS 开发者日志含 mccding
+PASS 开发者日志含 Snapdragon8Elite-Hackintosh
+PASS 开发者日志含 ctop007
+PASS 开发者日志含 Puar
+PASS 开发者日志含 alghiffaryfa19
+PASS 开发者日志含 UniXNU-sheng
+PASS 开发者日志含 BSD-2-Clause-Patent
+PASS 开发者日志含 MIT
+PASS 开发者日志含 GPL
+PASS 开发者日志含 键盘和胶囊变小
+PASS 开发者日志含 账号改名
+PASS 开发者日志含 PD 快充
+PASS 开发者日志含 平板助手
+PASS 开发者日志含 刷新率锁 120Hz
+PASS 开发者日志含 音质 EQ
+PASS 开发者日志含 swap 内存 32GB
+PASS 开发者日志含 指纹适配
+PASS 开发者日志含 产物保留 30 天
+PASS 开发者日志含 卡顿和省电
+PASS 开发者日志含 用户决定
+PASS 开发者日志含 自检记录
+PASS 开发者日志含 不能适配
+PASS 开发者日志含 真机待验证
+PASS 开发者日志含 安全铁律
+PASS 开发者日志含 499
+PASS 开发者日志含 2566
+PASS 开发者日志含 1911
+PASS 开发者日志含 Apple Pay
+PASS 开发者日志含 SuperVOOC
+PASS 开发者日志含 144Hz
+PASS 链接 https://github.com/GuangYiDing/OPPO-Pad-Mini-macOS-Release
+PASS 链接 https://github.com/mccding/Snapdragon8Elite-Hackintosh
+PASS 链接 https://github.com/ctop007/Puar
+PASS 链接 https://github.com/UniXNU/UniXNU-sheng
+PASS 链接 https://github.com/alghiffaryfa19/UniXNU-sheng
+PASS 旧日志已删 ## 2026-12-30
+PASS 旧日志已删 ## 2026-12-31
+PASS 旧日志已删 负优化撤销
+PASS 旧日志已删 双系统镜像
+PASS 旧日志已删 同步官方 v1.1.2
+PASS 旧日志已删 ## 2027-01-01
 
-TOTAL 353 PASS 353 FAIL 0 FATAL 0
-
-EXTRA yaml parse PASS
-EXTRA sh -n macos-first-setup PASS
-EXTRA NGPUADD2 addon verify present PASS
-EXTRA cache key oppo-adapt+board both places PASS
-EXTRA verify_fp id+cache-save gate PASS
-FINAL TOTAL 358 PASS 358 FAIL 0 FATAL 0
+### 项目说明
+PASS CHANGELOG只留新
+PASS CHANGELOG设备名
+PASS 仓库名未改说明
+PASS README代码围栏偶数
+PASS README无制表符行尾
+PASS README标题数>3
+PASS README只有一个H1
+PASS README标题0非空
+PASS README标题1非空
+PASS README标题2非空
+PASS README标题3非空
+PASS README标题4非空
+PASS README标题5非空
+PASS README标题6非空
+PASS README标题7非空
+PASS README标题8非空
+PASS README标题9非空
+PASS README标题10非空
+PASS README标题11非空
+PASS README标题12非空
+PASS README标题13非空
+PASS README标题14非空
+PASS README标题15非空
+PASS README标题16非空
+PASS README标题17非空
+PASS README标题18非空
+PASS README标题19非空
+PASS README标题20非空
+PASS README标题21非空
+PASS README标题22非空
+PASS README标题23非空
+PASS README标题24非空
+PASS README标题25非空
+PASS README标题26非空
+PASS README标题27非空
+PASS README标题28非空
+PASS README标题29非空
+PASS README链接括号平衡
+PASS zh代码围栏偶数
+PASS zh无制表符行尾
+PASS zh标题数>3
+PASS zh只有一个H1
+PASS zh标题0非空
+PASS zh标题1非空
+PASS zh标题2非空
+PASS zh标题3非空
+PASS zh标题4非空
+PASS zh标题5非空
+PASS zh标题6非空
+PASS zh标题7非空
+PASS zh标题8非空
+PASS zh标题9非空
+PASS zh标题10非空
+PASS zh标题11非空
+PASS zh链接括号平衡
+PASS CHANGELOG代码围栏偶数
+PASS CHANGELOG无制表符行尾
+PASS CHANGELOG标题数>3
+PASS CHANGELOG只有一个H1
+PASS CHANGELOG标题0非空
+PASS CHANGELOG标题1非空
+PASS CHANGELOG链接括号平衡
+PASS 无过时 UNIXNU_LAB_PASSWORD
+PASS 无过时 8-speaker
+PASS 无过时 8 扬声器
+PASS 无过时 默认管理员 `unixnu`
+PASS 无过时 password`，首次
+PASS README表格行8管道>=3
+PASS README表格行9管道>=3
+PASS README表格行10管道>=3
+PASS README表格行11管道>=3
+PASS README表格行12管道>=3
+PASS README表格行13管道>=3
+PASS README表格行14管道>=3
+PASS README表格行15管道>=3
+PASS README表格行16管道>=3
+PASS README表格行17管道>=3
+PASS README表格行18管道>=3
+PASS README表格行19管道>=3
+PASS README表格行20管道>=3
+PASS README表格行21管道>=3
+PASS README表格行22管道>=3
+PASS README表格行41管道>=3
+PASS README表格行42管道>=3
+PASS README表格行43管道>=3
+PASS README表格行44管道>=3
+PASS README表格行45管道>=3
+PASS README表格行46管道>=3
+PASS README表格行47管道>=3
+PASS README表格行48管道>=3
+PASS README表格行191管道>=3
+PASS README表格行192管道>=3
+PASS README表格行193管道>=3
+PASS README表格行194管道>=3
+PASS README表格行195管道>=3
+PASS README表格行196管道>=3
+PASS README表格行197管道>=3
+PASS README表格行198管道>=3
+PASS README表格行199管道>=3
+PASS README表格行200管道>=3
+PASS README表格行201管道>=3
+PASS README表格行202管道>=3
+PASS README表格行203管道>=3
+PASS README表格行204管道>=3
+PASS README表格行205管道>=3
+PASS README表格行206管道>=3
+PASS README表格行207管道>=3
+PASS README表格行208管道>=3
+PASS README表格行209管道>=3
+PASS README表格行210管道>=3
+PASS README表格行211管道>=3
+PASS README表格行212管道>=3
+PASS 数字一致 16GB
+PASS 数字一致 1TB
+PASS 数字一致 128
+PASS 数字一致 821
+PASS 数字一致 120
+PASS 数字一致 32GB
+PASS 数字一致 27.3
