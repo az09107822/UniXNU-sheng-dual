@@ -158,6 +158,21 @@ ota_check_esp() {
     *userdata*)
       ota_die "esp path '$OTA_ESP' contains 'userdata'. Refusing." ;;
   esac
+  # 卷标校验：能查到卷标时必须正好 SHENGESP，防指向错误目录就 rm EFI.prev/next。
+  # 查不到卷标（TWRP/Linux 无 diskutil/blkid 权限等）不拦，只警告。
+  _ota_label=""
+  if command -v diskutil >/dev/null 2>&1; then
+    _ota_label=$(diskutil info "$OTA_ESP" 2>/dev/null | awk -F: '/Volume Name/ {gsub(/^ +| +$/,"",$2); print $2; exit}')
+  fi
+  if [ -z "$_ota_label" ] && command -v blkid >/dev/null 2>&1 && [ -r /proc/mounts ]; then
+    _ota_src2=$(awk -v mp="$OTA_ESP" '$2 == mp {print $1; exit}' /proc/mounts)
+    [ -n "$_ota_src2" ] && _ota_label=$(blkid -o value -s LABEL "$_ota_src2" 2>/dev/null || echo "")
+  fi
+  case "$_ota_label" in
+    "") ota_warn "could not verify esp volume label (expected SHENGESP); continuing on path checks only" ;;
+    SHENGESP) ;;
+    *) ota_die "esp volume label is '$_ota_label', not SHENGESP. Refusing: $OTA_ESP is probably not the esp partition." ;;
+  esac
 }
 
 # --- boot-state / boot-count markers ----------------------------------------
@@ -482,13 +497,14 @@ ota_toml_set_boot_keys() {
       print "default = \"xnu\""
       print "fallback = \"xnu-prev\""
       print "max_failures = 2"
+      print "timeout = 20"
     }
     /^[[:space:]]*\[[[:space:]]*boot[[:space:]]*\]/ {
       section="boot"; seenboot=1; print; bootkeys(); next
     }
     /^[[:space:]]*\[/ { section="other"; print; next }
     (section == "boot" || section == "") &&
-      /^[[:space:]]*(default|fallback|max_failures)[[:space:]]*=/ { next }
+      /^[[:space:]]*(default|fallback|max_failures|timeout)[[:space:]]*=/ { next }
     { print }
     END {
       if (!seenboot) {

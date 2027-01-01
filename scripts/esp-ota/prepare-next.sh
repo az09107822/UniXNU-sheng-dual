@@ -269,7 +269,12 @@ case "$(ota_toml_entry_block "$_trial_toml" xnu-prev)" in
 esac
 
 ota_sync
-ota_manifest "$OTA_NEXT/UniXNU" "$OTA_NEXT/SHA256SUMS.txt" || ota_die "could not hash staged version"
+# manifest 与源 bundle 比对（不是自生成自验）：先对源目录生成清单，
+# 再拿它验 staged 拷贝；carry-over 覆盖过的文件（data.dbr/background）
+# 期望值是当前 active 的，单独校验，清单里剔除这几行。
+ota_manifest "$NEW_UNIXNU" "$OTA_NEXT/SHA256SUMS.src.txt" || ota_die "could not hash source bundle"
+grep -v -E '  (data\.dbr|Payloads/data\.dbr|Payloads/scratch-data\.img|background\.bmp|unixnu\.toml)$' \
+  "$OTA_NEXT/SHA256SUMS.src.txt" > "$OTA_NEXT/SHA256SUMS.txt" || true
 if ! ota_verify_manifest "$OTA_NEXT/UniXNU" "$OTA_NEXT/SHA256SUMS.txt"; then
   ota_warn "staged copy failed SHA-256 verification; removing EFI.next. Active version and EFI.prev are intact."
   rm -rf "$OTA_NEXT"
@@ -293,10 +298,10 @@ if ! mv "$OTA_NEXT/UniXNU" "$OTA_ACTIVE"; then
   fi
   ota_die "activation failed AND restore failed. DO NOT REBOOT. By hand: move $_old_tmp back to $OTA_ACTIVE (EFI.prev/UniXNU is also a full copy of the old version)."
 fi
-# Trial is live. The old active tree is identical to EFI.prev (verified
-# above), so it can go; EFI.next is now just its manifest.
-rm -rf "$_old_tmp" || ota_warn "could not remove $_old_tmp (harmless duplicate of EFI.prev; delete it by hand later)"
+# Trial is live. Write boot-state FIRST: if it fails, the trial must not
+# be live without a failure counter. Only then delete the old tree.
 ota_state_write trial 0 2 xnu xnu-prev
+rm -rf "$_old_tmp" || ota_warn "could not remove $_old_tmp (harmless duplicate of EFI.prev; delete it by hand later)"
 ota_sync
 
 echo

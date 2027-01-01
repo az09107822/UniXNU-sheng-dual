@@ -93,8 +93,16 @@ fi
 if [ -f "$OTA_NEXT/SHA256SUMS.txt" ]; then
   : # manifest of the trial as staged; leave it where it is
 fi
+# Write state before removing EFI.prev; on failure retry once, then stop
+# loudly and tell the user not to reboot (old version active but state
+# still says trial would auto-fallback to a nonexistent xnu-prev).
+if ! ( ota_state_write stable 0 2 xnu xnu-prev ); then
+  ota_warn "boot-state write failed, retrying once"
+  if ! ( ota_state_write stable 0 2 xnu xnu-prev ); then
+    ota_die "boot-state write FAILED twice. DO NOT REBOOT. Old version is active at $OTA_ACTIVE but boot-state may still say trial. Fix $OTA_STATE by hand (state=stable) or re-run rollback.sh."
+  fi
+fi
 rm -rf "$OTA_PREV" || ota_warn "could not remove empty $OTA_PREV (harmless)"
-ota_state_write stable 0 2 xnu xnu-prev
 ota_sync
 
 echo

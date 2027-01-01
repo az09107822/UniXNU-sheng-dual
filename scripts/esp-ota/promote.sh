@@ -85,11 +85,9 @@ ota_state_write stable 0 2 xnu xnu-prev
 echo "Promoted: state=stable."
 
 if [ "$DROP_PREV" -eq 1 ]; then
-  if [ -d "$OTA_PREV" ]; then
-    ota_confirm "Delete $OTA_PREV (the old version) now?"
-    rm -rf "$OTA_PREV" || ota_die "could not delete $OTA_PREV (promotion itself already succeeded)"
-    echo "Deleted $OTA_PREV."
-  fi
+  # Order matters: strip xnu-prev from toml FIRST (verified on a copy),
+  # delete EFI.prev LAST. Deleting prev first and then failing the toml
+  # rewrite would leave a menu entry pointing at a deleted directory.
   # Remove the xnu-prev [[entry]] block (and its prepare-next comment
   # and the [boot] fallback key pointing at it) from the active
   # unixnu.toml, via the shared lib.sh strip helper. Work on a copy
@@ -117,6 +115,11 @@ if [ "$DROP_PREV" -eq 1 ]; then
   else
     mv "$_toml_copy" "$_toml" || ota_die "could not install rewritten $_toml"
     echo "Removed xnu-prev entry (and its fallback key) from unixnu.toml."
+  fi
+  if [ -d "$OTA_PREV" ]; then
+    ota_confirm "Delete $OTA_PREV (the old version) now?"
+    rm -rf "$OTA_PREV" || ota_die "could not delete $OTA_PREV (promotion itself already succeeded)"
+    echo "Deleted $OTA_PREV."
   fi
   ota_sync
 fi
