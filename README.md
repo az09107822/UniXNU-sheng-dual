@@ -317,7 +317,7 @@ In your fork: **Actions -> `package` -> Run workflow**, pick the latest Release 
 
 ```sh
 # First install: flash root image
-fastboot flash userdata out/sheng/macos-27.3-26C5035r/sheng_macos/userdata/userdata-root.img
+fastboot flash unixnu out/sheng/macos-27.3-26C5035r/sheng_macos/userdata/userdata-root.img
 fastboot reboot bootloader
 
 # Pick boot-8gb.img / boot-12gb.img / boot-16gb.img matching your RAM SKU

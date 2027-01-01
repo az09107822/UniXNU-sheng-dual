@@ -124,7 +124,7 @@ Fork [UniXNU/UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng)。从最新 R
 
 ```sh
 # 首次安装：刷入根镜像
-fastboot flash userdata out/sheng/macos-27.3-26C5035r/sheng_macos/userdata/userdata-root.img
+fastboot flash unixnu out/sheng/macos-27.3-26C5035r/sheng_macos/userdata/userdata-root.img
 fastboot reboot bootloader
 
 # 按内存选择 boot-8gb.img / boot-12gb.img / boot-16gb.img
