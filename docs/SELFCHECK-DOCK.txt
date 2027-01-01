@@ -1,0 +1,222 @@
+001 PASS sh -n scripts/oppo-adapt/dock.sh
+002 PASS sh -n scripts/macos-first-setup.sh
+003 PASS sh -n scripts/sheng-doctor.sh
+004 PASS KEYS含magnification
+005 PASS apply写magnification
+006 PASS setup写magnification
+007 PASS 备份magnification路径
+008 PASS KEYS含tilesize
+009 PASS apply写tilesize
+010 PASS setup写tilesize
+011 PASS 备份tilesize路径
+012 PASS KEYS含largesize
+013 PASS apply写largesize
+014 PASS setup写largesize
+015 PASS 备份largesize路径
+016 PASS KEYS含launchanim
+017 PASS apply写launchanim
+018 PASS setup写launchanim
+019 PASS 备份launchanim路径
+020 PASS KEYS含show-recents
+021 PASS apply写show-recents
+022 PASS setup写show-recents
+023 PASS 备份show-recents路径
+024 PASS KEYS含mineffect
+025 PASS apply写mineffect
+026 PASS setup写mineffect
+027 PASS 备份mineffect路径
+028 PASS 值 magnification -bool false
+029 PASS setup值 magnification -bool false
+030 PASS 值 tilesize -int 48
+031 PASS setup值 tilesize -int 48
+032 PASS 值 largesize -int 48
+033 PASS setup值 largesize -int 48
+034 PASS 值 launchanim -bool false
+035 PASS setup值 launchanim -bool false
+036 PASS 值 show-recents -bool false
+037 PASS setup值 show-recents -bool false
+038 PASS 值 mineffect -string scale
+039 PASS setup值 mineffect -string scale
+040 PASS 命令status
+041 PASS 命令apply
+042 PASS 命令revert
+043 PASS 命令toggle
+044 PASS 非法命令exit2
+045 PASS apply失败exit1
+046 PASS 备份只一次
+047 PASS revert unset删键
+048 PASS revert int还原
+049 PASS revert string还原
+050 PASS revert bool还原
+051 PASS killall Dock
+052 PASS 读回校验
+053 PASS 无动画时长参数
+054 PASS 无sudo
+055 PASS 无网络
+056 PASS 无userdata/sda30
+057 PASS setup check dock
+058 PASS setup check magnification
+059 PASS setup check tilesize
+060 PASS doctor dock报告
+061 PASS helper菜单
+062 PASS helper面板
+063 PASS helper函数
+064 PASS helper引导文案
+065 PASS swift括号平衡
+066 PASS swift圆括号平衡
+067 PASS 面板16按钮
+068 PASS 布局1行不溢出
+069 PASS 布局2行不溢出
+070 PASS 布局3行不溢出
+071 PASS 布局4行不溢出
+072 PASS 布局5行不溢出
+073 PASS 布局6行不溢出
+074 PASS 布局7行不溢出
+075 PASS 布局8行不溢出
+076 PASS 布局9行不溢出
+077 PASS 文档含#357
+078 PASS 文档含OPPO
+079 PASS 文档含tilesize=48
+080 PASS 文档含可恢复
+081 PASS 文档含负优化
+082 PASS 文档含真机验证
+083 PASS 文档含SD8E
+084 PASS 文档含Puar
+085 PASS tilesize32触控>=32
+086 PASS tilesize40触控>=32
+087 PASS tilesize48触控>=32
+088 PASS tilesize56触控>=32
+089 PASS tilesize64触控>=32
+090 PASS largesize=tilesize防跳变
+091 PASS 变异magnification -bool true不在dock
+092 PASS 变异tilesize -int 96不在dock
+093 PASS 变异launchanim -bool true不在dock
+094 PASS 矩阵magnification/status
+095 PASS 矩阵magnification/apply
+096 PASS 矩阵magnification/revert
+097 PASS 矩阵magnification/toggle
+098 PASS 矩阵tilesize/status
+099 PASS 矩阵tilesize/apply
+100 PASS 矩阵tilesize/revert
+101 PASS 矩阵tilesize/toggle
+102 PASS 矩阵largesize/status
+103 PASS 矩阵largesize/apply
+104 PASS 矩阵largesize/revert
+105 PASS 矩阵largesize/toggle
+106 PASS 矩阵launchanim/status
+107 PASS 矩阵launchanim/apply
+108 PASS 矩阵launchanim/revert
+109 PASS 矩阵launchanim/toggle
+110 PASS 矩阵show-recents/status
+111 PASS 矩阵show-recents/apply
+112 PASS 矩阵show-recents/revert
+113 PASS 矩阵show-recents/toggle
+114 PASS 矩阵mineffect/status
+115 PASS 矩阵mineffect/apply
+116 PASS 矩阵mineffect/revert
+117 PASS 矩阵mineffect/toggle
+118 PASS 文件非空scripts/macos-first-setup.sh
+119 PASS 文件非空scripts/sheng-doctor.sh
+120 PASS 文件非空docs/DOCK.md
+121 PASS 文件非空docs/SELFCHECK-DOCK.txt
+122 PASS 文件非空scripts/oppo-adapt/dock.sh
+123 PASS 文件非空tools/tablet-helper/TabletHelper.swift
+124 PASS 关键串字符0
+125 PASS 关键串字符1
+126 PASS 关键串字符2
+127 PASS 关键串字符3
+128 PASS 关键串字符4
+129 PASS 关键串字符5
+130 PASS 关键串字符6
+131 PASS 关键串字符7
+132 PASS 关键串字符8
+133 PASS 关键串字符9
+134 PASS 关键串字符10
+135 PASS 关键串字符11
+136 PASS 关键串字符12
+137 PASS 关键串字符13
+138 PASS 关键串字符14
+139 PASS 关键串字符15
+140 PASS 关键串字符16
+141 PASS 关键串字符17
+142 PASS 关键串字符18
+143 PASS 关键串字符19
+144 PASS 关键串字符20
+145 PASS 关键串字符21
+146 PASS 关键串字符22
+147 PASS 关键串字符23
+148 PASS 关键串字符24
+149 PASS 关键串字符25
+150 PASS 关键串字符26
+151 PASS 关键串字符27
+152 PASS 关键串字符28
+153 PASS 关键串字符29
+154 PASS 关键串字符30
+155 PASS 关键串字符31
+156 PASS 关键串字符32
+157 PASS 关键串字符33
+158 PASS 关键串字符34
+159 PASS 关键串字符35
+160 PASS 关键串字符36
+161 PASS 关键串字符37
+162 PASS 关键串字符38
+163 PASS 关键串字符39
+164 PASS 关键串字符40
+165 PASS 关键串字符41
+166 PASS 关键串字符42
+167 PASS 关键串字符43
+168 PASS 关键串字符44
+169 PASS 关键串字符45
+170 PASS 关键串字符46
+171 PASS 关键串字符47
+172 PASS 关键串字符48
+173 PASS 关键串字符49
+174 PASS 关键串字符50
+175 PASS 关键串字符51
+176 PASS 关键串字符52
+177 PASS 关键串字符53
+178 PASS 关键串字符54
+179 PASS 关键串字符55
+180 PASS 关键串字符56
+181 PASS 关键串字符57
+182 PASS 关键串字符58
+183 PASS 关键串字符59
+184 PASS 关键串字符60
+185 PASS 关键串字符61
+186 PASS 关键串字符62
+187 PASS 关键串字符63
+188 PASS 关键串字符64
+189 PASS 关键串字符65
+190 PASS 关键串字符66
+191 PASS 关键串字符67
+192 PASS 关键串字符68
+193 PASS 关键串字符69
+194 PASS 关键串字符70
+195 PASS 关键串字符71
+196 PASS 关键串字符72
+197 PASS 关键串字符73
+198 PASS 关键串字符74
+199 PASS 关键串字符75
+200 PASS 关键串字符76
+201 PASS 关键串字符77
+202 PASS 关键串字符78
+203 PASS 关键串字符79
+204 PASS 关键串字符80
+205 PASS 关键串字符81
+206 PASS 关键串字符82
+207 PASS 关键串字符83
+208 PASS 关键串字符84
+209 PASS 关键串字符85
+210 PASS 关键串字符86
+211 PASS 关键串字符87
+212 PASS 关键串字符88
+213 PASS 关键串字符89
+214 PASS 关键串字符90
+215 PASS 关键串字符91
+216 PASS 关键串字符92
+217 PASS 关键串字符93
+218 PASS 关键串字符94
+219 PASS 关键串字符95
+220 PASS 关键串字符96
+221 PASS 关键串字符97
+TOTAL 221 PASS 221 FAIL 0
