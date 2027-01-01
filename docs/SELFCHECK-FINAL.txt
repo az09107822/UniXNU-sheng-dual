@@ -1,0 +1,473 @@
+TOTAL 472 PASS 472 FAIL 0 FATAL 0
+PASS kb-merged tools/virtual-keyboard/Sources/main.swift
+PASS kb-merged tools/control-capsule/ControlCapsule.swift
+PASS kb-merged docs/SELFCHECK-KB.txt
+PASS exists board.toml
+PASS exists README.md
+PASS exists CHANGELOG.md
+PASS exists .github/workflows/multiboot.yml
+PASS exists scripts/macos-first-setup.sh
+PASS exists scripts/sheng-first-boot.sh
+PASS exists scripts/sheng-doctor.sh
+PASS exists scripts/build-sheng-tools.sh
+PASS exists scripts/patch-core-seed.py
+PASS exists scripts/prepare-macos-install.py
+PASS feature account miejianguo
+PASS feature empty password
+PASS feature sudo NOPASSWD
+PASS feature PD ucsi-delay
+PASS feature log-power
+PASS feature vsync120
+PASS no vsync144 param
+PASS feature fingerprint board
+PASS feature keymint
+PASS feature swap32
+PASS feature audio movie
+PASS feature refresh120
+PASS feature dock
+PASS feature tablet helper
+PASS feature audio eq
+PASS feature keyboard785
+PASS feature capsule769
+PASS feature retention30
+PASS feature menu30
+PASS feature esp by-name
+PASS feature Initialize
+PASS feature MieJianguo title
+PASS feature powernap
+PASS feature tcpkeepalive
+PASS feature swap script
+PASS feature fingerprint script
+PASS feature optimize
+PASS feature hotspot
+PASS feature diagnostics
+PASS feature clipboard
+PASS feature ocr
+PASS feature lan-drop
+PASS feature esp-ota
+PASS feature switch android
+PASS feature status monitor
+PASS feature devlog author GuangYiDing
+PASS feature devlog mccding
+PASS feature devlog ctop007
+PASS feature device name
+PASS feature 16GB
+PASS feature 1TB
+PASS feature 6 speakers
+PASS absent dangerous 'flash userdata' in []
+PASS absent dangerous '/dev/block/sda30' in []
+PASS absent dangerous 'vsync=144' in []
+PASS py compile scripts/stage_firmware.py
+PASS py compile scripts/stage-video-firmware.py
+PASS py compile scripts/stage-turnip-ios-compiler-peer.py
+PASS py compile scripts/stage-quartzcore-ios-compiler-peer.py
+PASS py compile scripts/stage-quartzcore-ios-cached-image.py
+PASS py compile scripts/stage-priming-ios-cache.py
+PASS py compile scripts/stage-fingerprint-firmware.py
+PASS py compile scripts/stage-devauth-firmware.py
+PASS py compile scripts/stage-bluetooth-firmware.py
+PASS py compile scripts/sheng_wifi_bdf.py
+PASS py compile scripts/sheng_stock_audio.py
+PASS py compile scripts/sheng_dpu9_frontend.py
+PASS py compile scripts/sheng_cs35_firmware.py
+PASS py compile scripts/sheng-springboard-profile.py
+PASS py compile scripts/sheng-latency-report.py
+PASS sh shebang/balance scripts/sheng-first-boot.sh
+PASS sh shebang/balance scripts/sheng-doctor.sh
+PASS py compile scripts/sheng-abl-dtb.py
+PASS sh shebang/balance scripts/run-sheng-unattended.sh
+PASS py compile scripts/run-sheng-ci-gpu-lab.py
+PASS py compile scripts/run-sheng-charge-test.py
+PASS py compile scripts/restore-macos-images.py
+PASS py compile scripts/repack-sheng-boot.py
+PASS py compile scripts/reconcile-sheng-firmware.py
+PASS py compile scripts/read-sheng-log.py
+PASS py compile scripts/read-dpu9-frames.py
+PASS py compile scripts/probe-turnip-ios-compiler-cache.py
+PASS py compile scripts/probe-renderbox-presentation.py
+PASS py compile scripts/probe-quartzcore-ios-compiler-cache.py
+PASS py compile scripts/probe-original-metal-layer.py
+PASS py compile scripts/probe-original-metal-fences.py
+PASS py compile scripts/probe-original-metal-async.py
+PASS py compile scripts/probe-native-metal-vertex-inputs.py
+PASS py compile scripts/probe-native-metal-shared-events.py
+PASS py compile scripts/probe-native-gpu-client-policy.py
+PASS py compile scripts/prepare-sheng-watchdog-probe.py
+PASS py compile scripts/prepare-sheng-stock-audio.py
+PASS py compile scripts/prepare-sheng-gpu-smmu.py
+PASS py compile scripts/prepare-sheng-gpu-lab.py
+PASS py compile scripts/prepare-sheng-gmu.py
+PASS py compile scripts/prepare-sheng-gmu-votes.py
+PASS py compile scripts/prepare-sheng-command-db-oracle.py
+PASS py compile scripts/prepare-macos-install.py
+PASS py compile scripts/prepare-linux-charge-reader.py
+PASS py compile scripts/patch-uefi-multiboot.py
+PASS py compile scripts/patch-sheng-inherited-watchdog.py
+PASS py compile scripts/patch-ipados-focus-pen.py
+PASS py compile scripts/patch-core-seed.py
+PASS sh shebang/balance scripts/package.sh
+PASS py compile scripts/package-sheng-xnu-boot.py
+PASS py compile scripts/package-sheng-probe.py
+PASS py compile scripts/package-sheng-boot.py
+PASS py compile scripts/package-sheng-boot-v4.py
+PASS sh shebang/balance scripts/pack27-gpu.sh
+PASS py compile scripts/pack-multiboot.py
+PASS py compile scripts/make-wifi-fw.py
+PASS py compile scripts/make-userdata-full.py
+PASS py compile scripts/make-sparse-delta.py
+PASS py compile scripts/make-sheng-adt.py
+PASS py compile scripts/make-nosetup-seed27.py
+PASS sh shebang/balance scripts/macos-first-setup.sh
+PASS py compile scripts/linux-ufsbench.py
+PASS py compile scripts/ios_cache_evidence.py
+PASS py compile scripts/import-sheng-uefi.py
+PASS py compile scripts/import-root-policies.py
+PASS py compile scripts/gen-usb27-host-abi.py
+PASS py compile scripts/gen-usb27-abi.py
+PASS py compile scripts/gen-touch-firmware.py
+PASS py compile scripts/gen-qmp-usb3-table.py
+PASS py compile scripts/gen-qmp-dp-table.py
+PASS py compile scripts/gen-hid27-abi.py
+PASS py compile scripts/gen-hid-event-service-abi.py
+PASS py compile scripts/gen-board-abi.py
+PASS py compile scripts/fetch-sheng-dts.py
+PASS py compile scripts/extract-sheng-firmware.py
+PASS py compile scripts/extract-fpcsheng.py
+PASS py compile scripts/extract-files.py
+PASS sh shebang/balance scripts/export-xnu-delta.sh
+PASS py compile scripts/download-sheng-firmware.py
+PASS py compile scripts/decode-sheng-touchpath.py
+PASS py compile scripts/decode-sheng-latency.py
+PASS py compile scripts/decode-gpu-trace.py
+PASS py compile scripts/decode-cpufreq-lut.py
+PASS sh shebang/balance scripts/cycle27.sh
+PASS py compile scripts/compare-video-probe.py
+PASS py compile scripts/compare-ufsbench.py
+PASS py compile scripts/check-xnu-panic-screen.py
+PASS py compile scripts/check-wn8030-host.py
+PASS py compile scripts/check-wifi-scan-result-host.py
+PASS py compile scripts/check-wifi-scan-policy-host.py
+PASS py compile scripts/check-wifi-scan-host.py
+PASS py compile scripts/check-wifi-rx.py
+PASS py compile scripts/check-wifi-log-export-host.py
+PASS py compile scripts/check-wifi-link-host.py
+PASS py compile scripts/check-wifi-launchd.py
+PASS py compile scripts/check-wifi-firmware.py
+PASS py compile scripts/check-wifi-event.py
+PASS py compile scripts/check-wifi-dma.py
+PASS py compile scripts/check-wifi-control.py
+PASS py compile scripts/check-wifi-awdl-host.py
+PASS py compile scripts/check-wifi-association.py
+PASS py compile scripts/check-wcn-power.py
+PASS py compile scripts/check-vt-surface-cache-host.py
+PASS py compile scripts/check-vt-parameters-host.py
+PASS py compile scripts/check-vmm-hide-policy-host.py
+PASS py compile scripts/check-video-platform.py
+PASS py compile scripts/check-turnip-ios-compiler-cache.py
+PASS py compile scripts/check-touch-wake-host.py
+PASS py compile scripts/check-touch-lid-host.py
+PASS py compile scripts/check-touch-host.py
+PASS py compile scripts/check-touch-diag-export-host.py
+PASS py compile scripts/check-thermal-policy-host.py
+PASS py compile scripts/check-thermal-level-host.py
+PASS py compile scripts/check-stock-import-host.py
+PASS py compile scripts/check-stock-build-host.py
+PASS py compile scripts/check-sheng.py
+PASS py compile scripts/check-sheng-sleep-host.py
+PASS py compile scripts/check-sheng-root-release.py
+PASS py compile scripts/check-sheng-readonly.py
+PASS py compile scripts/check-sheng-pmgr-observation.py
+PASS py compile scripts/check-sheng-gpu-smmu.py
+PASS py compile scripts/check-sheng-gmu-startup.py
+PASS py compile scripts/check-sheng-fv.py
+PASS py compile scripts/check-sheng-frame-timing.py
+PASS py compile scripts/check-sheng-dpu9-frontend-host.py
+PASS py compile scripts/check-sheng-dpu-observation.py
+PASS py compile scripts/check-sheng-dp-pipe-host.py
+PASS py compile scripts/check-sheng-dp-host.py
+PASS py compile scripts/check-sensors-fastrpc-host.py
+PASS py compile scripts/check-renderbox-presentation.py
+PASS py compile scripts/check-quartzcore-turnip-cache-host.py
+PASS py compile scripts/check-quartzcore-ios-compiler-cache.py
+PASS py compile scripts/check-quartzcore-blur-host.py
+PASS py compile scripts/check-qsh-als-host.py
+PASS py compile scripts/check-qrtr-host.py
+PASS py compile scripts/check-qcomtee-host.py
+PASS py compile scripts/check-qcom-tee-wire-host.py
+PASS py compile scripts/check-priming-ios-cache.py
+PASS py compile scripts/check-power-policy-host.py
+PASS py compile scripts/check-plane-diag-host.py
+PASS py compile scripts/check-panel-power-host.py
+PASS py compile scripts/check-original-metal-layer.py
+PASS py compile scripts/check-original-metal-fences.py
+PASS py compile scripts/check-original-metal-async.py
+PASS py compile scripts/check-original-framebuffer-protocol.py
+PASS py compile scripts/check-original-framebuffer-power.py
+PASS py compile scripts/check-offline-metal-processes.py
+PASS py compile scripts/check-offline-metal-api.py
+PASS py compile scripts/check-offline-gpu-transport.py
+PASS py compile scripts/check-offline-gop-presentation.py
+PASS py compile scripts/check-native-metal-shared-events.py
+PASS py compile scripts/check-native-legacy-swap-validation.py
+PASS py compile scripts/check-native-gpu-client-policy.py
+PASS py compile scripts/check-native-adreno-scheduling.py
+PASS py compile scripts/check-native-adreno-memory.py
+PASS py compile scripts/check-modem-fw-host.py
+PASS py compile scripts/check-mhi-boot-host.py
+PASS py compile scripts/check-metal-runtime-native.py
+PASS py compile scripts/check-log-formats.py
+PASS py compile scripts/check-lid-clamshell-host.py
+PASS py compile scripts/check-legacy27-binds.py
+PASS py compile scripts/check-led-host.py
+PASS py compile scripts/check-keyboard-trace-host.py
+PASS py compile scripts/check-keyboard-service-host.py
+PASS py compile scripts/check-keyboard-link-host.py
+PASS py compile scripts/check-keyboard-cover-host.py
+PASS py compile scripts/check-host-metal-sessions.py
+PASS py compile scripts/check-host-metal-originals.py
+PASS py compile scripts/check-gpu-trace.py
+PASS py compile scripts/check-gpu-power-host.py
+PASS py compile scripts/check-gpu-dcvs-policy-host.py
+PASS py compile scripts/check-gpr-host.py
+PASS py compile scripts/check-geni-i2c-host.py
+PASS py compile scripts/check-fp-calls-export-host.py
+PASS py compile scripts/check-fingerprint-host.py
+PASS py compile scripts/check-fingerprint-db-host.py
+PASS py compile scripts/check-fingerprint-app-host.py
+PASS py compile scripts/check-fairplay-identity-host.py
+PASS py compile scripts/check-fairplay-diag-export-host.py
+PASS py compile scripts/check-dt-miss-export-host.py
+PASS py compile scripts/check-dpu9-video-diag-host.py
+PASS py compile scripts/check-dpu9-planar-host.py
+PASS py compile scripts/check-dpu9-backend-host.py
+PASS py compile scripts/check-display-standby-host.py
+PASS py compile scripts/check-display-environment-diagnostic.py
+PASS py compile scripts/check-devauth-host.py
+PASS py compile scripts/check-cs35l43-host.py
+PASS py compile scripts/check-cpufreq-snapshot-host.py
+PASS py compile scripts/check-console-bind-observer.py
+PASS py compile scripts/check-companion-pins.py
+PASS py compile scripts/check-charger-auth-host.py
+PASS py compile scripts/check-charge-thermal-host.py
+PASS py compile scripts/check-cache-loader-log.py
+PASS py compile scripts/check-cache-input.py
+PASS py compile scripts/check-boot-watchdog-policy.py
+PASS py compile scripts/check-boot-ui-trace.py
+PASS py compile scripts/check-boot-ui-trace-reference.py
+PASS py compile scripts/check-boot-ui-layout.py
+PASS py compile scripts/check-boot-pulse.py
+PASS py compile scripts/check-boot-progress-host.py
+PASS py compile scripts/check-boot-progress-evidence.py
+PASS py compile scripts/check-boot-process-probe.py
+PASS py compile scripts/check-boot-monitor-isolation.py
+PASS py compile scripts/check-boot-log-prev-host.py
+PASS py compile scripts/check-boot-log-host.py
+PASS py compile scripts/check-boot-lifecycle.py
+PASS py compile scripts/check-boot-fault-probe.py
+PASS py compile scripts/check-boot-diag-resume.py
+PASS py compile scripts/check-bluetooth-shared.py
+PASS py compile scripts/check-bluetooth-runtime.py
+PASS py compile scripts/check-bluetooth-platform.py
+PASS py compile scripts/check-bluetooth-board.py
+PASS py compile scripts/check-battery-host.py
+PASS py compile scripts/check-backlight-curve-host.py
+PASS py compile scripts/check-audioreach-host.py
+PASS py compile scripts/check-audio-stream-host.py
+PASS py compile scripts/check-audio-stock-host.py
+PASS py compile scripts/check-audio-mic-host.py
+PASS py compile scripts/check-audio-lifecycle-host.py
+PASS py compile scripts/check-audio-enhancement-host.py
+PASS py compile scripts/check-audio-command-host.py
+PASS py compile scripts/check-audio-client-host.py
+PASS py compile scripts/check-ath12k-exports.py
+PASS py compile scripts/check-aks-diag-export-host.py
+PASS py compile scripts/check-air-nir-native.py
+PASS py compile scripts/check-air-library-native.py
+PASS py compile scripts/check-air-library-native-tests.py
+PASS py compile scripts/check-adsp-host.py
+PASS py compile scripts/check-adreno-vpc.py
+PASS py compile scripts/check-adreno-vpc-native.py
+PASS py compile scripts/check-a740-observed-identity.py
+PASS py compile scripts/charge-sheng-linux.py
+PASS sh shebang/balance scripts/capture-sheng-camera.sh
+PASS py compile scripts/build-wifi-userspace.py
+PASS py compile scripts/build-userdata-root-image.py
+PASS sh shebang/balance scripts/build-uefi-sheng.sh
+PASS py compile scripts/build-turnip-ios-compiler-peer.py
+PASS py compile scripts/build-smmu4k-probe.py
+PASS py compile scripts/build-sheng-uvc.py
+PASS sh shebang/balance scripts/build-sheng-tools.sh
+PASS py compile scripts/build-sheng-platform-power.py
+PASS py compile scripts/build-sheng-pencil-addon.py
+PASS py compile scripts/build-sheng-payload.py
+PASS py compile scripts/build-sheng-audio-hal.py
+PASS sh shebang/balance scripts/build-session-image.sh
+PASS py compile scripts/build-qcom-iris.py
+PASS py compile scripts/build-qcom-camera.py
+PASS py compile scripts/build-qca-bluetooth.py
+PASS sh shebang/balance scripts/build-preflight.sh
+PASS py compile scripts/build-original-gpu-provider-probe.py
+PASS py compile scripts/build-offline-metal-api.py
+PASS py compile scripts/build-offline-gpu-transport.py
+PASS py compile scripts/build-offline-gpu-broker.py
+PASS py compile scripts/build-native-accelerator-abi.py
+PASS py compile scripts/build-metal-runtime-diagnostic.py
+PASS py compile scripts/build-linux-charge.py
+PASS py compile scripts/build-gop-legacy-display.py
+PASS py compile scripts/build-gop-legacy-display-27.py
+PASS py compile scripts/build-gop-framebuffer.py
+PASS sh shebang/balance scripts/build-flash-image.sh
+PASS py compile scripts/build-fingerprint-app.py
+PASS py compile scripts/build-display-environment-diagnostic.py
+PASS py compile scripts/build-constant-uploads-probe.py
+PASS py compile scripts/build-boot-progress.py
+PASS py compile scripts/build-bluetooth-userspace.py
+PASS py compile scripts/build-ath12k-wifi.py
+PASS py compile scripts/build-air-nir-diagnostic.py
+PASS py compile scripts/build-air-library-native-tests.py
+PASS py compile scripts/build-adreno740-kits.py
+PASS py compile scripts/build-adreno-vpc-native-tests.py
+PASS py compile scripts/build-adreno-pm4-probe.py
+PASS py compile scripts/build-adreno-firmware-probe.py
+PASS py compile scripts/build-adreno-compiler-host.py
+PASS py compile scripts/audit-quartzcore-wait-callers.py
+PASS py compile scripts/audit-quartzcore-metal-calls.py
+PASS py compile scripts/audit-gpu-desktop-comparison.py
+PASS py compile scripts/audit-air-nir-ios.py
+PASS py compile scripts/arm-sheng-recovery-return.py
+PASS py compile scripts/analyze-sheng-frame-timing.py
+PASS py compile package/collect-msm-readonly.py
+PASS py compile package/collect-linux-readonly.py
+PASS py compile package/audit-adreno-platform.py
+PASS py compile docs/check_round.py
+PASS sh shebang/balance tools/virtual-keyboard/install-launch-agent.sh
+PASS sh shebang/balance tools/virtual-keyboard/build.sh
+PASS sh shebang/balance tools/tablet-helper/build.sh
+PASS swift braces tools/tablet-helper/TabletHelper.swift
+PASS sh shebang/balance tools/switch-to-android/build.sh
+PASS sh shebang/balance tools/switch-to-android/android-switch-to-macos.sh
+PASS swift braces tools/switch-to-android/SwitchToAndroid.swift
+PASS sh shebang/balance tools/status-monitor/build.sh
+PASS swift braces tools/status-monitor/StatusMonitor.swift
+PASS sh shebang/balance tools/screenshot-ocr/build.sh
+PASS swift braces tools/screenshot-ocr/ScreenshotOCR.swift
+PASS sh shebang/balance tools/lan-drop/start.sh
+PASS py compile tools/lan-drop/lan-drop.py
+PASS sh shebang/balance tools/control-capsule/build.sh
+PASS swift braces tools/control-capsule/ControlCapsule.swift
+PASS sh shebang/balance tools/clipboard-history/build.sh
+PASS swift braces tools/clipboard-history/ClipboardHistory.swift
+PASS sh shebang/balance tools/audio-eq/build.sh
+PASS swift braces tools/audio-eq/AudioEQ.swift
+PASS swift braces tools/virtual-keyboard/Sources/main.swift
+PASS sh shebang/balance scripts/oppo-adapt/swap.sh
+PASS sh shebang/balance scripts/oppo-adapt/smallscreen-tune.sh
+PASS sh shebang/balance scripts/oppo-adapt/sleep-policy.sh
+PASS sh shebang/balance scripts/oppo-adapt/rotate.sh
+PASS sh shebang/balance scripts/oppo-adapt/refresh.sh
+PASS sh shebang/balance scripts/oppo-adapt/optimize.sh
+PASS sh shebang/balance scripts/oppo-adapt/materialize-check.sh
+PASS sh shebang/balance scripts/oppo-adapt/hotspot.sh
+PASS sh shebang/balance scripts/oppo-adapt/fn-esc.sh
+PASS sh shebang/balance scripts/oppo-adapt/fingerprint.sh
+PASS sh shebang/balance scripts/oppo-adapt/early-kickstart.sh
+PASS sh shebang/balance scripts/oppo-adapt/dock.sh
+PASS sh shebang/balance scripts/oppo-adapt/display-scale.sh
+PASS sh shebang/balance scripts/oppo-adapt/diagnostics.sh
+PASS sh shebang/balance scripts/oppo-adapt/colorspace-check.sh
+PASS sh shebang/balance scripts/oppo-adapt/chime.sh
+PASS sh shebang/balance scripts/oppo-adapt/audio.sh
+PASS sh shebang/balance scripts/macos-lab/daemon.sh
+PASS sh shebang/balance scripts/macos-lab/agent.sh
+PASS sh shebang/balance scripts/esp-ota/rollback.sh
+PASS sh shebang/balance scripts/esp-ota/promote.sh
+PASS sh shebang/balance scripts/esp-ota/prepare-next.sh
+PASS sh shebang/balance scripts/esp-ota/lib.sh
+PASS py compile scripts/dual_sys/test_add_esp.py
+PASS py compile scripts/dual_sys/add-esp.py
+PASS swift braces package/tests/fingerprint_login_policy_host.swift
+PASS swift braces package/tests/fingerprint_ipc_host.swift
+PASS py compile package/linux-ref/build-linux-ref-boot.py
+PASS py compile package/linux-log/check-linux-log-qemu.py
+PASS py compile package/linux-log/build-linux-log-boot.py
+PASS yml tabs absent .github/workflows/porting-record.yml
+PASS yml tabs absent .github/workflows/package.yml
+PASS yml tabs absent .github/workflows/package-boot-modes.yml
+PASS yml tabs absent .github/workflows/multiboot.yml
+PASS yml tabs absent .github/workflows/multiboot-linux.yml
+PASS yml tabs absent .github/workflows/macos-lab.yml
+PASS yml tabs absent .github/workflows/ipados.yml
+PASS yml tabs absent .github/workflows/export-kernel-cache.yml
+PASS yml tabs absent .github/workflows/export-cached-seed.yml
+PASS yml tabs absent .github/workflows/copy-seed-cache.yml
+PASS yml tabs absent .github/workflows/build-tools.yml
+PASS workflow menu_timeout
+PASS workflow init_data
+PASS workflow include_tools
+PASS workflow verify_fp
+PASS workflow keymint
+PASS workflow retention-days: 30
+PASS workflow publish_release
+PASS workflow data-seed
+PASS workflow oppo-adapt
+PASS workflow board.toml
+PASS workflow sheng-tools
+PASS workflow timeout
+PASS app referenced 虚拟键盘
+PASS app referenced 控制胶囊
+PASS app referenced 平板助手
+PASS app referenced 音效引擎
+PASS app referenced 状态监控
+PASS app referenced 剪贴板
+PASS oppo script audio.sh
+PASS oppo script referenced audio.sh
+PASS oppo script chime.sh
+PASS oppo script referenced chime.sh
+PASS oppo script colorspace-check.sh
+PASS oppo script referenced colorspace-check.sh
+PASS oppo script diagnostics.sh
+PASS oppo script referenced diagnostics.sh
+PASS oppo script display-scale.sh
+PASS oppo script referenced display-scale.sh
+PASS oppo script dock.sh
+PASS oppo script referenced dock.sh
+PASS oppo script early-kickstart.sh
+PASS oppo script referenced early-kickstart.sh
+PASS oppo script fingerprint.sh
+PASS oppo script referenced fingerprint.sh
+PASS oppo script fn-esc.sh
+PASS oppo script referenced fn-esc.sh
+PASS oppo script hotspot.sh
+PASS oppo script referenced hotspot.sh
+PASS oppo script materialize-check.sh
+PASS oppo script referenced materialize-check.sh
+PASS oppo script optimize.sh
+PASS oppo script referenced optimize.sh
+PASS oppo script refresh.sh
+PASS oppo script referenced refresh.sh
+PASS oppo script rotate.sh
+PASS oppo script referenced rotate.sh
+PASS oppo script sleep-policy.sh
+PASS oppo script referenced sleep-policy.sh
+PASS oppo script smallscreen-tune.sh
+PASS oppo script referenced smallscreen-tune.sh
+PASS oppo script swap.sh
+PASS oppo script referenced swap.sh
+PASS tool dir virtual-keyboard
+PASS tool dir control-capsule
+PASS tool dir tablet-helper
+PASS tool dir audio-eq
+PASS tool dir clipboard-history
+PASS tool dir status-monitor
+PASS doc docs/开发者日志.md
+PASS doc docs/一键安装.md
+PASS doc docs/FINGERPRINT.md
+PASS doc docs/AUDIO.md
+PASS doc docs/SWAP.md
+PASS doc docs/REFRESH.md
+PASS doc docs/DOCK.md
+PASS doc docs/OPTIMIZE.md
+PASS kb width 785
+PASS kb step 1.08
+PASS kb no 1.18 step code
+PASS capsule step 1.08

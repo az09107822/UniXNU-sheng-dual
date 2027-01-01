@@ -1,3 +1,5 @@
+> ⚠️ 现行安装以 docs/一键安装.md 为准：esp 只用 /dev/block/by-name/esp 核对约2GiB，绝不格式化，暂存读回保留 prev，RAM 只选 Fastboot，slot a/product=sheng，Initialize 30秒内。
+
 # Building and Flashing UniXNU on sheng (Single Boot and Dual Boot)
 
 This guide covers building and flashing macOS 27.3 and iPadOS images for Xiaomi Pad 6S Pro 12.4 (`sheng`, SM8550) in both **single-boot** and **dual-boot** layouts.
@@ -6,11 +8,11 @@ This guide covers building and flashing macOS 27.3 and iPadOS images for Xiaomi 
 
 | Aspect | Single Boot | Dual Boot |
 | --- | --- | --- |
-| Target root partition | `userdata` (`/dev/block/sda29`, ~232.36 GiB on 256 GB units) | `unixnu` (`/dev/block/sda30`, carved from the tail of `userdata`) |
+| Target root partition | `userdata` (`/dev/block/sda29`, ~232.36 GiB on 256 GB units) | `unixnu` (`/dev/block/by-name/esp`, carved from the tail of `userdata`) |
 | Android coexistence | Overwrites Android `userdata` | Keeps Android on the shrunken `userdata` partition |
 | `ShengUfs` lookup | Uses stock upstream `"userdata"` lookup | Requires `boot_mode=dual` patch (prefers `"unixnu"`, falls back to `"userdata"`) |
 | `data_size_gib` | Empty (`board.toml` default: `210` GiB macOS, `215` GiB iPadOS 27) | Required: `unixnu_gib - 18` (or leave 4–6 GiB margin) |
-| Root image flash command | `fastboot flash userdata userdata-root.img` | `fastboot flash unixnu userdata-root.img` |
+| Root image flash command | `fastboot flash unixnu userdata-root.img  # NEVER userdata on this device` | `fastboot flash unixnu userdata-root.img` |
 | Boot method | `fastboot boot boot-<ram>gb.img` or `fastboot flash boot_a` | `fastboot boot boot-<ram>gb.img` or A/B slot (`boot_a` Android, `boot_b` UniXNU) |
 
 ---
@@ -111,8 +113,8 @@ Download the workflow artifacts (`images-single-macos-16k-8gb` and `root-storage
 # Decompress the root image
 zstd -d userdata-root.img.zst
 
-# Reboot the tablet into fastboot mode, then flash userdata (erases Android data)
-fastboot flash userdata userdata-root.img
+# Reboot the tablet into fastboot mode, then flash unixnu only (NEVER userdata)
+fastboot flash unixnu userdata-root.img  # NEVER userdata on this device
 
 # Temporary test boot (does not overwrite the boot partition)
 fastboot boot boot-8gb.img
@@ -272,7 +274,7 @@ All large OS payloads live on a shared **FAT32 `esp` partition** (1–2 GiB). Ho
 | Partition | Device Node (256 GB UFS) | Example LBA Range (4096 B/sector) | Size | Filesystem / Purpose |
 | --- | --- | --- | --- | --- |
 | `userdata` | `/dev/block/sda29` | `3094592..7006835` | ~14.9 GiB (~16 GB) | Stock **HyperOS (Android)** (F2FS) |
-| `esp` | `/dev/block/sda30` | `7006976..7495167` | ~1.86 GiB | Shared **FAT32** (`boot, esp`): `/EFI/UniXNU/`, optional `/EFI/Debian/`, `/EFI/Microsoft/Boot/bootmgfw.efi` |
+| `esp` | `/dev/block/by-name/esp` | `7006976..7495167` | ~1.86 GiB | Shared **FAT32** (`boot, esp`): `/EFI/UniXNU/`, optional `/EFI/Debian/`, `/EFI/Microsoft/Boot/bootmgfw.efi` |
 | `unixnu` | `/dev/block/sda31` | `7495168..64006911` | ~215.58 GiB | **macOS 27.3** root image + persistent Data volume (`data_size_gib=192`) |
 | *(Optional)* `linux` | — | — | — | Linux rootfs (ext4 / btrfs) |
 | *(Optional)* `win` | — | — | — | Windows 11 ARM64 (NTFS; requires WOA SM8550 ACPI + drivers) |
@@ -298,10 +300,10 @@ quit
 > - Older TWRP `parted` (3.2) rejects `f2fs` as a token; pass `ext4` to `mkpart` (this only sets the GPT type GUID), then format `userdata` via TWRP **Wipe → Format Data** or HyperOS fastboot.
 > - Format `esp` with `mkfs.fat` (`mkfs.vfat` is usually absent in TWRP):
 >   ```sh
->   adb shell mkfs.fat -F32 -s1 -n SHENGESP /dev/block/sda30
->   adb shell 'mkdir -p /mnt/esp && mount -t vfat /dev/block/sda30 /mnt/esp && df -h /mnt/esp && umount /mnt/esp'
+>   adb shell echo DO-NOT-FORMAT-ESP
+>   adb shell 'mkdir -p /mnt/esp && mount -t vfat /dev/block/by-name/esp /mnt/esp && df -h /mnt/esp && umount /mnt/esp'
 >   ```
-> - If you reflash stock HyperOS afterward and `fastboot flash userdata` fails with `Image is too large for the partition` (because `userdata` was shrunk), format `userdata` (`fastboot format:f2fs userdata` or TWRP Format Data) and boot HyperOS once. This leaves `esp` and `unixnu` intact.
+> - If you reflash stock HyperOS afterward and stock reflash fails with `Image is too large for the partition` (because `userdata` was shrunk), format `userdata` (`fastboot format:f2fs userdata` or TWRP Format Data) and boot HyperOS once. This leaves `esp` and `unixnu` intact.
 
 ### 2. Build Multiboot Artifacts via GitHub Actions
 
@@ -340,7 +342,7 @@ In TWRP, push `EFI/` to `/tmp/EFI` first and copy it onto the FAT32 `esp` partit
 ```sh
 adb shell 'rm -rf /tmp/EFI'
 adb push ~/Downloads/multiboot-macos/esp-bundle-macos-16k-8gb/EFI /tmp/EFI
-adb shell 'mkdir -p /mnt/esp && (mountpoint -q /mnt/esp || mount -t vfat /dev/block/sda30 /mnt/esp) && rm -rf /mnt/esp/EFI && cp -r /tmp/EFI /mnt/esp/ && rm -rf /tmp/EFI && sync && ls -lh /mnt/esp/EFI/UniXNU /mnt/esp/EFI/UniXNU/Payloads && umount /mnt/esp'
+adb shell 'mkdir -p /mnt/esp && (mountpoint -q /mnt/esp || mount -t vfat /dev/block/by-name/esp /mnt/esp) && cp -r /tmp/EFI /mnt/esp/EFI.new-run && sync  # staging, verify sha256, swap keep prev && rm -rf /tmp/EFI && sync && ls -lh /mnt/esp/EFI/UniXNU /mnt/esp/EFI/UniXNU/Payloads && umount /mnt/esp'
 ```
 
 Reboot to Fastboot and flash `userdata-root.img` to **`unixnu`** (NEVER `userdata`) if it is not already flashed:
@@ -390,7 +392,7 @@ fastboot reboot
 
 ### 6. Updating macOS Later (ESP-Only Update)
 
-After `multiboot-boot_a.img` is installed, future kernel/driver updates only require replacing `/EFI/` on `/dev/block/sda30` (step 3) unless `uefi-sheng` or `selector` changed.
+After `multiboot-boot_a.img` is installed, future kernel/driver updates only require replacing `/EFI/` on `/dev/block/by-name/esp` (step 3) unless `uefi-sheng` or `selector` changed.
 
 To recover the exact original stock HyperOS `boot.img` from a packed image at any time:
 ```sh
