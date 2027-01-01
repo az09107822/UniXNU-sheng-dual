@@ -252,6 +252,7 @@ check_default org.unixnu.sheng.accessibility applied "1" "无障碍大字默认�
 defaults read org.openremote enabled >/dev/null 2>&1 || defaults write org.openremote enabled -bool false 2>/dev/null || true
 defaults read org.unixnu.sheng.remote enabled >/dev/null 2>&1 || defaults write org.unixnu.sheng.remote enabled -bool false 2>/dev/null || true
 echo "一键远程SSH：默认关（平板助手大按钮一键开，随机密码只显示一次）"
+echo "两种连接：USB串口看平板助手「USB串口状态」；SSH外网用各自自己的Tailscale账号（docs/BOTH-CONNECT.md）"
 # 刷新率系统级默认：面板上限120Hz锁定（内核vsync=120 vsync-fixed=1随构建走）；
 # 这里写用户偏好120，清数据重装后first-boot重跑仍默认120。144是OPPO OLED规格，
 # 本机LCD硬超有花屏/烧屏风险，不设。平板助手可切60/90/120。
