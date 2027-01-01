@@ -9,10 +9,11 @@
 # 不写 defaults、不落盘；sshd 只允许 openremote，你的日常账号 和 root
 # 一律拒绝。关闭时删账号、删家目录、关远程登录、撤 sshd 硬化配置，
 # 日常账号全程不动。旧版 shengremote 账号/配置在关闭时一并清理（兼容）。
-# 用法: remote.sh [status|enable|disable|toggle]
+# 用法: remote.sh [status|enable|disable|toggle|serial|tailscale]
+# serial/tailscale 只看状态（只读），不开启任何东西、不替用户登录账号。
 set -u
 cmd=${1:-status}
-case "$cmd" in status|enable|disable|toggle) ;; *) echo "用法: remote.sh [status|enable|disable|toggle]" >&2; exit 2;; esac
+case "$cmd" in status|enable|disable|toggle|serial|tailscale) ;; *) echo "用法: remote.sh [status|enable|disable|toggle|serial|tailscale]" >&2; exit 2;; esac
 
 B=org.openremote
 RUSER=openremote
@@ -42,6 +43,38 @@ serial_devs() {
   # USB 串口控制台设备（电脑插线后 mac 侧出现的 cu 设备）；只报状态不假装开启
   ls /dev/cu.usbserial* /dev/cu.usbmodem* /dev/cu.SLAB* /dev/cu.wchusbserial* 2>/dev/null | tr '\n' ' '
 }
+
+if [ "$cmd" = serial ]; then
+  # USB 串口状态（只读）：只报 mac 侧看到的串口设备，不开启、不假装已通。
+  # 串口能不能通以电脑端 COM 口出现且能看到输出为准（见 docs/USB-SERIAL-FOR-AI.md）。
+  sd=$(serial_devs)
+  td=$(ls /dev/tty.usbserial* /dev/tty.usbmodem* /dev/tty.SLAB* /dev/tty.wchusbserial* 2>/dev/null | tr '\n' ' ')
+  if [ -n "$sd" ]; then echo "USB串口: 已看到设备 $sd"
+  else echo "USB串口: 没看到串口设备（插上数据线、电脑端开串口后再看）"; fi
+  [ -n "$td" ] && echo "tty设备: $td"
+  echo "电脑端: Windows 设备管理器找新 COM 口，参数先用 115200 8N1，无流控。"
+  echo "乱码或无输出就停下回报，不要乱试波特率、不要发二进制。完整指令见 docs/USB-SERIAL-FOR-AI.md"
+  exit 0
+fi
+
+if [ "$cmd" = tailscale ]; then
+  # Tailscale 状态（只读）：各自用自己的账号，本脚本不登录、不收集账号/令牌。
+  # 诊断/状态里不打印 Tailscale 地址全串，防截图外泄私人网络信息。
+  if [ -d /Applications/Tailscale.app ] || command -v tailscale >/dev/null 2>&1; then
+    echo "Tailscale: 已安装（请用你自己的账号登录平板和你的电脑）"
+    if ifconfig 2>/dev/null | grep -q 'inet 100\.'; then
+      echo "Tailscale: 看起来已连接（有 100 开头的私人地址，地址不在这里打印）"
+      echo "连接命令: ssh $RUSER@平板的Tailscale地址（地址在 Tailscale 里看）"
+    else
+      echo "Tailscale: 还没连上（打开 Tailscale 用你自己的账号登录并批准设备）"
+    fi
+  else
+    echo "Tailscale: 没装。想外网连 SSH 就装 Tailscale，用你自己的账号登录。"
+    echo "不装也能用：同一 Wi-Fi 直接 ssh，或用 USB 串口（docs/USB-SERIAL-FOR-AI.md）。"
+  fi
+  echo "规矩: 各自用自己的账号，不要用别人的，不要把账号/密码/令牌给任何人。"
+  exit 0
+fi
 
 if [ "$cmd" = status ]; then
   if is_enabled; then echo "一键远程: 已开（SSH 只允许 $RUSER，你的日常账号/root 拒绝）"
