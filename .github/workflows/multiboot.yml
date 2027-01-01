@@ -58,7 +58,7 @@ on:
         type: boolean
         default: true
       unique_chip_id:
-        description: "Optional 8-hex-digit platform seed (empty: secret UNIXNU_UNIQUE_CHIP_ID, else default 00000001)"
+        description: "8-hex-digit platform seed (empty: secret UNIXNU_UNIQUE_CHIP_ID; both empty fails the build)"
         type: string
         default: ""
       include_tools:
@@ -86,6 +86,7 @@ jobs:
           INPUT_UNIXNU_REF: ${{ inputs.unixnu_ref }}
           INPUT_DATA_GIB: ${{ inputs.data_size_gib }}
           INPUT_MENU_TIMEOUT: ${{ inputs.menu_timeout }}
+          INPUT_INIT_DATA: ${{ inputs.init_data }}
           INPUT_PART_LABEL: ${{ inputs.macos_part_label }}
           INPUT_ROOT_STORAGE: ${{ inputs.build_root_storage }}
           BRANCH_NAME: ${{ github.ref_name }}
@@ -115,6 +116,10 @@ jobs:
           fi
           if ! [[ "$INPUT_MENU_TIMEOUT" =~ ^[1-9][0-9]*$ ]]; then
             echo "menu_timeout must be a positive integer, got '$INPUT_MENU_TIMEOUT'" >&2
+            exit 1
+          fi
+          if [ "$INPUT_INIT_DATA" = "true" ] && [ "$INPUT_MENU_TIMEOUT" -lt 20 ]; then
+            echo "init_data builds need menu_timeout >= 20 so Initialize can be selected before auto-boot (got $INPUT_MENU_TIMEOUT)" >&2
             exit 1
           fi
           if ! [[ "$INPUT_PART_LABEL" =~ ^[A-Za-z0-9_-]+$ ]]; then
@@ -268,7 +273,11 @@ jobs:
           INPUT_SEED: ${{ inputs.unique_chip_id }}
           SECRET_SEED: ${{ secrets.UNIXNU_UNIQUE_CHIP_ID }}
         run: |
-          SEED="${INPUT_SEED:-${SECRET_SEED:-00000001}}"
+          if [ -z "$INPUT_SEED" ] && [ -z "$SECRET_SEED" ]; then
+            echo "unique_chip_id and secret UNIXNU_UNIQUE_CHIP_ID are both empty; refusing silent fallback to 00000001 (serial/MAC would change). Pass 00000001 explicitly if intended." >&2
+            exit 1
+          fi
+          SEED="${INPUT_SEED:-$SECRET_SEED}"
           if ! [[ "$SEED" =~ ^[0-9a-fA-F]{8}$ ]]; then
             echo "unique_chip_id / UNIXNU_UNIQUE_CHIP_ID must be 8 hex digits, got '$SEED'" >&2
             exit 1
@@ -437,6 +446,16 @@ jobs:
           cp device/scripts/org.unixnu.sheng.firstboot.plist esp-bundle/sheng-tools/
           test -f esp-bundle/sheng-tools/sheng-tools.zip
           du -sh esp-bundle esp-bundle/sheng-tools
+
+      - name: validate ESP bundle completeness
+        run: |
+          set -e
+          for p in esp-bundle/EFI/UniXNU/unixnu.toml                    esp-bundle/EFI/UniXNU/background.bmp                    esp-bundle/EFI/UniXNU/Payloads/kernel.macho; do
+            [ -s "$p" ] || { echo "ESP bundle missing/empty: $p" >&2; exit 1; }
+          done
+          ls esp-bundle/EFI/UniXNU/Payloads/ | grep -qi 'data\.dbr\|scratch-data' || { echo "ESP bundle missing data seed (data.dbr/scratch-data) in Payloads" >&2; exit 1; }
+          grep -q 'MieJianguo' esp-bundle/EFI/UniXNU/unixnu.toml || { echo "unixnu.toml missing MieJianguo title" >&2; exit 1; }
+          find esp-bundle -type f | sort
 
       # Upload the ESP bundle (and UEFI selector) BEFORE the long/fragile
       # root-storage build, so a later failure cannot lose them.
