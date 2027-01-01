@@ -16,7 +16,11 @@ if [ ! -d /Volumes/SHENGESP ] && command -v diskutil >/dev/null 2>&1; then
   [ -n "$ESP_DEV" ] && diskutil mount "$ESP_DEV" >/dev/null 2>&1 || true
 fi
 SETUP=""
-for c in "$HOME/sheng-tools/macos-first-setup.sh" \
+# Seed-embedded copy first: works even if esp/sheng-tools was never copied.
+EMBED="$HOME/Library/Application Support/ShengFirstBoot"
+[ -f "$EMBED/sheng-tools.zip" ] && export SHENG_TOOLS_ZIP="$EMBED/sheng-tools.zip"
+for c in "$EMBED/macos-first-setup.sh" \
+         "$HOME/sheng-tools/macos-first-setup.sh" \
          /Volumes/SHENGESP/sheng-tools/macos-first-setup.sh \
          "$HOME/Downloads/macos-first-setup.sh"; do
   [ -f "$c" ] && { SETUP="$c"; break; }
