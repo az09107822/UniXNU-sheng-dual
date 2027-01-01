@@ -5,7 +5,7 @@
 # 在 macOS 里运行一次：sh macos-first-setup.sh
 # 每一项都可以单独开关，默认全开；不想开的在命令前加变量关掉，例如：
 #   ENABLE_CHINESE=0 sh macos-first-setup.sh           # 不要中文
-#   ENABLE_SYSTEM_KEYBOARD=1 sh macos-first-setup.sh   # 改用系统自带键盘（默认关，见下）
+#   ENABLE_SYSTEM_KEYBOARD=0 sh macos-first-setup.sh   # 关系统自带键盘（默认开，见下）
 #   ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh  # 不要我们的悬浮键盘
 #   ENABLE_WALLPAPER=0 sh macos-first-setup.sh         # 不要壁纸
 #   ENABLE_POWER_SAVE=0 sh macos-first-setup.sh        # 不要省电段（整段跳过）
@@ -16,12 +16,12 @@
 # 省电段里每一小项也能单独关（见下面 POWER_SAVE_* 变量）；
 # 省电段要用 sudo 改电源设置，会让你输一次开机密码（输的时候不显示，正常）。
 # 可重复运行。中文界面要注销重新登录（或重启）才生效。
-# 虚拟键盘二选一（避免两个键盘同时弹出来打架）：
-# 默认用我们的悬浮大按键键盘（工具包里的 ShengVirtualKeyboard，开机自动出现），
-# 系统自带辅助功能键盘默认关（ENABLE_SYSTEM_KEYBOARD=0）。
-# 登录界面还没进桌面时悬浮键盘用不了，那时系统键盘仍可从登录窗口的
-# 辅助功能菜单临时打开，不受这里影响。想改用系统键盘：
-#   ENABLE_SYSTEM_KEYBOARD=1 ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh
+# 双键盘默认都开（用户要求系统级）：系统键盘管登录/锁屏/密码框，
+# 悬浮大按键键盘管桌面打字。两者都开时悬浮键盘开机先收成右下角
+# 小按钮（startMinimized），不与系统键盘同时展开叠屏；点小按钮或
+# 胶囊「键盘开关」展开。只想要一个：
+#   ENABLE_SYSTEM_KEYBOARD=0 sh macos-first-setup.sh        # 只悬浮（开机展开）
+#   ENABLE_VIRTUAL_KEYBOARD=0 sh macos-first-setup.sh       # 只系统键盘
 # ENABLE_VIRTUAL_KEYBOARD 只控制是否把悬浮键盘加入登录项（见工具包段）。
 set -u
 
@@ -37,6 +37,42 @@ ENABLE_LOGIN_ITEMS=${ENABLE_LOGIN_ITEMS:-1}
 POWER_SAVE_POWERNAP=${POWER_SAVE_POWERNAP:-1}          # 1=关 powernap（熄屏后台唤醒同步）
 POWER_SAVE_TCPKEEPALIVE=${POWER_SAVE_TCPKEEPALIVE:-1}  # 1=关 tcpkeepalive（熄屏保持网络唤醒）
 POWER_SAVE_DISPLAYSLEEP_MIN=${POWER_SAVE_DISPLAYSLEEP_MIN:-5}  # 几分钟自动熄屏；0=不改这一项
+
+SETUP_FAILED=0
+# setup 锁（与 first-boot 锁不同，避免 first-boot 调 setup 时自锁）：
+# 手动跑与 5 分钟重试同时跑会互相杀工具/ditto 同目录，必须串行。
+SETUP_LOCK="$HOME/.sheng-first-setup.lock"
+if ! mkdir "$SETUP_LOCK" 2>/dev/null; then
+  _old_pid=$(cat "$SETUP_LOCK/pid" 2>/dev/null || echo "")
+  _lock_mtime=$(stat -f %m "$SETUP_LOCK" 2>/dev/null || stat -c %Y "$SETUP_LOCK" 2>/dev/null || echo 0)
+  _now=$(date +%s)
+  if [ -n "$_old_pid" ] && kill -0 "$_old_pid" 2>/dev/null && [ $((_now - _lock_mtime)) -lt 1800 ]; then
+    echo "另一个 macos-first-setup 正在跑（pid $_old_pid），这次先退出，避免互相打架。" >&2
+    exit 1
+  fi
+  rm -rf "$SETUP_LOCK"; mkdir "$SETUP_LOCK" 2>/dev/null || { echo "拿不到 setup 锁，退出。" >&2; exit 1; }
+fi
+echo $$ > "$SETUP_LOCK/pid" 2>/dev/null || true
+trap 'rm -rf "$SETUP_LOCK" 2>/dev/null || true' EXIT
+# defaults 写后读回校验：写失败/被回滚要大声报并让 setup 返回非零，
+# first-boot 据此不写完成标记、5 分钟后重试（有 attempts 上限）。
+check_default() { # domain key expected_substring label
+  _got=$(defaults read "$1" "$2" 2>/dev/null || echo "")
+  if [ "$3" = "1" ] || [ "$3" = "0" ]; then
+    case "$_got" in
+      "$3"|true|false)
+        if { [ "$3" = "1" ] && [ "$_got" = "false" ]; } || { [ "$3" = "0" ] && [ "$_got" = "true" ]; }; then
+          echo "⚠️ 设置没生效：$4（读回：$_got）。" >&2; SETUP_FAILED=1
+        fi ;;
+      *) echo "⚠️ 设置没生效：$4（读回：${_got:-空}）。" >&2; SETUP_FAILED=1 ;;
+    esac
+  else
+    case "$_got" in
+      *"$3"*) ;;
+      *) echo "⚠️ 设置没生效：$4（读回：${_got:-空}）。" >&2; SETUP_FAILED=1 ;;
+    esac
+  fi
+}
 
 # 幂等备份：重复运行不覆盖最初的备份。
 # backup_once <源> <备份路径>：备份已存在就跳过（保留最初那份）。
@@ -62,8 +98,8 @@ if [ "$ENABLE_CHINESE" = "1" ]; then
   defaults write NSGlobalDomain AppleTemperatureUnit -string "Celsius"
   [ "${SHENG_FIRST_BOOT:-0}" = "1" ] || sudo defaults write /Library/Preferences/.GlobalPreferences AppleLanguages -array "zh-Hans-CN" "en-CN" 2>/dev/null || true
   # 输入法合并：保留已有的第三方输入法（如鼠须管 Rime），只补 ABC+拼音，不覆盖。
-  python3 - <<'PYEOF' || echo "输入法合并没成功（不影响中文界面），可在系统设置>键盘>输入法手动加拼音。"
-import os, plistlib
+  python3 - <<'PYEOF' || { echo "⚠️ 输入法合并没成功，可在系统设置>键盘>输入法手动加拼音。" >&2; SETUP_FAILED=1; }
+import os, plistlib, tempfile
 path = os.path.expanduser("~/Library/Preferences/com.apple.HIToolbox.plist")
 os.makedirs(os.path.dirname(path), exist_ok=True)
 try:
@@ -82,23 +118,42 @@ for e in want:
     if key(e) not in seen:
         existing.append(e); seen.add(key(e))
 prefs["AppleEnabledInputSources"] = existing
-with open(path, "wb") as fh: plistlib.dump(prefs, fh)
+# 原子写：临时文件+replace，崩溃/断电不截断输入法配置
+_fd, _tmp = tempfile.mkstemp(dir=os.path.dirname(path), suffix=".tmp")
+try:
+    with os.fdopen(_fd, "wb") as fh: plistlib.dump(prefs, fh)
+    os.replace(_tmp, path)
+except Exception:
+    try: os.unlink(_tmp)
+    except Exception: pass
+    raise
 print("输入法已合并（原有第三方输入法如鼠须管保留）。")
 PYEOF
   defaults write com.apple.HIToolbox AppleSelectedInputSources -array \
     '{ "Bundle ID" = "com.apple.inputmethod.SCIM"; "Input Mode" = "com.apple.inputmethod.SCIM.ITABC"; "InputSourceKind" = "Input Mode"; }'
   defaults write com.apple.HIToolbox AppleCurrentKeyboardLayoutInputSourceID -string "com.apple.keylayout.ABC"
+  check_default NSGlobalDomain AppleLanguages "zh-Hans" "中文界面语言"
+  check_default NSGlobalDomain AppleLocale "zh_CN" "中文地区"
   echo "中文界面和拼音已设置，注销重新登录后生效。"
 fi
 
-# --- 虚拟键盘二选一 -----------------------------------------------------------
+# --- 双键盘（系统键盘 + 悬浮键盘默认都开）-----------------------------------
 if [ "$ENABLE_SYSTEM_KEYBOARD" = "1" ]; then
   defaults write com.apple.universalaccess virtualKeyboardOnOff -bool true
   defaults write com.apple.TextInputMenu visible -bool true
-  echo "已改用系统自带虚拟键盘（悬浮键盘不会加登录项，避免两个键盘打架）。"
+  check_default com.apple.universalaccess virtualKeyboardOnOff "1" "系统虚拟键盘开关"
+  if [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ]; then
+    # 两者都开：悬浮开机先收成小按钮，不与系统键盘同时展开叠屏
+    defaults write org.unixnu.sheng-virtual-keyboard startMinimized -bool true
+    echo "系统键盘已开（登录/密码框用）；悬浮键盘开机先收成右下角小按钮，点它展开，不叠屏。"
+  else
+    echo "系统自带虚拟键盘已开；悬浮键盘不加登录项。"
+  fi
 else
   defaults write com.apple.universalaccess virtualKeyboardOnOff -bool false
-  echo "系统自带虚拟键盘已关，用我们的悬浮大按键键盘（登录界面仍可临时打开系统键盘）。"
+  check_default com.apple.universalaccess virtualKeyboardOnOff "0" "系统虚拟键盘开关"
+  defaults write org.unixnu.sheng-virtual-keyboard startMinimized -bool false
+  echo "系统自带虚拟键盘已关，用我们的悬浮大按键键盘（开机展开；登录界面仍可临时打开系统键盘）。"
 fi
 
 # --- 开机自动登录 / 唤醒不输密码 ---------------------------------------------
@@ -109,12 +164,13 @@ if [ -n "$AUTO_USER" ]; then echo "开机自动登录已开（用户 $AUTO_USER�
 else echo "没检测到自动登录设置；重新刷带 init_data 的新 seed 后默认自动登录。"; fi
 defaults write com.apple.screensaver askForPassword -int 0 2>/dev/null || true
 defaults write com.apple.screensaver askForPasswordDelay -int 0 2>/dev/null || true
+check_default com.apple.screensaver askForPassword "0" "唤醒免密码"
 
 # --- 爪子图壁纸 ---------------------------------------------------------------
 if [ "$ENABLE_WALLPAPER" = "1" ]; then
   SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
   WALLPAPER=""
-  for candidate in "$SCRIPT_DIR/wallpaper.jpg" "$SCRIPT_DIR/../assets/wallpaper.jpg" "$HOME/Pictures/wallpaper.jpg"; do
+  for candidate in "$SCRIPT_DIR/wallpaper.jpg" "$SCRIPT_DIR/../assets/wallpaper.jpg" "$HOME/sheng-tools/wallpaper.jpg" "$HOME/Library/Application Support/ShengFirstBoot/wallpaper.jpg" /Volumes/SHENGESP/sheng-tools/wallpaper.jpg "$HOME/Pictures/wallpaper.jpg"; do
     if [ -f "$candidate" ]; then
       WALLPAPER="$candidate"
       break
@@ -175,7 +231,37 @@ quit_running_tools() {
   for _app in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard" "截图取字" "切到安卓"; do
     osascript -e "tell application \"$_app\" to quit" >/dev/null 2>&1 || true
   done
-  sleep 1
+  # 轮询进程真消失（最多 5 秒）；没消失返回非零，调用方中止覆盖安装，
+  # 不能覆盖正在运行的二进制（会崩溃/签名失效）。
+  _waited=0
+  while [ "$_waited" -lt 5 ]; do
+    _alive=0
+    for _app in "控制胶囊" "状态小助手" "剪贴板历史" "ShengVirtualKeyboard" "截图取字" "切到安卓"; do
+      if pgrep -f "$HOME/sheng-tools/$_app.app/Contents/MacOS/" >/dev/null 2>&1; then _alive=1; fi
+    done
+    [ "$_alive" -eq 0 ] && return 0
+    sleep 1; _waited=$((_waited + 1))
+  done
+  echo "⚠️ 旧工具进程 5 秒还没退出，为安全起见中止覆盖安装（先手动退出工具再重跑）。" >&2
+  return 1
+}
+# ditto 是合并拷贝，旧残留文件会留下来；装前把旧目录整体挪走再装，
+# 备份去 .app 后缀避免 LaunchServices 收录旧版抢启动。
+install_tools_dir() { # $1=源目录
+  quit_running_tools || return 1
+  if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
+    backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup.noindex"
+    # 旧备份名迁移：同 bundle ID 旧 app 不再被 LaunchServices 收录
+    if [ -d "$HOME/sheng-tools.first-backup" ] && [ ! -e "$HOME/sheng-tools.first-backup.noindex" ]; then
+      mv "$HOME/sheng-tools.first-backup" "$HOME/sheng-tools.first-backup.noindex" 2>/dev/null || true
+    fi
+    # 脚本就在 ~/sheng-tools 里跑时不能删自己所在目录，退回合并拷贝
+    if [ "${SCRIPT_DIR:-}" != "$TOOLS_DEST" ]; then
+      rm -rf "$TOOLS_DEST"
+    fi
+  fi
+  mkdir -p "$TOOLS_DEST"
+  ditto "$1" "$TOOLS_DEST" 2>/dev/null || cp -R "$1"/. "$TOOLS_DEST"/
 }
 
 # --- 工具包自动安装（已编译好的 sheng-tools）--------------------------------
@@ -240,7 +326,14 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
       fi
       echo "工具包校验通过（sha256 对得上），正在装到 ~/sheng-tools ..."
     else
-      echo "（这个工具包旁边没有 .sha256 校验文件，没法验真伪，照常安装。）"
+      case "$TOOLS_ZIP" in
+        "$HOME/Downloads/"*)
+          echo "⚠️ Downloads 里的工具包没有 .sha256 校验文件，拒绝安装未验证代码。" >&2
+          echo "把 sheng-tools.zip.sha256 一起放到 Downloads，或用 esp/seed 内嵌的包，再重跑。" >&2
+          exit 1 ;;
+        *)
+          echo "（seed/esp 来源的工具包没有 .sha256，来源可信，照常安装。）" ;;
+      esac
       echo "正在装到 ~/sheng-tools ..."
     fi
     TMP_UNZIP=$(mktemp -d "${TMPDIR:-/tmp}/sheng-tools-unzip.XXXXXX")
@@ -251,13 +344,11 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
       if [ "$FORCE_INSTALL_TOOLS" != "1" ] && [ -n "$NEW_COMMIT" ] && [ "$NEW_COMMIT" = "$OLD_COMMIT" ] && [ -d "$TOOLS_DEST/控制胶囊.app" ] && [ -d "$TOOLS_DEST/ShengVirtualKeyboard.app" ] && [ -d "$TOOLS_DEST/状态小助手.app" ] && [ -d "$TOOLS_DEST/剪贴板历史.app" ]; then
         echo "已装的工具包和这个包是同一版（commit $NEW_COMMIT），跳过安装。想强制重装：FORCE_INSTALL_TOOLS=1 再运行。"
       else
-        quit_running_tools
-        if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
-          backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup"
+        if install_tools_dir "$TOOLS_SRC_DIR"; then
+          echo "工具包已装到 ~/sheng-tools。"
+        else
+          SETUP_FAILED=1
         fi
-        mkdir -p "$TOOLS_DEST"
-        ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
-        echo "工具包已装到 ~/sheng-tools。"
       fi
     else
       echo "工具包解压失败，跳过。手动解压 $TOOLS_ZIP 到 ~/sheng-tools 也可以。"
@@ -268,13 +359,11 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
     esac
   elif [ -n "$TOOLS_SRC_DIR" ]; then
     echo "找到工具文件夹：$TOOLS_SRC_DIR，正在装到 ~/sheng-tools ..."
-    quit_running_tools
-    if ls "$TOOLS_DEST"/*.app >/dev/null 2>&1; then
-      backup_once "$TOOLS_DEST" "$HOME/sheng-tools.first-backup"
+    if install_tools_dir "$TOOLS_SRC_DIR"; then
+      echo "工具包已装到 ~/sheng-tools。"
+    else
+      SETUP_FAILED=1
     fi
-    mkdir -p "$TOOLS_DEST"
-    ditto "$TOOLS_SRC_DIR" "$TOOLS_DEST" 2>/dev/null || cp -R "$TOOLS_SRC_DIR"/. "$TOOLS_DEST"/
-    echo "工具包已装到 ~/sheng-tools。"
   else
     echo "没找到已编译的工具包（sheng-tools.zip），跳过工具安装。"
     echo "拿到工具包后放到 ~/Downloads 或 ~/sheng-tools，再运行一次本脚本即可。"
@@ -292,34 +381,71 @@ if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
       # 开机自动出现：控制胶囊/状态/剪贴板/虚拟键盘。
       # 截图取字不要加（开机就框选），切到安卓不要加（防误触）。
       # 按完整路径去重（同名不同位置不算已有）；顺手清掉路径已失效的旧登录项。
-      EXISTING_PATHS=$(osascript -e 'tell application "System Events" to get the path of every login item' 2>/dev/null || echo "")
       LOGIN_APPS="控制胶囊 状态小助手 剪贴板历史"
       if [ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ]; then
         LOGIN_APPS="$LOGIN_APPS ShengVirtualKeyboard"
       fi
-      for app_name in $LOGIN_APPS; do
-        app_path="$TOOLS_DEST/$app_name.app"
-        [ -d "$app_path" ] || continue
-        case ", $EXISTING_PATHS," in
-          *", $app_path,"*) echo "登录项已有：$app_name" ;;
-          *)
-            if osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$app_path\", hidden:false}" >/dev/null 2>&1; then
-              echo "已加入登录项（开机自动出现）：$app_name"
-            else
-              echo "登录项没加成功：$app_name（可在系统设置>通用>登录项手动加）"
-            fi
-            ;;
-        esac
-      done
+      if ! EXISTING_PATHS=$(osascript -e 'tell application "System Events" to get the path of every login item' 2>/dev/null); then
+        # 查询失败（自动化权限未给等）：跳过添加，绝不猜成空列表重复加；
+        # 标记失败让 first-boot 5 分钟后重试（attempts 有上限）。
+        echo "⚠️ 登录项查询失败（可能没给自动化权限），这次不添加，避免重复添加；下次重试。" >&2
+        SETUP_FAILED=1
+      else
+        # 清理路径已失效的旧登录项（只清指向 sheng-tools 的，别的 app 不碰）
+        printf '%s' "$EXISTING_PATHS" | tr ',' '\n' | while IFS= read -r _p; do
+          _p=$(printf '%s' "$_p" | sed 's/^ *//;s/ *$//')
+          case "$_p" in
+            *sheng-tools*.app)
+              if [ ! -d "$_p" ]; then
+                osascript -e "tell application \"System Events\" to delete (every login item whose path is \"$_p\")" >/dev/null 2>&1 \
+                  && echo "已清理失效登录项：$_p" || true
+              fi ;;
+          esac
+        done
+        for app_name in $LOGIN_APPS; do
+          app_path="$TOOLS_DEST/$app_name.app"
+          [ -d "$app_path" ] || continue
+          case ", $EXISTING_PATHS," in
+            *", $app_path,"*) echo "登录项已有：$app_name" ;;
+            *)
+              osascript -e "tell application \"System Events\" to make login item at end with properties {path:\"$app_path\", hidden:false}" >/dev/null 2>&1 || true
+              # 加后重读校验：osascript 返回成功不等于真加上（权限问题会假成功）
+              _after=$(osascript -e 'tell application "System Events" to get the path of every login item' 2>/dev/null || echo "")
+              case ", $_after," in
+                *", $app_path,"*) echo "已加入登录项（开机自动出现）：$app_name" ;;
+                *)
+                  echo "⚠️ 登录项没加成功：$app_name（重读校验没找到）。下次开机工具可能不自动出现，将自动重试；也可在系统设置>通用>登录项手动加。" >&2
+                  SETUP_FAILED=1 ;;
+              esac
+              ;;
+          esac
+        done
+      fi
     fi
     echo "提醒：虚拟键盘第一次打字前，去 系统设置→隐私与安全性→辅助功能 打开 ShengVirtualKeyboard。"
   fi
 fi
 
-# 装完立刻打开，不等下次登录
-for app_name in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史; do
-  [ -d "$HOME/sheng-tools/$app_name.app" ] && open "$HOME/sheng-tools/$app_name.app" 2>/dev/null || true
-done
+# 壁纸重试：工具包刚装好时 wallpaper.jpg 才在 ~/sheng-tools 出现
+if [ "$ENABLE_WALLPAPER" = "1" ] && [ -f "$HOME/sheng-tools/wallpaper.jpg" ] && [ ! -f "$HOME/Pictures/MieJianguo-wallpaper.jpg" ]; then
+  mkdir -p "$HOME/Pictures"
+  cp "$HOME/sheng-tools/wallpaper.jpg" "$HOME/Pictures/MieJianguo-wallpaper.jpg"
+  osascript -e "tell application \"System Events\" to set picture of every desktop to \"$HOME/Pictures/MieJianguo-wallpaper.jpg\"" 2>/dev/null || true
+  echo "壁纸已补上（工具包里找到的）。"
+fi
+# 装完立刻打开，不等下次登录；尊重开关，已运行不重复 open 抢焦点/重展开
+OPEN_APPS="控制胶囊 状态小助手 剪贴板历史"
+[ "$ENABLE_VIRTUAL_KEYBOARD" = "1" ] && OPEN_APPS="$OPEN_APPS ShengVirtualKeyboard"
+if [ "$ENABLE_INSTALL_TOOLS" = "1" ]; then
+  for app_name in $OPEN_APPS; do
+    [ -d "$HOME/sheng-tools/$app_name.app" ] || continue
+    if pgrep -f "$HOME/sheng-tools/$app_name.app/Contents/MacOS/" >/dev/null 2>&1; then
+      echo "已在运行，不重复打开：$app_name"
+    else
+      open "$HOME/sheng-tools/$app_name.app" 2>/dev/null || true
+    fi
+  done
+fi
 echo "完成。工具已打开；注销重新登录（或重启）后开机自动出现。"
 
 # 安装首次登录自动 agent：以后重刷/清数据后第一次登录自动装工具（装好自我停用）
@@ -332,3 +458,9 @@ elif [ -f "$HOME/sheng-tools/sheng-first-boot.sh" ] && [ -f "$HOME/sheng-tools/o
   chmod +x "$HOME/sheng-tools/sheng-first-boot.sh" 2>/dev/null || true
   echo "首次登录自动安装已就绪（下次重刷后第一次进桌面自动装工具）。"
 fi
+
+if [ "$SETUP_FAILED" -ne 0 ]; then
+  echo "⚠️ 本次设置有项目没成功（见上面 ⚠️），返回非零让自动安装稍后重试。" >&2
+  exit 1
+fi
+exit 0

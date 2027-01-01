@@ -43,8 +43,20 @@ trap 'exit 143' TERM
 say() { printf '%s\n' "$*"; }
 raw() { printf '%s\n' "$*" >> "$RAW"; }
 
-# 安全读取：命令失败或字段不存在时返回空，不报错、不中断
-get() { "$@" 2>/dev/null || true; }
+# 安全读取：命令失败或字段不存在时返回空，不报错、不中断。
+# 每条命令限时 5 秒（mdutil/ps 挂住不能让诊断永久卡死、胶囊按钮失效）：
+# 有 timeout/gtimeout 用它，没有就用 perl alarm 兜底。
+get() {
+  if command -v timeout >/dev/null 2>&1; then
+    timeout 5 "$@" 2>/dev/null || true
+  elif command -v gtimeout >/dev/null 2>&1; then
+    gtimeout 5 "$@" 2>/dev/null || true
+  elif command -v perl >/dev/null 2>&1; then
+    perl -e 'alarm 5; exec @ARGV' "$@" 2>/dev/null || true
+  else
+    "$@" 2>/dev/null || true
+  fi
+}
 
 say "正在检查平板状态，请等几秒……"
 say ""
@@ -205,7 +217,10 @@ if [ -n "$TMP" ]; then
   if { print_report; printf '\n'; cat "$RAW"; } > "$FULL_REPORT" 2>/dev/null; then
     cat "$FULL_REPORT"
     mkdir -p "$HOME/Desktop" 2>/dev/null || true
-    if cp "$FULL_REPORT" "$REPORT" 2>/dev/null; then
+    # 报告路径是符号链接时拒绝跟随写入（防截断链接指向的文件）
+    if [ -L "$REPORT" ]; then
+      say "桌面报告路径是符号链接，为安全起见不往那里写。"
+    elif cp "$FULL_REPORT" "$REPORT" 2>/dev/null; then
       REPORT_SAVED="$REPORT"
     elif cp "$FULL_REPORT" "$HOME/sheng-诊断报告.txt" 2>/dev/null; then
       REPORT_SAVED="$HOME/sheng-诊断报告.txt"
@@ -217,12 +232,17 @@ if [ -n "$TMP" ]; then
   fi
 else
   # 没有临时目录时直接边显示边写桌面，tee 失败就如实报告。
-  print_report | tee "$REPORT" && REPORT_SAVED="$REPORT"
+  if [ -L "$REPORT" ]; then
+    print_report
+    say "桌面报告路径是符号链接，为安全起见不往那里写。"
+  else
+    print_report | tee "$REPORT" && REPORT_SAVED="$REPORT"
+  fi
 fi
 say ""
 if [ -n "$REPORT_SAVED" ]; then
   say "报告已保存到：$REPORT_SAVED"
-  say "把这个文件发给帮你的人就行。里面没有你的账号和密码。"
+  say "把这个文件发给帮你的人就行。里面不含密码；含进程名和充电信息，介意的话先自己看一遍再发。桌面若开了 iCloud 同步，报告可能同步到云端。"
 else
   say "⚠️ 报告没能保存成文件（桌面和主目录都写不进去，可能是空间满了或权限问题）。"
   say "上面的诊断结论还在屏幕上，先截图或复制下来发给帮你的人；腾点空间后再运行一次本脚本。"
