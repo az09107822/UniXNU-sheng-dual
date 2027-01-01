@@ -181,9 +181,6 @@ jobs:
             --device device \
             --macos-part "${{ inputs.macos_part_label }}"
 
-      - name: inject first-boot agent into Data seed
-        run: python3 device/scripts/patch-core-seed.py --unixnu UniXNU --device device
-
       - name: select Xcode
         run: |
           XCODE_DEV=""
@@ -211,6 +208,12 @@ jobs:
         if: inputs.include_tools
         continue-on-error: true
         run: sh device/scripts/build-sheng-tools.sh sheng-tools-out
+
+      - name: inject first-boot agent + embedded tools into Data seed
+        if: inputs.include_tools && steps.sheng_tools.outcome == 'success'
+        run: |
+          python3 device/scripts/patch-core-seed.py --unixnu UniXNU --device device --tools-zip sheng-tools-out/sheng-tools.zip
+          grep -q SHENG_FIRST_BOOT_SEED_V2 UniXNU/scripts/make-macos-data-seed.py || { echo 'seed injection missing'; exit 1; }
 
       - name: warn if sheng-tools build failed
         if: inputs.include_tools && steps.sheng_tools.outcome == 'failure'
@@ -270,7 +273,7 @@ jobs:
           seed = sys.argv[1].lower()
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               out.write('seed=' + seed + '\n')
-              out.write('key=data-seed-v4-shengfb-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
+              out.write('key=data-seed-v5-shengfb2-' + hashlib.sha256(seed.encode()).hexdigest()[:16] + '\n')
           PY
 
       - uses: actions/cache@v4
@@ -426,6 +429,7 @@ jobs:
           cp device/scripts/macos-first-setup.sh esp-bundle/sheng-tools/
           cp device/scripts/sheng-first-boot.sh esp-bundle/sheng-tools/
           cp device/scripts/org.unixnu.sheng.firstboot.plist esp-bundle/sheng-tools/
+          test -f esp-bundle/sheng-tools/sheng-tools.zip
           du -sh esp-bundle esp-bundle/sheng-tools
 
       # Upload the ESP bundle (and UEFI selector) BEFORE the long/fragile
