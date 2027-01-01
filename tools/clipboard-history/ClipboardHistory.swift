@@ -53,9 +53,15 @@ func looksLikePassword(_ s: String) -> Bool {
         // 多行密钥/令牌：任意位置出现特征就拦（PEM 私钥、Bearer、token= 等）
         let secretMarkers = ["-----begin", "private key", "bearer ",
             "token=", "api_key=", "apikey=", "password:", "password=",
-            "passwd:", "pwd:", "ghp_", "github_pat_", "sk-", "akia",
-            "xoxb-", "xoxp-", "glpat-", "aiza"]
+            "passwd:", "pwd:", "ghp_", "github_pat_",
+            "xoxb-", "xoxp-", "glpat-"]
         if secretMarkers.contains(where: { lower.contains($0) }) { return true }
+        // sk-/AKIA/AIza 只在行首出现才算密钥，避免误拦 risk-free、Slovakia 等正常英文
+        let linePrefixes = ["sk-", "akia", "asia", "aiza"]
+        for line in lower.split(separator: "\n") {
+            let l = line.trimmingCharacters(in: .whitespaces)
+            if linePrefixes.contains(where: { l.hasPrefix($0) }) { return true }
+        }
         return t.hasPrefix("密码:") || t.hasPrefix("密码：")
             || t.hasPrefix("密码=")
     }
