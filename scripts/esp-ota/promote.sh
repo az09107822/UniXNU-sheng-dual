@@ -40,7 +40,13 @@ done
 [ $# -eq 1 ] || ota_die "usage: promote.sh [--yes] [--drop-prev] ESP_MOUNT"
 
 ota_check_esp "$1"
+ota_acquire_lock
 ota_show_state
+_marker_phase=$(ota_marker_phase)
+case "$_marker_phase" in
+  ""|promote-drop) ;;
+  *) ota_die "interrupted OTA activation marker present (phase=$_marker_phase). Run rollback.sh first; refusing to promote a half-activated trial." ;;
+esac
 
 _cur_state=$(ota_state_classify)
 case "$_cur_state" in
@@ -82,6 +88,7 @@ echo
 ota_confirm "Promote the trial version to permanent?"
 
 ota_state_write stable 0 2 xnu xnu-prev
+[ "$DROP_PREV" -eq 1 ] && ota_marker_write promote-drop
 echo "Promoted: state=stable."
 
 if [ "$DROP_PREV" -eq 1 ]; then
@@ -123,6 +130,7 @@ if [ "$DROP_PREV" -eq 1 ]; then
   fi
   ota_sync
 fi
+ota_marker_clear
 
 echo
 echo "Done. The promoted version is now the permanent default (xnu)."

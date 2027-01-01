@@ -58,6 +58,10 @@ ESP_MOUNT=$1
 NEW_BUNDLE=$2
 
 ota_check_esp "$ESP_MOUNT"
+ota_acquire_lock
+if [ -n "$(ota_marker_phase)" ]; then
+  ota_die "interrupted OTA activation marker present (phase=$(ota_marker_phase)). Run rollback.sh to restore EFI.prev, or inspect esp by hand. Refusing to prepare on top of it."
+fi
 
 # Resolve the new bundle's UniXNU directory.
 if [ -f "$NEW_BUNDLE/EFI/UniXNU/unixnu.toml" ]; then
@@ -290,17 +294,36 @@ _old_tmp="$OTA_EFI/UniXNU.old-ota"
 if [ -e "$_old_tmp" ]; then
   ota_die "$_old_tmp already exists (leftover from an interrupted OTA). Inspect it by hand; refusing to guess."
 fi
-mv "$OTA_ACTIVE" "$_old_tmp" || ota_die "could not move current UniXNU aside; nothing was activated"
+# Save prior boot-state so a failed trial-state write can be fully undone.
+_prior_state="$OTA_EFI/.boot-state.prev-ota"
+rm -f "$_prior_state"
+[ -f "$OTA_STATE" ] && cp "$OTA_STATE" "$_prior_state"
+ota_marker_write prepare-activating
+mv "$OTA_ACTIVE" "$_old_tmp" || { ota_marker_clear; ota_die "could not move current UniXNU aside; nothing was activated"; }
+ota_sync
 if ! mv "$OTA_NEXT/UniXNU" "$OTA_ACTIVE"; then
   ota_warn "activating EFI.next failed; trying to put the current version back"
   if mv "$_old_tmp" "$OTA_ACTIVE"; then
+    ota_marker_clear
     ota_die "activation failed and was undone; esp still boots the current version. EFI.prev and EFI.next are intact."
   fi
-  ota_die "activation failed AND restore failed. DO NOT REBOOT. By hand: move $_old_tmp back to $OTA_ACTIVE (EFI.prev/UniXNU is also a full copy of the old version)."
+  ota_die "activation failed AND restore failed. DO NOT REBOOT. Marker phase=prepare-activating kept. By hand: move $_old_tmp back to $OTA_ACTIVE (EFI.prev/UniXNU is also a full copy of the old version), then delete $OTA_MARKER."
 fi
-# Trial is live. Write boot-state FIRST: if it fails, the trial must not
-# be live without a failure counter. Only then delete the old tree.
-ota_state_write trial 0 2 xnu xnu-prev
+ota_sync
+# Trial is live. Write boot-state FIRST: if it fails, roll the renames back
+# so the trial is never live without a failure counter. Only then delete
+# the old tree. Marker clears only after state write+readback succeeds.
+if ! ( ota_state_write trial 0 2 xnu xnu-prev ); then
+  ota_warn "boot-state write failed; rolling activation renames back"
+  if mv "$OTA_ACTIVE" "$OTA_NEXT/UniXNU" && mv "$_old_tmp" "$OTA_ACTIVE"; then
+    if [ -f "$_prior_state" ]; then mv "$_prior_state" "$OTA_STATE"; else rm -f "$OTA_STATE" "$OTA_COUNT"; fi
+    ota_marker_clear
+    ota_die "activation undone after boot-state failure; esp still boots the current version. EFI.prev/EFI.next intact."
+  fi
+  ota_die "boot-state write failed AND rename rollback failed. DO NOT REBOOT. Marker kept. By hand: move $OTA_ACTIVE to $OTA_NEXT/UniXNU, move $_old_tmp to $OTA_ACTIVE, restore $_prior_state to $OTA_STATE, delete $OTA_MARKER."
+fi
+ota_marker_clear
+rm -f "$_prior_state"
 rm -rf "$_old_tmp" || ota_warn "could not remove $_old_tmp (harmless duplicate of EFI.prev; delete it by hand later)"
 ota_sync
 

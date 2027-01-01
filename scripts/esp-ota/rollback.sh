@@ -38,7 +38,21 @@ done
 [ $# -eq 1 ] || ota_die "usage: rollback.sh [--yes] ESP_MOUNT"
 
 ota_check_esp "$1"
+ota_acquire_lock
 ota_show_state
+_marker_phase=$(ota_marker_phase)
+if [ -n "$_marker_phase" ]; then
+  ota_warn "interrupted OTA activation marker: phase=$_marker_phase; rollback is the recovery path, continuing"
+  # Crash after prev was already swapped in but before stable was written:
+  # prev is gone, active is the old version, trial parked in next. Just
+  # finish the state write instead of demanding a prev that no longer exists.
+  if [ "$_marker_phase" = "rollback-activating" ] && [ ! -f "$OTA_PREV/UniXNU/unixnu.toml" ] && [ -f "$OTA_ACTIVE/unixnu.toml" ]; then
+    ota_state_write stable 0 2 xnu xnu-prev
+    ota_marker_clear
+    echo "Recovered interrupted rollback: state=stable. Unmount esp cleanly before rebooting."
+    exit 0
+  fi
+fi
 
 [ -f "$OTA_PREV/UniXNU/unixnu.toml" ] || \
   ota_die "$OTA_PREV/UniXNU/unixnu.toml not found; there is no previous version to roll back to."
@@ -80,10 +94,12 @@ else
 fi
 
 mkdir -p "$OTA_NEXT" || ota_die "cannot create $OTA_NEXT"
+ota_marker_write rollback-activating
 mv "$OTA_ACTIVE" "$OTA_NEXT/UniXNU" || ota_die "could not park the trial version; nothing else was moved"
 if ! mv "$OTA_PREV/UniXNU" "$OTA_ACTIVE"; then
   ota_warn "restoring EFI.prev failed; trying to put the trial version back"
   if mv "$OTA_NEXT/UniXNU" "$OTA_ACTIVE"; then
+    ota_marker_clear
     ota_die "rollback failed and was undone; the trial version is still active and EFI.prev is intact."
   fi
   ota_die "rollback failed AND undo failed. DO NOT REBOOT. By hand: move $OTA_PREV/UniXNU to $OTA_ACTIVE (old version) or $OTA_NEXT/UniXNU to $OTA_ACTIVE (trial version)."
@@ -102,6 +118,7 @@ if ! ( ota_state_write stable 0 2 xnu xnu-prev ); then
     ota_die "boot-state write FAILED twice. DO NOT REBOOT. Old version is active at $OTA_ACTIVE but boot-state may still say trial. Fix $OTA_STATE by hand (state=stable) or re-run rollback.sh."
   fi
 fi
+ota_marker_clear
 rm -rf "$OTA_PREV" || ota_warn "could not remove empty $OTA_PREV (harmless)"
 ota_sync
 

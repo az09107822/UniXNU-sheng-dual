@@ -89,7 +89,7 @@ ota_manifest() {
   _ota_dir=$1
   _ota_out=$2
   : > "$_ota_out" || ota_die "cannot write manifest $_ota_out"
-  ( cd "$_ota_dir" && find . -type f | LC_ALL=C sort ) | while IFS= read -r _ota_rel; do
+  ( cd "$_ota_dir" && find . \( -type f -o -type l \) | LC_ALL=C sort ) | while IFS= read -r _ota_rel; do
     _ota_rel=${_ota_rel#./}
     _ota_sum=$(ota_sha256_file "$_ota_dir/$_ota_rel") || exit 1
     printf '%s  %s\n' "$_ota_sum" "$_ota_rel" >> "$_ota_out" || exit 1
@@ -104,12 +104,22 @@ ota_verify_manifest() {
   _ota_dir=$1
   _ota_man=$2
   _ota_bad=0
+  _ota_count=0
+  [ -s "$_ota_man" ] || { echo "  EMPTY MANIFEST: $_ota_man" >&2; return 1; }
   while IFS= read -r _ota_line; do
     case "$_ota_line" in
       ''|'#'*) continue ;;
     esac
     _ota_want=$(printf '%s' "$_ota_line" | awk '{print $1}')
     _ota_rel=$(printf '%s' "$_ota_line" | sed 's/^[^ ]*  //')
+    _ota_count=$((_ota_count + 1))
+    case "$_ota_want" in
+      *[!0-9a-fA-F]*|'') echo "  BAD SHA256 in manifest: $_ota_line" >&2; _ota_bad=1; continue ;;
+    esac
+    [ "${#_ota_want}" -eq 64 ] || { echo "  BAD SHA256 LENGTH: $_ota_line" >&2; _ota_bad=1; continue; }
+    case "$_ota_rel" in
+      ''|/*|../*|*/../*|*/..) echo "  BAD PATH in manifest: $_ota_rel" >&2; _ota_bad=1; continue ;;
+    esac
     if [ ! -f "$_ota_dir/$_ota_rel" ]; then
       echo "  MISSING: $_ota_rel" >&2
       _ota_bad=1
@@ -123,7 +133,7 @@ ota_verify_manifest() {
       _ota_bad=1
     fi
   done < "$_ota_man"
-  [ "$_ota_bad" -eq 0 ]
+  [ "$_ota_count" -gt 0 ] && [ "$_ota_bad" -eq 0 ]
 }
 
 # --- esp layout -------------------------------------------------------------
@@ -134,13 +144,20 @@ ota_verify_manifest() {
 ota_check_esp() {
   OTA_ESP=$1
   [ -n "$OTA_ESP" ] || ota_die "missing esp mount directory argument"
+  while [ "$OTA_ESP" != "/" ] && [ "${OTA_ESP%/}" != "$OTA_ESP" ]; do OTA_ESP=${OTA_ESP%/}; done
+  [ "$OTA_ESP" != "/" ] || ota_die "refusing esp mount '/'"
   [ -d "$OTA_ESP" ] || ota_die "esp mount directory not found: $OTA_ESP"
+  [ ! -L "$OTA_ESP" ] || ota_die "esp mount is a symlink: $OTA_ESP; pass the real mount point"
   OTA_EFI="$OTA_ESP/EFI"
   OTA_ACTIVE="$OTA_EFI/UniXNU"
   OTA_PREV="$OTA_ESP/EFI.prev"
   OTA_NEXT="$OTA_ESP/EFI.next"
   OTA_STATE="$OTA_EFI/boot-state"
   OTA_COUNT="$OTA_EFI/boot-count"
+  OTA_MARKER="$OTA_EFI/.ota-activating"
+  for _ota_p in "$OTA_EFI" "$OTA_ACTIVE" "$OTA_PREV" "$OTA_NEXT"; do
+    [ ! -L "$_ota_p" ] || ota_die "$_ota_p is a symlink; refusing OTA through symlinked esp layout"
+  done
   [ -f "$OTA_ACTIVE/unixnu.toml" ] || \
     ota_die "$OTA_ACTIVE/unixnu.toml not found. Is $OTA_ESP really the mounted esp partition (FAT32, containing EFI/UniXNU)?"
 
@@ -660,4 +677,43 @@ ota_dir_size_kb() {
 # ota_free_kb DIR -> free KiB on the filesystem holding DIR (df -k).
 ota_free_kb() {
   df -k "$1" 2>/dev/null | awk 'NR==2 {print $4}'
+}
+
+# --- concurrency lock + activation marker -----------------------------------
+# Two OTA scripts at once (or one script twice) can interleave renames and
+# leave esp with no active EFI. mkdir is atomic on FAT32/POSIX: first wins.
+# A crash leaves the lock behind on purpose (fail closed); remove it by hand
+# only after confirming no OTA script is running.
+ota_acquire_lock() {
+  OTA_LOCK="$OTA_ESP/.ota-lock"
+  if ! mkdir "$OTA_LOCK" 2>/dev/null; then
+    ota_die "another esp-ota script holds $OTA_LOCK (or a crashed run left it). Confirm none is running, inspect EFI/.ota-activating, then remove the lock dir by hand."
+  fi
+  printf 'pid=%s\n' "$$" > "$OTA_LOCK/owner" 2>/dev/null || true
+  trap 'ota_release_lock' EXIT INT TERM
+  ota_sync
+}
+ota_release_lock() {
+  if [ -n "${OTA_LOCK:-}" ] && [ -d "$OTA_LOCK" ]; then
+    _ota_owner=$(cat "$OTA_LOCK/owner" 2>/dev/null || echo "")
+    case "$_ota_owner" in
+      "pid=$$") rm -rf "$OTA_LOCK" ;;
+    esac
+  fi
+}
+# Activation marker: written+synced BEFORE any rename swap, cleared only
+# after boot-state is written+verified. If power dies in the rename window,
+# the marker tells the next run exactly which phase was interrupted instead
+# of guessing from directory names alone.
+ota_marker_write() {
+  printf 'phase=%s\n' "$1" > "$OTA_MARKER" || ota_die "cannot write $OTA_MARKER"
+  ota_sync
+}
+ota_marker_phase() {
+  [ -f "$OTA_MARKER" ] || return 0
+  sed -n 's/^phase=//p' "$OTA_MARKER" | head -n 1 | tr -d '\r'
+}
+ota_marker_clear() {
+  rm -f "$OTA_MARKER"
+  ota_sync
 }
