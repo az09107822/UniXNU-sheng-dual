@@ -34,8 +34,10 @@ func sysctlString(_ name: String) -> String? {
     guard sysctlbyname(name, nil, &size, nil, 0) == 0, size > 1 else {
         return nil
     }
-    var buf = [CChar](repeating: 0, count: size)
+    var buf = [CChar](repeating: 0, count: size + 1)
     guard sysctlbyname(name, &buf, &size, nil, 0) == 0 else { return nil }
+    buf[buf.count - 1] = 0 // 强制 NUL 结尾，防越界读
+    if size >= 0 && size < buf.count { buf[size] = 0 }
     let s = String(cString: buf)
     return s.isEmpty ? nil : s
 }
@@ -280,6 +282,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) {
             [weak self] _ in self?.refresh()
         }
+        timer?.tolerance = 2 // 降待机唤醒
     }
 
     @objc func quitTapped() { NSApp.terminate(nil) }
