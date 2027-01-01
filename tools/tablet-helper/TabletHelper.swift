@@ -10,7 +10,7 @@ import LocalAuthentication
 let kBundleID = "local.sheng.tablet-helper"
 let scale: CGFloat = 0.855 // OPPO 344ppi -> 小米 294ppi
 
-func run(_ path: String, _ args: [String]) -> String {
+func run(_ path: String, _ args: [String], timeout: Double = 10) -> String {
     let p = Process(); p.executableURL = URL(fileURLWithPath: path)
     p.arguments = args
     let pipe = Pipe(); p.standardOutput = pipe; p.standardError = pipe
@@ -23,7 +23,7 @@ func run(_ path: String, _ args: [String]) -> String {
     do { try p.run() } catch { return "运行失败: \(error)" }
     // 超时兜底：osascript/ioreg 挂住不能冻死主线程（焦点轮询每轮都走这里）
     let killer = DispatchWorkItem { if p.isRunning { p.terminate() } }
-    DispatchQueue.global().asyncAfter(deadline: .now() + 10, execute: killer)
+    DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: killer)
     p.waitUntilExit()
     killer.cancel()
     pipe.fileHandleForReading.readabilityHandler = nil
@@ -31,11 +31,11 @@ func run(_ path: String, _ args: [String]) -> String {
     lock.lock(); data.append(rest); let out = data; lock.unlock()
     return String(data: out, encoding: .utf8) ?? ""
 }
-func script(_ name: String, _ args: [String] = []) -> String {
+func script(_ name: String, _ args: [String] = [], timeout: Double = 10) -> String {
     let home = FileManager.default.homeDirectoryForCurrentUser.path
     let p = "\(home)/sheng-tools/oppo-adapt/\(name)"
     guard FileManager.default.fileExists(atPath: p) else { return "没找到脚本 \(name)，请重装工具包" }
-    return run("/bin/sh", [p] + args)
+    return run("/bin/sh", [p] + args, timeout: timeout)
 }
 func notify(_ title: String, _ body: String) {
     let a = NSAlert(); a.messageText = title
@@ -67,6 +67,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          ("音效引擎开/关", #selector(toggleAudioEngine)),
                          ("Dock优化开/关", #selector(toggleDock)),
                          ("无障碍大字开/关", #selector(toggleAccessibility)),
+                         ("一键远程SSH开/关", #selector(toggleRemote)),
                          ("幕布遮屏开/关", #selector(toggleCurtain)),
                          ("充电提示音开/关", #selector(toggleChime)),
                          ("个人热点", #selector(hotspot)),
@@ -100,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ("刷新率120/90/60", #selector(cycleRefresh)),
                 ("音效预设", #selector(cycleAudio)), ("Dock优化", #selector(toggleDock)),
                 ("无障碍大字", #selector(toggleAccessibility)),
+                ("一键远程SSH", #selector(toggleRemote)),
                 ("幕布遮屏", #selector(toggleCurtain)), ("充电提示音", #selector(toggleChime)),
                 ("个人热点", #selector(hotspot)), ("指纹", #selector(fingerprint)),
                 ("自动弹键盘", #selector(toggleFocus)),
@@ -157,6 +159,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc func toggleDock() { notify("Dock优化", script("dock.sh", ["toggle"])) }
     @objc func toggleAccessibility() { notify("无障碍大字", script("accessibility.sh", ["toggle"])) }
+    @objc func toggleRemote() {
+        // 一键远程：先看状态再确认，防误触。开启生成的随机密码只显示一次，
+        // 弹窗里抄好再关；miejianguo 免密码账号不参与 SSH（防同 Wi-Fi 裸奔）。
+        let st = script("remote.sh", ["status"])
+        let on = st.contains("已开") || st.contains("警告")
+        let a = NSAlert()
+        a.messageText = on ? "关闭一键远程？" : "开启一键远程SSH？"
+        a.informativeText = st + (on
+            ? "\n\n关闭后 SSH 关、远程账号和密码一起作废。"
+            : "\n\n开启会生成随机强密码，只显示一次，马上抄好。用完记得回来关闭。")
+        a.addButton(withTitle: on ? "关闭远程" : "开启远程")
+        a.addButton(withTitle: "取消") // 默认按钮是开启/关闭，取消在第二位防误触连点
+        guard a.runModal() == .alertFirstButtonReturn else { return }
+        let out = script("remote.sh", [on ? "disable" : "enable"], timeout: 60)
+        notify(on ? "一键远程已关" : "一键远程已开（密码只显示这一次）", out)
+    }
     @objc func rotate() { notify("旋转屏幕", script("rotate.sh")) }
     @objc func displayScale() { notify("显示缩放", script("display-scale.sh")) }
     @objc func toggleChime() { notify("充电提示音", script("chime.sh", ["toggle"])) }
@@ -260,7 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func onboarding() {
         UserDefaults.standard.set(true, forKey: "onboarded")
         notify("欢迎使用平板助手",
-               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、Dock优化、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、指纹、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
+               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、Dock优化、无障碍大字、一键远程SSH、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、指纹、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
     }
 }
 
