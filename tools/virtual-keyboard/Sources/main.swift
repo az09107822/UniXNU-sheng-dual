@@ -358,7 +358,7 @@ private func isChineseSource(_ source: TISInputSource) -> Bool {
 /// 由调用方在状态栏用大白话提示去系统设置里添加。
 private func toggleChineseEnglish() -> Bool {
     guard let unmanaged = TISCreateInputSourceList(nil, false) else { return false }
-    let list = unmanaged.takeRetainedValue() as! [TISInputSource]
+    let list = (unmanaged.takeRetainedValue() as? [TISInputSource]) ?? []
     let selectable = list.filter { source in
         guard tisString(source, kTISPropertyInputSourceCategory)
                 == (kTISCategoryKeyboardInputSource as String) else { return false }
@@ -422,7 +422,13 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         buildOrb()
         buildKeyboard()
         registerDistributedObservers() // 先监听再显示，shown 通知不漏发
-        showKeyboard()
+        // 双键盘都开时 setup 写 startMinimized：开机先收成右下角小按钮，
+        // 不与系统键盘同时展开叠屏；点小按钮/胶囊开关展开。
+        if UserDefaults.standard.bool(forKey: "startMinimized") {
+            minimizeKeyboard()
+        } else {
+            showKeyboard()
+        }
         postDistributed(kCapsuleQueryNotification) // 问胶囊当前显隐
         startPolling()
         // 屏幕变化（旋转/改分辨率）后把窗口夹回屏幕内。
@@ -726,15 +732,28 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
     // MARK: 分布式通知（胶囊的键盘开关 / 显隐互通）
 
+    private var lastNotificationAt: [String: Date] = [:]
+    private func accept(_ note: Notification, expected: String) -> Bool {
+        guard (note.object as? String) == expected else { return false }
+        let now = Date()
+        if let last = lastNotificationAt[note.name.rawValue],
+           now.timeIntervalSince(last) < 0.25 {
+            return false
+        }
+        lastNotificationAt[note.name.rawValue] = now
+        return true
+    }
+    private let kCapsuleBundleID = "local.sheng.control-capsule"
+
     private func registerDistributedObservers() {
         let center = DistributedNotificationCenter.default()
         let pairs: [(Notification.Name, Selector)] = [
-            (kKeyboardToggleNotification, #selector(keyboardToggleRequested)),
-            (kKeyboardShowNotification, #selector(keyboardShowRequested)),
-            (kKeyboardHideNotification, #selector(keyboardHideRequested)),
-            (kKeyboardQueryNotification, #selector(keyboardQueryRequested)),
-            (kCapsuleShownNotification, #selector(capsuleShown)),
-            (kCapsuleHiddenNotification, #selector(capsuleHidden)),
+            (kKeyboardToggleNotification, #selector(keyboardToggleRequested(_:))),
+            (kKeyboardShowNotification, #selector(keyboardShowRequested(_:))),
+            (kKeyboardHideNotification, #selector(keyboardHideRequested(_:))),
+            (kKeyboardQueryNotification, #selector(keyboardQueryRequested(_:))),
+            (kCapsuleShownNotification, #selector(capsuleShown(_:))),
+            (kCapsuleHiddenNotification, #selector(capsuleHidden(_:))),
         ]
         for (name, selector) in pairs {
             center.addObserver(self, selector: selector, name: name,
@@ -744,7 +763,8 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
     /// 胶囊「⌨ 键盘开关」：只切换显隐，绝不退出进程。收起形态是
     /// 右下角小按钮（不是全关），点它或再按胶囊开关都能回来。
-    @objc private func keyboardToggleRequested() {
+    @objc private func keyboardToggleRequested(_ note: Notification) {
+        guard accept(note, expected: kCapsuleBundleID) else { return }
         if shouldShowKeyboard && panel.isVisible {
             minimizeKeyboard()
         } else {
@@ -752,22 +772,31 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         }
     }
 
-    @objc private func keyboardShowRequested() { showKeyboard() }
-    @objc private func keyboardHideRequested() { minimizeKeyboard() }
+    @objc private func keyboardShowRequested(_ note: Notification) {
+        guard accept(note, expected: kBundleID) else { return }
+        showKeyboard()
+    }
+    @objc private func keyboardHideRequested(_ note: Notification) {
+        guard accept(note, expected: kCapsuleBundleID) else { return }
+        minimizeKeyboard()
+    }
 
     /// 胶囊启动时问键盘在不在显示：如实回 shown/hidden。
-    @objc private func keyboardQueryRequested() {
+    @objc private func keyboardQueryRequested(_ note: Notification) {
+        guard accept(note, expected: kCapsuleBundleID) else { return }
         postDistributed(shouldShowKeyboard && panel.isVisible
             ? kKeyboardShownNotification : kKeyboardHiddenNotification)
     }
 
-    @objc private func capsuleShown() {
+    @objc private func capsuleShown(_ note: Notification) {
+        guard accept(note, expected: kCapsuleBundleID) else { return }
         capsuleExpanded = true
         NSLog("ShengVirtualKeyboard: capsule expanded=%@",
               capsuleExpanded ? "yes" : "no")
     }
 
-    @objc private func capsuleHidden() {
+    @objc private func capsuleHidden(_ note: Notification) {
+        guard accept(note, expected: kCapsuleBundleID) else { return }
         capsuleExpanded = false
         NSLog("ShengVirtualKeyboard: capsule collapsed")
     }
@@ -909,7 +938,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
     // MARK: 状态栏与健康检查（2 秒一次，不忙等、不抢焦点）
 
     private func startPolling() {
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) {
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) {
             [weak self] _ in
             guard let self else { return }
             // 健康检查：用户想让键盘显示、它却不见了（被系统收走等）就放回来。
@@ -924,6 +953,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
             }
             self.refreshStatus(force: false)
         }
+        pollTimer?.tolerance = 2 // 降待机唤醒
     }
 
     private func refreshStatus(force: Bool) {
