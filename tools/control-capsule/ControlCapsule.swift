@@ -227,6 +227,7 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         orbPanel = makePanel(size: NSSize(width: 113, height: 55))
         let button = CapsuleButton(frame: NSRect(x: 0, y: 0, width: 113, height: 55))
         button.title = "胶囊"
+        button.setAccessibilityLabel("打开控制胶囊")
         button.style(background: NSColor.systemIndigo, foreground: .white, fontSize: 21)
         button.onPress = { [weak self] in self?.showCapsule() }
         orbPanel.contentView = button
@@ -274,18 +275,20 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         messageLabel.font = NSFont.boldSystemFont(ofSize: 22 * cs)
         messageLabel.textColor = .labelColor
         messageLabel.maximumNumberOfLines = 3
+        messageLabel.setAccessibilityLabel("控制胶囊提示")
         messageLabel.lineBreakMode = .byWordWrapping
         root.addSubview(messageLabel)
 
-        let minBtn = CapsuleButton(frame: NSRect(x: width - 70 * cs, y: height - 50 * cs,
-                                                 width: 58 * cs, height: 39 * cs))
+        let minBtn = CapsuleButton(frame: NSRect(x: width - 70 * cs, y: height - 55 * cs,
+                                                 width: 58 * cs, height: 44 * cs)) // 高44好点防误触
         minBtn.title = "收起"
+        minBtn.setAccessibilityLabel("收起控制胶囊")
         minBtn.style(background: NSColor(white: 0.85, alpha: 1),
                      foreground: .black, fontSize: 16 * cs)
         minBtn.onPress = { [weak self] in self?.minimizeCapsule() }
         root.addSubview(minBtn)
-        let sizeBtn = CapsuleButton(frame: NSRect(x: width - 136 * cs, y: height - 50 * cs,
-                                                  width: 58 * cs, height: 39 * cs))
+        let sizeBtn = CapsuleButton(frame: NSRect(x: width - 136 * cs, y: height - 55 * cs,
+                                                  width: 58 * cs, height: 44 * cs)) // 高44好点防误触
         sizeBtn.title = cs > 1.04 ? "变小" : "变大"
         sizeBtn.style(background: NSColor(white: 0.85, alpha: 1),
                       foreground: .black, fontSize: 16 * cs)
@@ -320,6 +323,8 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
             let btn = CapsuleButton(frame: NSRect(x: x, y: gap, width: cell,
                                                   height: buttonHeight))
             btn.title = def.0
+            // VoiceOver 朗读去掉 emoji 的纯中文名，不念表情符号名
+            btn.setAccessibilityLabel(def.0.filter { $0.isLetter || $0.isNumber })
             btn.style(background: def.1, foreground: def.2, fontSize: 19 * cs)
             let action = def.3
             btn.onPress = { action() }
