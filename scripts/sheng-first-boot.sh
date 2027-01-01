@@ -4,6 +4,9 @@
 # 由 LaunchAgent org.unixnu.sheng.firstboot 在每次登录时调用；
 # 装好后写标记并自我停用。找不到工具包时不写标记，下次登录再试。
 set -u
+LOCK="$HOME/.sheng-first-boot.lock"
+mkdir "$LOCK" 2>/dev/null || exit 0
+trap 'rmdir "$LOCK" 2>/dev/null || true' EXIT
 MARKER="$HOME/.sheng-first-boot-done"
 LOG="$HOME/Library/Logs/sheng-first-boot.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
@@ -39,7 +42,7 @@ fi
 echo "运行 $SETUP"
 # 省电段要 sudo 输密码，自动运行时关掉，避免卡住；其余全自动。
 ENABLE_POWER_SAVE=0 SHENG_FIRST_BOOT=1 sh "$SETUP" || echo "setup 返回非零，继续检查工具。"
-if [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ]; then
+if [ -d "$HOME/sheng-tools/控制胶囊.app" ] && [ -d "$HOME/sheng-tools/ShengVirtualKeyboard.app" ] && [ -d "$HOME/sheng-tools/状态小助手.app" ] && [ -d "$HOME/sheng-tools/剪贴板历史.app" ]; then
   for app in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史; do
     [ -d "$HOME/sheng-tools/$app.app" ] && open "$HOME/sheng-tools/$app.app" 2>/dev/null || true
   done
