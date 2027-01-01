@@ -136,7 +136,7 @@ def main():
               'image_bytes': image_bytes, 'image_sha256': sha256_file(args.output),
               'manifest_sha256': hashlib.sha256(bytes(header)).hexdigest(),
               'windows': [{'name': n, 'offset': o, 'size': s, 'sha256': d.hex()} for n, o, s, d in entries],
-              'userdata_bytes': USERDATA_BYTES, 'flash_command': f'fastboot flash userdata {args.output.name}'}
+              'userdata_bytes': USERDATA_BYTES, 'flash_command': f'fastboot flash unixnu {args.output.name}'}
     args.output.with_suffix('.json').write_text(json.dumps(report, indent=2) + '\n')
     print(json.dumps(report, indent=2))
 

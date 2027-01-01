@@ -355,7 +355,7 @@ path = "Payloads/kernel.macho"
         'kernel_args': KERNEL_ARGS, 'dram_size': hex(DRAM_SIZE),
         'userdata_image': str(FAT_IMAGE.relative_to(ROOT)),
         'userdata_image_sha256': digest(FAT_IMAGE), 'userdata_image_bytes': FAT_IMAGE.stat().st_size,
-        'delivery': 'user runs: fastboot flash userdata build/sheng/boot/sheng-userdata-payload.img',
+        'delivery': 'user runs: fastboot flash unixnu build/sheng/boot/sheng-userdata-payload.img',
         'qemu_gpt_fidelity': {'test_disk': str(TEST_DISK.relative_to(ROOT)),
                               'esp_lba': esp_lba, 'userdata_lba': ud_lba,
                               'config_discovered_on_userdata_partition': True},
