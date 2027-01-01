@@ -24,8 +24,14 @@ if [ "$cmd" = apply ]; then
   defaults write com.apple.desktopservices DSDontWriteUSBStores -bool true 2>/dev/null || true
   # 磁盘900G：iCloud不优化存储，避免反复下载
   defaults write NSGlobalDomain NSUbiquitousDocumentScopeEnabled -bool false 2>/dev/null || true
-  # 电源（需sudo，失败跳过）：电池低电量模式/插电自动、关休眠写盘、关网络唤醒
-  sudo pmset -b powermode 1 2>/dev/null && echo "电池: 低电量模式" || echo "电池能量模式没改成，跳过"
+  # 电源（需sudo，失败跳过）：默认不强制低电量模式——powermode 1 会限CPU/GPU
+  # 并可能降刷新率，与120Hz锁定/Dock流畅/音效实时处理冲突（叠加变卡）。
+  # 只有用户明确 SHENG_LOW_POWER=1 时才开电池低电量模式。
+  if [ "${SHENG_LOW_POWER:-0}" = "1" ]; then
+    sudo pmset -b powermode 1 2>/dev/null && echo "电池: 低电量模式（你手动选的，会限性能/可能降刷新）" || echo "电池能量模式没改成，跳过"
+  else
+    sudo pmset -b powermode 0 2>/dev/null && echo "电池: 自动模式（保120Hz流畅）" || echo "电池能量模式没改成，跳过"
+  fi
   sudo pmset -c powermode 0 2>/dev/null && echo "插电: 自动模式" || echo "插电能量模式没改成，跳过"
   sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0 womp 0 proximitywake 0 2>/dev/null \
     && echo "已关休眠写盘/网络唤醒（深睡本就未通，省写盘耗电）" || echo "休眠项没改成，跳过"
@@ -41,6 +47,8 @@ defaults delete com.apple.desktopservices DSDontWriteNetworkStores 2>/dev/null |
 defaults delete com.apple.desktopservices DSDontWriteUSBStores 2>/dev/null || true
 defaults delete NSGlobalDomain NSUbiquitousDocumentScopeEnabled 2>/dev/null || true
 sudo pmset -b powermode 0 -c powermode 0 2>/dev/null || true
-sudo pmset -a hibernatemode 3 standby 1 autopoweroff 1 womp 1 proximitywake 1 2>/dev/null || true
+# revert 不恢复深睡/网络唤醒：本机PSCI深睡未通，standby/autopoweroff/womp开着
+# 会与省电段冲突且可能睡死；只恢复到安全值。
+sudo pmset -a hibernatemode 0 standby 0 autopoweroff 0 womp 0 proximitywake 0 2>/dev/null || true
 defaults write org.unixnu.sheng.optimize applied -bool false 2>/dev/null || true
 echo "已恢复系统默认。"
