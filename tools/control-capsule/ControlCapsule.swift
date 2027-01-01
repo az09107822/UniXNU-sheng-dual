@@ -150,6 +150,7 @@ final class DragView: NSView {
 // MARK: - 主控制器
 
 final class CapsuleController: NSObject, NSApplicationDelegate {
+    func applicationWillTerminate(_ n: Notification) { pollTimer?.invalidate() } // 退出停定时器降耗电
     private var panel: NonActivatingPanel!
     private var orbPanel: NonActivatingPanel!
     private var statusItem: NSStatusItem!
