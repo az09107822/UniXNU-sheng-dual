@@ -1,0 +1,368 @@
+PASS no-overlap .github/workflows/multiboot.yml
+PASS exists .github/workflows/multiboot.yml
+PASS identical .github/workflows/multiboot.yml
+PASS nonempty .github/workflows/multiboot.yml
+PASS no-overlap .github/workflows/package-boot-modes.yml
+PASS exists .github/workflows/package-boot-modes.yml
+PASS identical .github/workflows/package-boot-modes.yml
+PASS nonempty .github/workflows/package-boot-modes.yml
+PASS no-overlap .github/workflows/package.yml
+PASS exists .github/workflows/package.yml
+PASS identical .github/workflows/package.yml
+PASS nonempty .github/workflows/package.yml
+PASS no-overlap docs/SELFCHECK-ZERO.txt
+PASS exists docs/SELFCHECK-ZERO.txt
+PASS identical docs/SELFCHECK-ZERO.txt
+PASS nonempty docs/SELFCHECK-ZERO.txt
+PASS no-overlap docs/ZERO-FATAL.md
+PASS exists docs/ZERO-FATAL.md
+PASS identical docs/ZERO-FATAL.md
+PASS nonempty docs/ZERO-FATAL.md
+PASS no-overlap scripts/esp-ota/lib.sh
+PASS exists scripts/esp-ota/lib.sh
+PASS identical scripts/esp-ota/lib.sh
+PASS nonempty scripts/esp-ota/lib.sh
+PASS no-overlap scripts/esp-ota/prepare-next.sh
+PASS exists scripts/esp-ota/prepare-next.sh
+PASS identical scripts/esp-ota/prepare-next.sh
+PASS nonempty scripts/esp-ota/prepare-next.sh
+PASS no-overlap scripts/esp-ota/promote.sh
+PASS exists scripts/esp-ota/promote.sh
+PASS identical scripts/esp-ota/promote.sh
+PASS nonempty scripts/esp-ota/promote.sh
+PASS no-overlap scripts/esp-ota/rollback.sh
+PASS exists scripts/esp-ota/rollback.sh
+PASS identical scripts/esp-ota/rollback.sh
+PASS nonempty scripts/esp-ota/rollback.sh
+PASS no-overlap scripts/install-windows.cmd
+PASS exists scripts/install-windows.cmd
+PASS identical scripts/install-windows.cmd
+PASS nonempty scripts/install-windows.cmd
+PASS no-overlap tools/audio-eq/AudioEQ.swift
+PASS exists tools/audio-eq/AudioEQ.swift
+PASS identical tools/audio-eq/AudioEQ.swift
+PASS nonempty tools/audio-eq/AudioEQ.swift
+PASS no-overlap CHANGELOG.md
+PASS exists CHANGELOG.md
+PASS identical CHANGELOG.md
+PASS nonempty CHANGELOG.md
+PASS no-overlap docs/SELFCHECK-AILOGS.txt
+PASS exists docs/SELFCHECK-AILOGS.txt
+PASS identical docs/SELFCHECK-AILOGS.txt
+PASS nonempty docs/SELFCHECK-AILOGS.txt
+PASS no-overlap docs/开发者日志.md
+PASS exists docs/开发者日志.md
+PASS identical docs/开发者日志.md
+PASS nonempty docs/开发者日志.md
+PASS total files 14
+PASS changelog keeps 2027-01-01 大更新
+PASS devlog keeps 2027-01-01 大更新
+PASS changelog keeps miejianguo
+PASS devlog keeps miejianguo
+PASS changelog keeps 120Hz
+PASS devlog keeps 120Hz
+PASS changelog keeps swap 32GB
+PASS devlog keeps swap 32GB
+PASS changelog keeps 产物保留 30 天
+PASS devlog keeps 产物保留 30 天
+PASS changelog keeps GuangYiDing/OPPO-Pad-Mini-macOS-Release
+PASS devlog keeps GuangYiDing/OPPO-Pad-Mini-macOS-Release
+PASS changelog keeps mccding/Snapdragon8Elite-Hackintosh
+PASS devlog keeps mccding/Snapdragon8Elite-Hackintosh
+PASS changelog keeps ctop007/Puar
+PASS devlog keeps ctop007/Puar
+PASS changelog keeps UniXNU/UniXNU-sheng
+PASS devlog keeps UniXNU/UniXNU-sheng
+PASS changelog keeps alghiffaryfa19/UniXNU-sheng
+PASS devlog keeps alghiffaryfa19/UniXNU-sheng
+PASS changelog keeps 旧日志已按用户决定删除
+PASS devlog keeps 旧日志已按用户决定删除
+PASS devlog main line 0 preserved
+PASS devlog main line 2 preserved
+PASS devlog main line 4 preserved
+PASS devlog main line 5 preserved
+PASS devlog main line 7 preserved
+PASS devlog main line 9 preserved
+PASS devlog main line 11 preserved
+PASS devlog main line 13 preserved
+PASS devlog main line 14 preserved
+PASS devlog main line 15 preserved
+PASS devlog main line 16 preserved
+PASS devlog main line 17 preserved
+PASS devlog main line 18 preserved
+PASS devlog main line 19 preserved
+PASS devlog main line 20 preserved
+PASS devlog main line 22 preserved
+PASS devlog main line 23 preserved
+PASS devlog main line 24 preserved
+PASS devlog main line 25 preserved
+PASS devlog main line 27 preserved
+PASS devlog main line 29 preserved
+PASS devlog main line 31 preserved
+PASS devlog main line 33 preserved
+PASS devlog main line 34 preserved
+PASS devlog main line 35 preserved
+PASS devlog main line 36 preserved
+PASS devlog main line 38 preserved
+PASS devlog main line 39 preserved
+PASS devlog main line 40 preserved
+PASS devlog main line 41 preserved
+PASS devlog main line 43 preserved
+PASS devlog main line 44 preserved
+PASS devlog main line 45 preserved
+PASS devlog main line 46 preserved
+PASS devlog main line 47 preserved
+PASS devlog main line 48 preserved
+PASS devlog main line 50 preserved
+PASS devlog main line 51 preserved
+PASS devlog main line 52 preserved
+PASS devlog main line 53 preserved
+PASS devlog main line 55 preserved
+PASS devlog main line 56 preserved
+PASS devlog main line 57 preserved
+PASS devlog main line 59 preserved
+PASS devlog main line 60 preserved
+PASS devlog main line 61 preserved
+PASS devlog main line 62 preserved
+PASS devlog main line 63 preserved
+PASS devlog main line 65 preserved
+PASS devlog main line 66 preserved
+PASS devlog main line 67 preserved
+PASS devlog main line 68 preserved
+PASS devlog main line 70 preserved
+PASS devlog main line 71 preserved
+PASS devlog main line 72 preserved
+PASS devlog main line 73 preserved
+PASS devlog main line 74 preserved
+PASS devlog main line 75 preserved
+PASS devlog main line 77 preserved
+PASS devlog main line 78 preserved
+PASS devlog main line 79 preserved
+PASS devlog main line 80 preserved
+PASS devlog main line 82 preserved
+PASS devlog main line 83 preserved
+PASS devlog main line 84 preserved
+PASS devlog main line 85 preserved
+PASS devlog main line 87 preserved
+PASS devlog main line 89 preserved
+PASS devlog main line 91 preserved
+PASS devlog main line 92 preserved
+PASS devlog main line 93 preserved
+PASS devlog main line 94 preserved
+PASS devlog main line 95 preserved
+PASS devlog main line 96 preserved
+PASS devlog main line 97 preserved
+PASS devlog main line 98 preserved
+PASS devlog main line 99 preserved
+PASS devlog main line 100 preserved
+PASS devlog main line 101 preserved
+PASS devlog main line 103 preserved
+PASS devlog main line 105 preserved
+PASS devlog main line 107 preserved
+PASS devlog main line 108 preserved
+PASS devlog main line 109 preserved
+PASS devlog main line 110 preserved
+PASS devlog main line 111 preserved
+PASS devlog main line 112 preserved
+PASS devlog main line 113 preserved
+PASS devlog main line 114 preserved
+PASS devlog main line 115 preserved
+PASS devlog main line 116 preserved
+PASS devlog main line 117 preserved
+PASS devlog main line 118 preserved
+PASS devlog main line 120 preserved
+PASS devlog main line 122 preserved
+PASS devlog main line 124 preserved
+PASS devlog main line 125 preserved
+PASS devlog main line 126 preserved
+PASS devlog main line 127 preserved
+PASS devlog main line 128 preserved
+PASS devlog main line 129 preserved
+PASS devlog main line 130 preserved
+PASS devlog main line 132 preserved
+PASS devlog main line 134 preserved
+PASS devlog main line 136 preserved
+PASS devlog main line 137 preserved
+PASS devlog main line 138 preserved
+PASS devlog main line 139 preserved
+PASS devlog main line 140 preserved
+PASS devlog main line 141 preserved
+PASS devlog main line 142 preserved
+PASS devlog main line 143 preserved
+PASS devlog main line 144 preserved
+PASS devlog main line 145 preserved
+PASS devlog main line 147 preserved
+PASS devlog main line 149 preserved
+PASS devlog main line 151 preserved
+PASS devlog main line 152 preserved
+PASS devlog main line 153 preserved
+PASS devlog main line 154 preserved
+PASS devlog main line 155 preserved
+PASS devlog main line 156 preserved
+PASS devlog main line 157 preserved
+PASS AI section in changelog
+PASS AI section not flashing
+PASS AI section in devlog
+PASS flashing only one-click doc
+PASS four states
+PASS selfcheck 200 rule
+PASS .github/workflows/multiboot.yml no tab
+PASS .github/workflows/multiboot.yml name
+PASS .github/workflows/multiboot.yml jobs
+PASS .github/workflows/multiboot.yml no flash userdata
+PASS .github/workflows/multiboot.yml no sda30 esp
+PASS .github/workflows/multiboot.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/multiboot.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/multiboot.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/multiboot.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/multiboot.yml uses pinned - uses: actions/cache@v4
+PASS .github/workflows/multiboot.yml uses pinned - uses: actions/cache/restore@v4
+PASS .github/workflows/multiboot.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/multiboot.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/multiboot.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/multiboot.yml uses pinned - uses: actions/cache/save@v4
+PASS .github/workflows/multiboot.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/package.yml no tab
+PASS .github/workflows/package.yml name
+PASS .github/workflows/package.yml jobs
+PASS .github/workflows/package.yml no flash userdata
+PASS .github/workflows/package.yml no sda30 esp
+PASS .github/workflows/package.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package.yml uses pinned - uses: actions/cache@v4
+PASS .github/workflows/package.yml uses pinned - uses: actions/cache/restore@v4
+PASS .github/workflows/package.yml uses pinned - uses: actions/cache/save@v4
+PASS .github/workflows/package.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/package.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/package-boot-modes.yml no tab
+PASS .github/workflows/package-boot-modes.yml name
+PASS .github/workflows/package-boot-modes.yml jobs
+PASS .github/workflows/package-boot-modes.yml no flash userdata
+PASS .github/workflows/package-boot-modes.yml no sda30 esp
+PASS .github/workflows/package-boot-modes.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned - uses: actions/checkout@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned - uses: actions/cache@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned - uses: actions/cache/restore@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned - uses: actions/cache/save@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned uses: actions/upload-artifact@v4
+PASS .github/workflows/package-boot-modes.yml uses pinned uses: actions/upload-artifact@v4
+PASS multiboot macos-26
+PASS multiboot 16gb
+PASS multiboot 821
+PASS multiboot menu_timeout
+PASS multiboot init_data
+PASS multiboot include_tools
+PASS multiboot unixnu
+PASS multiboot retention-days: 30
+PASS multiboot timeout default 30
+PASS scripts/esp-ota/lib.sh shebang
+PASS scripts/esp-ota/lib.sh no flash userdata
+PASS scripts/esp-ota/lib.sh no mkfs esp
+PASS scripts/esp-ota/lib.sh balanced braces
+PASS scripts/esp-ota/lib.sh fn ota_die defined once
+PASS scripts/esp-ota/lib.sh fn ota_warn defined once
+PASS scripts/esp-ota/lib.sh fn ota_info defined once
+PASS scripts/esp-ota/lib.sh fn ota_confirm defined once
+PASS scripts/esp-ota/lib.sh fn ota_sync defined once
+PASS scripts/esp-ota/lib.sh fn ota_sha256_file defined once
+PASS scripts/esp-ota/lib.sh fn ota_manifest defined once
+PASS scripts/esp-ota/lib.sh fn ota_verify_manifest defined once
+PASS scripts/esp-ota/lib.sh fn ota_check_esp defined once
+PASS scripts/esp-ota/lib.sh fn ota_marker_trim defined once
+PASS scripts/esp-ota/lib.sh fn ota_state_get defined once
+PASS scripts/esp-ota/lib.sh fn ota_count_get defined once
+PASS scripts/esp-ota/lib.sh fn ota_state_classify defined once
+PASS scripts/esp-ota/lib.sh fn ota_state_write defined once
+PASS scripts/esp-ota/lib.sh fn ota_show_state defined once
+PASS scripts/esp-ota/lib.sh fn ota_toml_entry_block defined once
+PASS scripts/esp-ota/lib.sh fn ota_toml_count_entry_id defined once
+PASS scripts/esp-ota/lib.sh fn ota_toml_boot_value defined once
+PASS scripts/esp-ota/lib.sh fn ota_toml_strip_entry defined once
+PASS scripts/esp-ota/lib.sh fn ota_toml_set_boot_keys defined once
+PASS scripts/esp-ota/lib.sh fn ota_toml_check_no_duplicate_keys defined once
+PASS scripts/esp-ota/lib.sh fn ota_scan_data_reset_stream defined once
+PASS scripts/esp-ota/lib.sh fn ota_scan_data_reset_file defined once
+PASS scripts/esp-ota/lib.sh fn ota_scan_data_reset_bundle defined once
+PASS scripts/esp-ota/lib.sh fn ota_toml_check_no_data_reset defined once
+PASS scripts/esp-ota/lib.sh fn ota_dir_size_kb defined once
+PASS scripts/esp-ota/lib.sh fn ota_free_kb defined once
+PASS scripts/esp-ota/lib.sh fn ota_acquire_lock defined once
+PASS scripts/esp-ota/lib.sh fn ota_release_lock defined once
+PASS scripts/esp-ota/lib.sh fn ota_marker_write defined once
+PASS scripts/esp-ota/lib.sh fn ota_marker_phase defined once
+PASS scripts/esp-ota/lib.sh fn ota_marker_clear defined once
+PASS scripts/esp-ota/prepare-next.sh shebang
+PASS scripts/esp-ota/prepare-next.sh no flash userdata
+PASS scripts/esp-ota/prepare-next.sh no mkfs esp
+PASS scripts/esp-ota/prepare-next.sh balanced braces
+PASS scripts/esp-ota/prepare-next.sh fn _stage_fail defined once
+PASS scripts/esp-ota/promote.sh shebang
+PASS scripts/esp-ota/promote.sh no flash userdata
+PASS scripts/esp-ota/promote.sh no mkfs esp
+PASS scripts/esp-ota/promote.sh balanced braces
+PASS scripts/esp-ota/rollback.sh shebang
+PASS scripts/esp-ota/rollback.sh no flash userdata
+PASS scripts/esp-ota/rollback.sh no mkfs esp
+PASS scripts/esp-ota/rollback.sh balanced braces
+PASS install-windows certutil
+PASS install-windows sha256
+PASS install-windows by-name/esp
+PASS install-windows boot_a
+PASS install-windows no flash userdata
+PASS swift braces
+PASS swift parens
+PASS audioeq Process Tap
+PASS audioeq Aggregate
+PASS audioeq biquad
+PASS audioeq ceiling
+PASS no PAT .github/workflows/multiboot.yml
+PASS no private key .github/workflows/multiboot.yml
+PASS no flash userdata .github/workflows/multiboot.yml
+PASS no PAT .github/workflows/package-boot-modes.yml
+PASS no private key .github/workflows/package-boot-modes.yml
+PASS no flash userdata .github/workflows/package-boot-modes.yml
+PASS no PAT .github/workflows/package.yml
+PASS no private key .github/workflows/package.yml
+PASS no flash userdata .github/workflows/package.yml
+PASS no PAT docs/SELFCHECK-ZERO.txt
+PASS no private key docs/SELFCHECK-ZERO.txt
+PASS no flash userdata docs/SELFCHECK-ZERO.txt
+PASS no PAT docs/ZERO-FATAL.md
+PASS no private key docs/ZERO-FATAL.md
+PASS no flash userdata docs/ZERO-FATAL.md
+PASS no PAT scripts/esp-ota/lib.sh
+PASS no private key scripts/esp-ota/lib.sh
+PASS no flash userdata scripts/esp-ota/lib.sh
+PASS no PAT scripts/esp-ota/prepare-next.sh
+PASS no private key scripts/esp-ota/prepare-next.sh
+PASS no flash userdata scripts/esp-ota/prepare-next.sh
+PASS no PAT scripts/esp-ota/promote.sh
+PASS no private key scripts/esp-ota/promote.sh
+PASS no flash userdata scripts/esp-ota/promote.sh
+PASS no PAT scripts/esp-ota/rollback.sh
+PASS no private key scripts/esp-ota/rollback.sh
+PASS no flash userdata scripts/esp-ota/rollback.sh
+PASS no PAT scripts/install-windows.cmd
+PASS no private key scripts/install-windows.cmd
+PASS no flash userdata scripts/install-windows.cmd
+PASS no PAT tools/audio-eq/AudioEQ.swift
+PASS no private key tools/audio-eq/AudioEQ.swift
+PASS no flash userdata tools/audio-eq/AudioEQ.swift
+PASS no PAT CHANGELOG.md
+PASS no private key CHANGELOG.md
+PASS no flash userdata CHANGELOG.md
+PASS no PAT docs/SELFCHECK-AILOGS.txt
+PASS no private key docs/SELFCHECK-AILOGS.txt
+PASS no flash userdata docs/SELFCHECK-AILOGS.txt
+PASS no PAT docs/开发者日志.md
+PASS no private key docs/开发者日志.md
+PASS no flash userdata docs/开发者日志.md
+PASS zero doc
+PASS zero selfcheck
+PASS ailogs selfcheck
+TOTAL 367 PASS 367 FAIL 0 FATAL 0
