@@ -223,7 +223,7 @@ final class DragBarView: NSView {
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
         let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.boldSystemFont(ofSize: 17),
+            .font: NSFont.boldSystemFont(ofSize: 15),
             .foregroundColor: NSColor.labelColor,
         ]
         let text = titleText as NSString
@@ -494,23 +494,26 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
 
     // MARK: 收起后的小按钮（屏幕右下角大按钮，点它键盘回来）
 
+    // 尺寸按物理大小等比缩小：OPPO Pad Mini 8.8" 2520x1680 344ppi，
+    // 小米平板6S Pro 12.4" 3048x2032 294ppi（macOS 2x逻辑1524x1016）。
+    // 同一物理尺寸系数 = 294/344 ≈ 0.855，以下默认尺寸均为原尺寸×0.855取整。
     private func buildOrb() {
-        orbPanel = makePanel(size: NSSize(width: 132, height: 64))
-        let button = BigKeyButton(frame: NSRect(x: 0, y: 0, width: 132, height: 64))
+        orbPanel = makePanel(size: NSSize(width: 113, height: 55))
+        let button = BigKeyButton(frame: NSRect(x: 0, y: 0, width: 113, height: 55))
         button.title = "⌨ 键盘"
-        button.style(background: NSColor.systemBlue, foreground: .white, fontSize: 24)
+        button.style(background: NSColor.systemBlue, foreground: .white, fontSize: 21)
         button.onPress = { [weak self] in self?.showKeyboard() }
         orbPanel.contentView = button
         positionOrb()
     }
 
-    /// 收起小按钮的固定位置：可见区右下角（132x64，右边距/下边距 16）。
+    /// 收起小按钮的固定位置：可见区右下角（113x55，右边距/下边距 16）。
     /// 胶囊的小按钮固定在左下角（x = v.minX + 16），两者永不重叠。
     /// 小按钮不可拖动，每次收起/屏幕变化都回到这里，保证错开不漂移。
     private func positionOrb() {
         guard let orbPanel, let screen = NSScreen.main else { return }
         let v = screen.visibleFrame
-        orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 148, y: v.minY + 16))
+        orbPanel.setFrameOrigin(NSPoint(x: v.maxX - 129, y: v.minY + 16))
     }
 
     // MARK: 键盘本体
@@ -521,17 +524,17 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         // 停靠：占满可见宽度贴底部（iPadOS 停靠键盘形态），变大/变小只影响高度。
         let visible = NSScreen.main?.visibleFrame
         let screenWidth = visible?.width ?? 1200
-        let width = docked ? screenWidth : min(1020 * s, screenWidth - 16)
+        let width = docked ? screenWidth : min(872 * s, screenWidth - 16)
         let unit = width / 14.0            // 每行约 14 个键宽
-        let gap: CGFloat = 6
-        let topBarHeight: CGFloat = 58
-        let statusHeight: CGFloat = 40
+        let gap: CGFloat = 5
+        let topBarHeight: CGFloat = 50
+        let statusHeight: CGFloat = 34
         // 高度先按倍率算；超过可见高度（横屏矮屏/大倍率）就等比
         // 缩小可变部分，保证顶栏和关闭按钮一定在屏幕内。
         func layoutHeight(_ scale: CGFloat) -> CGFloat {
-            let keyH: CGFloat = 62 * scale
-            let candH: CGFloat = 56 * scale
-            let shortH: CGFloat = 54 * scale
+            let keyH: CGFloat = 53 * scale
+            let candH: CGFloat = 48 * scale
+            let shortH: CGFloat = 46 * scale
             return topBarHeight + statusHeight + candH
                 + (shortH + gap) * 2
                 + CGFloat(keyRows.count) * (keyH + gap) + gap * 3
@@ -544,9 +547,9 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                 guardCount += 1
             }
         }
-        let keyHeight: CGFloat = 62 * fitScale
-        let candidateHeight: CGFloat = 56 * fitScale
-        let shortcutHeight: CGFloat = 54 * fitScale   // 编辑栏、终端栏各一行
+        let keyHeight: CGFloat = 53 * fitScale
+        let candidateHeight: CGFloat = 48 * fitScale
+        let shortcutHeight: CGFloat = 46 * fitScale   // 编辑栏、终端栏各一行
         let height = layoutHeight(fitScale)
 
         let oldOrigin = panel?.frame.origin
@@ -572,8 +575,8 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
         dragBar.draggable = !docked
         root.addSubview(dragBar)
 
-        let closeW: CGFloat = 132, minW: CGFloat = 132, sizeW: CGFloat = 104, dockW: CGFloat = 132
-        let btnH: CGFloat = 46
+        let closeW: CGFloat = 113, minW: CGFloat = 113, sizeW: CGFloat = 89, dockW: CGFloat = 113
+        let btnH: CGFloat = 39
         let btnY = topY + (topBarHeight - btnH) / 2
         var rightEdge = width - 10
         func topButton(_ title: String, _ w: CGFloat, _ bg: NSColor, _ fg: NSColor,
@@ -586,22 +589,22 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
             root.addSubview(btn)
             return btn
         }
-        let closeBtn = topButton("✕ 关闭", closeW, .systemRed, .white, 22)
+        let closeBtn = topButton("✕ 关闭", closeW, .systemRed, .white, 19)
         closeBtn.onPress = { [weak self] in self?.closeKeyboard() }
-        let minBtn = topButton("— 收起", minW, NSColor(white: 0.85, alpha: 1), .black, 22)
+        let minBtn = topButton("— 收起", minW, NSColor(white: 0.85, alpha: 1), .black, 19)
         minBtn.onPress = { [weak self] in self?.minimizeKeyboard() }
         let sizeBtn = topButton(s > 1.05 ? "变小" : "变大", sizeW,
-                                NSColor(white: 0.85, alpha: 1), .black, 20)
+                                NSColor(white: 0.85, alpha: 1), .black, 17)
         sizeBtn.onPress = { [weak self] in self?.toggleSize() }
         let dockBtn = topButton(docked ? "悬浮" : "停靠底部", dockW,
-                                NSColor(white: 0.85, alpha: 1), .black, 20)
+                                NSColor(white: 0.85, alpha: 1), .black, 17)
         dockBtn.onPress = { [weak self] in self?.toggleDock() }
 
         // —— 状态栏：一行大白话（授权/输入法/目标 App）——
         statusLabel = NSTextField(labelWithString: "")
         statusLabel.frame = NSRect(x: 14, y: topY - statusHeight,
                                    width: width - 28, height: statusHeight)
-        statusLabel.font = NSFont.systemFont(ofSize: 17)
+        statusLabel.font = NSFont.systemFont(ofSize: 15)
         statusLabel.textColor = .labelColor
         statusLabel.lineBreakMode = .byTruncatingTail
         root.addSubview(statusLabel)
@@ -627,9 +630,9 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                 root.addSubview(btn)
             }
         }
-        shortcutRow(editShortcuts, background: .systemIndigo, fontSize: 22)
+        shortcutRow(editShortcuts, background: .systemIndigo, fontSize: 19)
         shortcutRow(terminalShortcuts, background: NSColor(white: 0.25, alpha: 1),
-                    fontSize: 19)
+                    fontSize: 16)
 
         // —— 候选条：替你按选词数字键/翻页键（候选词本身在光标附近）——
         y -= candidateHeight
@@ -642,7 +645,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
             let x = gap + CGFloat(index) * (candUnit + gap)
             let btn = makeButton(title: def.0,
                                  frame: NSRect(x: x, y: y, width: candUnit, height: candidateHeight - gap),
-                                 background: NSColor.systemTeal, foreground: .white, fontSize: 20)
+                                 background: NSColor.systemTeal, foreground: .white, fontSize: 17)
             let code = def.1
             btn.onPress = { [weak self] in self?.sendKey(code) }
             root.addSubview(btn)
@@ -661,7 +664,7 @@ final class KeyboardController: NSObject, NSApplicationDelegate {
                     background: isModifier || def.action == "ime"
                         ? NSColor(white: 0.82, alpha: 1) : .white,
                     foreground: .black,
-                    fontSize: def.label.count > 3 ? 19 : 26)
+                    fontSize: def.label.count > 3 ? 16 : 22)
                 btn.repeatable = def.repeatable
                 let captured = def
                 btn.onPress = { [weak self] in self?.handleKey(captured) }
