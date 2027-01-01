@@ -255,7 +255,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let big = NSFont.systemFont(ofSize: 17)
-        let small = NSFont.systemFont(ofSize: 14)
+        let small = NSFont.systemFont(ofSize: 15)
 
         func add(_ title: String, font: NSFont? = nil,
                  action: Selector? = nil, tag: Int = 0,
@@ -320,7 +320,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func clearHistory() {
-        history.removeAll()
+        // 防误触：清空不可恢复，先大字确认，取消什么都不删
+        guard !history.isEmpty else { return }
+        let a = NSAlert()
+        a.messageText = "真的要清空剪贴板历史吗？"
+        a.informativeText = "共 \(history.count) 条，清空后找不回来。"
+        a.addButton(withTitle: "取消")
+        a.addButton(withTitle: "清空")
+        NSApp.activate(ignoringOtherApps: true)
+        if a.runModal() == .alertSecondButtonReturn {
+            history.removeAll()
+        }
     }
 
     @objc private func quit() {
