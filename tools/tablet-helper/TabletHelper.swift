@@ -68,6 +68,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          ("Dock优化开/关", #selector(toggleDock)),
                          ("无障碍大字开/关", #selector(toggleAccessibility)),
                          ("一键远程SSH开/关", #selector(toggleRemote)),
+                         ("USB串口状态", #selector(serialStatus)),
+                         ("Tailscale状态", #selector(tailscaleStatus)),
                          ("幕布遮屏开/关", #selector(toggleCurtain)),
                          ("充电提示音开/关", #selector(toggleChime)),
                          ("个人热点", #selector(hotspot)),
@@ -91,7 +93,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func quit() { NSApp.terminate(nil) }
     @objc func showPanel() {
         if panel == nil {
-            let w: CGFloat = 769, h: CGFloat = 520 // 900x522 * 0.855
+            let w: CGFloat = 769, h: CGFloat = 610 // 20按钮7行: 84+7*(62+12)=602,留边610
             let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: h),
                             styleMask: [.titled, .closable, .utilityWindow],
                             backing: .buffered, defer: false)
@@ -102,6 +104,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ("音效预设", #selector(cycleAudio)), ("Dock优化", #selector(toggleDock)),
                 ("无障碍大字", #selector(toggleAccessibility)),
                 ("一键远程SSH", #selector(toggleRemote)),
+                ("USB串口状态", #selector(serialStatus)),
+                ("Tailscale状态", #selector(tailscaleStatus)),
                 ("幕布遮屏", #selector(toggleCurtain)), ("充电提示音", #selector(toggleChime)),
                 ("个人热点", #selector(hotspot)), ("指纹", #selector(fingerprint)),
                 ("自动弹键盘", #selector(toggleFocus)),
@@ -174,6 +178,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard a.runModal() == .alertFirstButtonReturn else { return }
         let out = script("remote.sh", [on ? "disable" : "enable"], timeout: 60)
         notify(on ? "一键远程已关" : "一键远程已开（密码只显示这一次）", out)
+    }
+    @objc func serialStatus() {
+        // USB串口只看状态不开启；能不能通以电脑端COM口+输出为准，不假装已通。
+        notify("USB串口状态", script("remote.sh", ["serial"])
+               + "\n\n给电脑AI的完整指令在 docs/USB-SERIAL-FOR-AI.md，可整段转发。")
+    }
+    @objc func tailscaleStatus() {
+        // Tailscale各自用自己的账号；只看状态，不替用户登录、不收集账号。
+        notify("Tailscale状态", script("remote.sh", ["tailscale"])
+               + "\n\n两种连接说明在 docs/BOTH-CONNECT.md。")
     }
     @objc func rotate() { notify("旋转屏幕", script("rotate.sh")) }
     @objc func displayScale() { notify("显示缩放", script("display-scale.sh")) }
@@ -278,7 +292,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func onboarding() {
         UserDefaults.standard.set(true, forKey: "onboarded")
         notify("欢迎使用平板助手",
-               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、Dock优化、无障碍大字、一键远程SSH、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、指纹、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
+               "菜单栏「平板」里有：旋转、显示缩放、刷新率120/90/60、音效预设、Dock优化、无障碍大字、一键远程SSH、USB串口状态、Tailscale状态、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、指纹、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
     }
 }
 
