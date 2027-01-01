@@ -288,7 +288,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func quitTapped() { NSApp.terminate(nil) }
 
-    func menuWillOpen(_ menu: NSMenu) { refresh() }
+    var menuOpen = false
+    func menuWillOpen(_ menu: NSMenu) { menuOpen = true; refresh() }
+    func menuDidClose(_ menu: NSMenu) { menuOpen = false }
 
     func refresh() {
         let battery = readBattery()
@@ -307,6 +309,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             itemBattery.title = "电量：--（读不到）"
         }
         itemHeat.title = "热不热：\(heat ?? "--（读不到）")"
+        // 菜单没打开时不采 CPU/内存/swap（没人看，省电）；打开瞬间 menuWillOpen 会补采。
+        // cpu.sample 需连续差值：菜单打开期间每5秒采，关着时跳过不影响下次打开的差值口径（间隔变长仍是平均占用）。
+        guard menuOpen else { return }
         if let c = cpu.sample() {
             itemCPU.title = "CPU 占用：\(c)%"
         } else {
