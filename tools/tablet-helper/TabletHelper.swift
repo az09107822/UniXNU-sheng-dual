@@ -46,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     var status: NSStatusItem!
     var panel: NSPanel?
     var curtain: NSWindow?
+    var curtainMonitor: Any? // 幕布点击监听，关幕布必须移除防泄漏累积
+    var selectionPanel: NSPanel? // 选区工具条必须保留引用，否则一闪就没
     var focusTimer: Timer?
     var lastFocusOpen = Date.distantPast  // 焦点在输入框时不每轮重复 open 键盘
     var focusOn = UserDefaults.standard.bool(forKey: "focusKeyboard")
@@ -64,6 +66,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                          ("音效预设切换", #selector(cycleAudio)),
                          ("音效引擎开/关", #selector(toggleAudioEngine)),
                          ("Dock优化开/关", #selector(toggleDock)),
+                         ("无障碍大字开/关", #selector(toggleAccessibility)),
                          ("幕布遮屏开/关", #selector(toggleCurtain)),
                          ("充电提示音开/关", #selector(toggleChime)),
                          ("个人热点", #selector(hotspot)),
@@ -96,6 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 ("旋转屏幕", #selector(rotate)), ("显示缩放", #selector(displayScale)),
                 ("刷新率120/90/60", #selector(cycleRefresh)),
                 ("音效预设", #selector(cycleAudio)), ("Dock优化", #selector(toggleDock)),
+                ("无障碍大字", #selector(toggleAccessibility)),
                 ("幕布遮屏", #selector(toggleCurtain)), ("充电提示音", #selector(toggleChime)),
                 ("个人热点", #selector(hotspot)), ("指纹", #selector(fingerprint)),
                 ("自动弹键盘", #selector(toggleFocus)),
@@ -105,7 +109,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             let bw = (w - 48) / 3, bh: CGFloat = 62
             for (i, (t, sel)) in titles.enumerated() {
                 let b = NSButton(title: t, target: self, action: sel)
-                b.font = NSFont.systemFont(ofSize: 19)
+                b.font = NSFont.systemFont(ofSize: 20)
+                b.setAccessibilityLabel(t) // VoiceOver 朗读纯中文名
                 b.frame = NSRect(x: 16 + CGFloat(i % 3) * (bw + 8),
                                  y: h - 84 - CGFloat(i / 3) * (bh + 12),
                                  width: bw, height: bh)
@@ -151,6 +156,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         notify("音效引擎", !on ? "已开：预设EQ生效（首次需允许系统音频录制）" : "已关：原声直通")
     }
     @objc func toggleDock() { notify("Dock优化", script("dock.sh", ["toggle"])) }
+    @objc func toggleAccessibility() { notify("无障碍大字", script("accessibility.sh", ["toggle"])) }
     @objc func rotate() { notify("旋转屏幕", script("rotate.sh")) }
     @objc func displayScale() { notify("显示缩放", script("display-scale.sh")) }
     @objc func toggleChime() { notify("充电提示音", script("chime.sh", ["toggle"])) }
@@ -166,18 +172,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                              : "没看到笔设备。把笔贴近屏幕再试；压感需内核支持。")
     }
     @objc func toggleCurtain() {
-        if let c = curtain { c.close(); curtain = nil; return }
+        if let c = curtain {
+            c.close(); curtain = nil
+            if let m = curtainMonitor { NSEvent.removeMonitor(m); curtainMonitor = nil }
+            return
+        }
         guard let scr = NSScreen.main else { return }
         let w = NSWindow(contentRect: scr.frame, styleMask: [.borderless],
                          backing: .buffered, defer: false)
         w.backgroundColor = .black; w.level = .screenSaver
         let label = NSTextField(labelWithString: "幕布遮屏中 — 点任意处恢复")
-        label.textColor = .white; label.font = NSFont.systemFont(ofSize: 21)
-        label.frame = NSRect(x: scr.frame.width/2 - 180, y: scr.frame.height/2, width: 360, height: 40)
+        label.textColor = .white; label.font = NSFont.boldSystemFont(ofSize: 28)
+        label.alignment = .center
+        label.setAccessibilityLabel("幕布遮屏中，点任意处恢复")
+        label.frame = NSRect(x: scr.frame.width/2 - 260, y: scr.frame.height/2, width: 520, height: 48)
         w.contentView?.addSubview(label)
         w.makeKeyAndOrderFront(nil); curtain = w
-        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown]) { [weak self] e in
-            self?.curtain?.close(); self?.curtain = nil; return e
+        curtainMonitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown]) { [weak self] e in
+            self?.curtain?.close(); self?.curtain = nil
+            if let m = self?.curtainMonitor { NSEvent.removeMonitor(m); self?.curtainMonitor = nil }
+            return e
         }
     }
     @objc func toggleFocus() {
@@ -204,15 +218,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     @objc func selectionBar() {
         // 选区工具条：复制/粘贴/全选三键，尺寸 0.855
-        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 342, height: 55),
+        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 342, height: 60),
                         styleMask: [.utilityWindow], backing: .buffered, defer: false)
         p.level = .floating; p.center()
         for (i, (t, key)) in [("复制", "c"), ("粘贴", "v"), ("全选", "a")].enumerated() {
             let b = NSButton(title: t, target: self, action: #selector(selKey(_:)))
             b.identifier = NSUserInterfaceItemIdentifier(key)
-            b.frame = NSRect(x: 8 + CGFloat(i) * 112, y: 6, width: 104, height: 43)
+            b.font = NSFont.systemFont(ofSize: 19)
+            b.setAccessibilityLabel(t)
+            b.frame = NSRect(x: 8 + CGFloat(i) * 112, y: 6, width: 104, height: 48) // 高48>=44好点
             p.contentView?.addSubview(b)
         }
+        selectionPanel = p // 保留引用防面板被释放消失
         p.makeKeyAndOrderFront(nil)
     }
     @objc func selKey(_ b: NSButton) {
