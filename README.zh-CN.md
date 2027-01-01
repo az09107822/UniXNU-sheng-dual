@@ -1,11 +1,18 @@
-# UniXNU sheng
+# 小米平板 6S Pro（16GB 内存 / 1TB 存储）— 安卓 + macOS 双系统
 
-[English](README.md)
+[English](README.md) · [开发者日志](docs/开发者日志.md) · [更新日志](CHANGELOG.md)
 
-属于 [UniXNU](https://github.com/UniXNU/UniXNU)。小米平板 6S Pro 12.4 (`sheng`, SM8550)，基于 [UniXNU-sm8550-common](https://github.com/UniXNU/UniXNU-sm8550-common)。
+> **开发者日志在 [README.md](README.md) 最上面**，中文大白话：借鉴了谁、做了什么、自检多少次、什么不能适配、真机待验证什么，先看那个。
 
-主力目标：**macOS 27.3 (`26C5035r`)** (16K CPU / 4K GPU 混合页，`NativeMetal`)。
-iPadOS (`27` / `26` / `17`) 近期未维护，仍需测试。
+## 我的设备配置
+
+- 设备：小米平板 6S Pro 12.4 英寸（sheng，骁龙 8 Gen 2 / SM8550）
+- 内存：**16GB**；存储：**1TB**
+- 分区：安卓约 128GiB + macOS 数据约 821GiB + esp 引导约 2GiB，双系统共存
+- macOS：**27.3（26C5035r）**，账号 miejianguo 免密码自动登录
+- 屏幕 3048×2032 / 120Hz 锁定；swap 动态上限 32GB；6 扬声器自研 EQ；电源键指纹
+
+---
 
 ## 硬件与特性状态 (macOS 27.3)
 
@@ -23,7 +30,7 @@ iPadOS (`27` / `26` / `17`) 近期未维护，仍需测试。
 | Wi-Fi 与网络 | ✅ 可用 | WCN7850 2.4/5 GHz，AWDL，USB 有线网卡 |
 | AirDrop | ✅ 可用 | 仅所有人 |
 | 蓝牙 | ✅ 可用 | WCN7850 HCI，音频与 HID |
-| 音频与麦克风 | ✅ 可用 | 8 扬声器 Dolby/CS35L43 HAL，4 麦 SoundWire |
+| 音频与麦克风 | ✅ 可用 | 6 扬声器 CS35L43 HAL（自研 EQ，杜比闭源未引入），4 麦 SoundWire |
 | 电池与充电 | ✅ 可用 | 双电量计，PD/MiPPS，官方温控与旁路，Pogo 协同 |
 | 休眠与唤醒 | ✅ 可用 | 息屏待机，合盖/电源键休眠唤醒，核级 PSCI 休眠 |
 | 光线传感器 | ✅ 可用 | QMI/SNS ALS 自动亮度 |
@@ -90,7 +97,7 @@ Fork [UniXNU/UniXNU-sheng](https://github.com/UniXNU/UniXNU-sheng)。从最新 R
 
 ### 2. 账号、Seed 与 Data 大小
 
-- **用户名 / 密码**：默认管理员 `unixnu` (自动登录、跳过 OOBE)。在仓库 Secret 添加 `UNIXNU_LAB_PASSWORD` (未设置则默认 `password`，首次登录后请修改)。本地构建可用 `make-macos-data-seed.py --user NAME:PASSWORD`。
+- **用户名 / 密码**：默认管理员 `miejianguo`（显示名 MieJianguo），空密码自动登录、跳过 OOBE（用户决定；拿到平板的人就是管理员）。本地构建可用 `make-macos-data-seed.py --user NAME:PASSWORD`。
 - **Seed (可选)**：输入 `unique_chip_id` 或 Secret `UNIXNU_UNIQUE_CHIP_ID` (8 位十六进制，默认 `00000001`)。首次初始化 Data (`aks-data-identity=2`) 会为每台设备生成独立 AKS 身份，日常启动/升级默认 `aks-data-identity=1` 以保留现有钥匙串与 Apple ID 登录；自定义 Seed 同时分配独立 Wi-Fi/蓝牙 MAC。
 - **Data 大小 (`data_size_gib`)**：默认 `210` GiB (iPadOS 27 为 `215` GiB)。双系统或分区小于 210 GiB 时按需填写 (仅 `init_data=true` 时生效)。
 
