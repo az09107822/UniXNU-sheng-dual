@@ -1,7 +1,7 @@
 # 仓库独立与产物保留
 
 ## 仓库已经是独立的
-- `az09107822/UniXNU-sheng-dual` 是 import 出来的独立仓库，GitHub 页面显示 **Fork: No**，不是 fork，不受上游 fork 限制（一个账号只能 fork 一次、删上游受影响等都不存在）。
+- `az09107822/Xiaomi-Pad-6S-Pro-16GB-1TB-macOS` 是 import 出来的独立仓库，GitHub 页面显示 **Fork: No**，不是 fork，不受上游 fork 限制（一个账号只能 fork 一次、删上游受影响等都不存在）。
 - 上游更新靠手动同步，不会自动跟随；这是独立的代价。
 
 ## 产物为什么以前只能下载 1 天
