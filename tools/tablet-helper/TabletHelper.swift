@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: BSD-2-Clause-Patent
+// 平板助手 — 借鉴 OPPO Pad Mini (GuangYiDing/OPPO-Pad-Mini-macOS-Release,
+// BSD-2-Clause-Patent) 的 OPDTouchControl/OPDUnlock 等功能思路，为小米平板
+// 6S Pro (SM8550, 3048x2032, 逻辑 1524x1016pt) 重新实现，未复制其代码。
+// 尺寸按物理等比例 0.855 (294/344ppi) 缩小：面板 769pt 宽，按钮高 62pt(>=44)。
+import AppKit
+import Foundation
+
+let kBundleID = "local.sheng.tablet-helper"
+let scale: CGFloat = 0.855 // OPPO 344ppi -> 小米 294ppi
+
+func run(_ path: String, _ args: [String]) -> String {
+    let p = Process(); p.executableURL = URL(fileURLWithPath: path)
+    p.arguments = args
+    let pipe = Pipe(); p.standardOutput = pipe; p.standardError = pipe
+    do { try p.run() } catch { return "运行失败: \(error)" }
+    p.waitUntilExit()
+    let d = pipe.fileHandleForReading.readDataToEndOfFile()
+    return String(data: d, encoding: .utf8) ?? ""
+}
+func script(_ name: String, _ args: [String] = []) -> String {
+    let home = FileManager.default.homeDirectoryForCurrentUser.path
+    let p = "\(home)/sheng-tools/oppo-adapt/\(name)"
+    guard FileManager.default.fileExists(atPath: p) else { return "没找到脚本 \(name)，请重装工具包" }
+    return run("/bin/sh", [p] + args)
+}
+func notify(_ title: String, _ body: String) {
+    let a = NSAlert(); a.messageText = title
+    a.informativeText = String(body.prefix(1500)); a.runModal()
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    var status: NSStatusItem!
+    var panel: NSPanel?
+    var curtain: NSWindow?
+    var focusTimer: Timer?
+    var focusOn = UserDefaults.standard.bool(forKey: "focusKeyboard")
+
+    func applicationDidFinishLaunching(_ n: Notification) {
+        if NSRunningApplication.runningApplications(withBundleIdentifier: kBundleID).count > 1 {
+            NSApp.terminate(nil); return
+        }
+        status = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        status.button?.title = "平板"
+        let menu = NSMenu()
+        for (t, sel) in [("打开平板助手", #selector(showPanel)),
+                         ("旋转屏幕", #selector(rotate)),
+                         ("显示缩放切换", #selector(displayScale)),
+                         ("幕布遮屏开/关", #selector(toggleCurtain)),
+                         ("充电提示音开/关", #selector(toggleChime)),
+                         ("个人热点", #selector(hotspot)),
+                         ("焦点自动弹键盘开/关", #selector(toggleFocus)),
+                         ("选区工具条", #selector(selectionBar)),
+                         ("笔状态", #selector(penStatus)),
+                         ("色彩空间检查", #selector(colorspace)),
+                         ("息屏策略", #selector(sleepPolicy)),
+                         ("诊断日志包", #selector(diagnostics)),
+                         ("首次引导", #selector(onboarding)),
+                         ("退出", #selector(quit))] {
+            let item = NSMenuItem(title: t, action: sel, keyEquivalent: "")
+            item.target = self; menu.addItem(item)
+        }
+        status.menu = menu
+        if focusOn { startFocus() }
+        if !UserDefaults.standard.bool(forKey: "onboarded") { onboarding() }
+    }
+
+    @objc func quit() { NSApp.terminate(nil) }
+    @objc func showPanel() {
+        if panel == nil {
+            let w: CGFloat = 769, h: CGFloat = 446 // 900x522 * 0.855
+            let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: w, height: h),
+                            styleMask: [.titled, .closable, .utilityWindow],
+                            backing: .buffered, defer: false)
+            p.title = "平板助手（小米平板 6S Pro）"; p.center()
+            let titles: [(String, Selector)] = [
+                ("旋转屏幕", #selector(rotate)), ("显示缩放", #selector(displayScale)),
+                ("幕布遮屏", #selector(toggleCurtain)), ("充电提示音", #selector(toggleChime)),
+                ("个人热点", #selector(hotspot)), ("自动弹键盘", #selector(toggleFocus)),
+                ("选区工具条", #selector(selectionBar)), ("笔状态", #selector(penStatus)),
+                ("色彩检查", #selector(colorspace)), ("息屏策略", #selector(sleepPolicy)),
+                ("诊断日志包", #selector(diagnostics)), ("首次引导", #selector(onboarding))]
+            let bw = (w - 48) / 3, bh: CGFloat = 62
+            for (i, (t, sel)) in titles.enumerated() {
+                let b = NSButton(title: t, target: self, action: sel)
+                b.font = NSFont.systemFont(ofSize: 19)
+                b.frame = NSRect(x: 16 + CGFloat(i % 3) * (bw + 8),
+                                 y: h - 84 - CGFloat(i / 3) * (bh + 12),
+                                 width: bw, height: bh)
+                p.contentView?.addSubview(b)
+            }
+            panel = p
+        }
+        panel?.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true)
+    }
+    @objc func rotate() { notify("旋转屏幕", script("rotate.sh")) }
+    @objc func displayScale() { notify("显示缩放", script("display-scale.sh")) }
+    @objc func toggleChime() { notify("充电提示音", script("chime.sh", ["toggle"])) }
+    @objc func hotspot() { notify("个人热点", script("hotspot.sh")) }
+    @objc func colorspace() { notify("色彩空间", script("colorspace-check.sh")) }
+    @objc func sleepPolicy() { notify("息屏策略", script("sleep-policy.sh")) }
+    @objc func diagnostics() { notify("诊断日志包", script("diagnostics.sh")) }
+    @objc func penStatus() {
+        // 笔帧由内核 touch 驱动处理；此处只报系统 HID 设备里有没有笔类设备
+        let out = run("/usr/sbin/ioreg", ["-r", "-c", "IOHIDDevice", "-l"])
+        let has = out.lowercased().contains("pen") || out.contains("0x1d")
+        notify("笔状态", has ? "系统里能看到笔类设备。压感/倾斜需内核笔 HID 落地后才有。"
+                             : "没看到笔设备。把笔贴近屏幕再试；压感需内核支持。")
+    }
+    @objc func toggleCurtain() {
+        if let c = curtain { c.close(); curtain = nil; return }
+        guard let scr = NSScreen.main else { return }
+        let w = NSWindow(contentRect: scr.frame, styleMask: [.borderless],
+                         backing: .buffered, defer: false)
+        w.backgroundColor = .black; w.level = .screenSaver
+        let label = NSTextField(labelWithString: "幕布遮屏中 — 点任意处恢复")
+        label.textColor = .white; label.font = NSFont.systemFont(ofSize: 21)
+        label.frame = NSRect(x: scr.frame.width/2 - 180, y: scr.frame.height/2, width: 360, height: 40)
+        w.contentView?.addSubview(label)
+        w.makeKeyAndOrderFront(nil); curtain = w
+        NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .keyDown]) { [weak self] e in
+            self?.curtain?.close(); self?.curtain = nil; return e
+        }
+    }
+    @objc func toggleFocus() {
+        focusOn.toggle()
+        UserDefaults.standard.set(focusOn, forKey: "focusKeyboard")
+        if focusOn { startFocus() } else { focusTimer?.invalidate() }
+        notify("自动弹键盘", focusOn ? "已开：点到输入框自动打开虚拟键盘（需辅助功能权限）" : "已关")
+    }
+    func startFocus() {
+        focusTimer?.invalidate()
+        focusTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { _ in
+            // 用 System Events 查焦点元素角色；无权限时静默失败不弹窗刷屏
+            let out = run("/usr/bin/osascript", ["-e",
+                "tell application \"System Events\" to get role of focused UI element of (first process whose frontmost is true)"])
+            if out.contains("AXTextField") || out.contains("AXTextArea") {
+                let home = FileManager.default.homeDirectoryForCurrentUser.path
+                _ = run("/usr/bin/open", ["\(home)/sheng-tools/ShengVirtualKeyboard.app"])
+            }
+        }
+    }
+    @objc func selectionBar() {
+        // 选区工具条：复制/粘贴/全选三键，尺寸 0.855
+        let p = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 342, height: 55),
+                        styleMask: [.utilityWindow], backing: .buffered, defer: false)
+        p.level = .floating; p.center()
+        for (i, (t, key)) in [("复制", "c"), ("粘贴", "v"), ("全选", "a")].enumerated() {
+            let b = NSButton(title: t, target: self, action: #selector(selKey(_:)))
+            b.identifier = NSUserInterfaceItemIdentifier(key)
+            b.frame = NSRect(x: 8 + CGFloat(i) * 112, y: 6, width: 104, height: 43)
+            p.contentView?.addSubview(b)
+        }
+        p.makeKeyAndOrderFront(nil)
+    }
+    @objc func selKey(_ b: NSButton) {
+        let key = b.identifier?.rawValue ?? "c"
+        _ = run("/usr/bin/osascript", ["-e",
+            "tell application \"System Events\" to keystroke \"\(key)\" using command down"])
+    }
+    @objc func onboarding() {
+        UserDefaults.standard.set(true, forKey: "onboarded")
+        notify("欢迎使用平板助手",
+               "菜单栏「平板」里有：旋转、显示缩放、幕布、充电提示音、热点、自动弹键盘、选区工具条、笔状态、色彩检查、息屏策略、诊断日志包。\n键盘和胶囊在桌面上；切系统用控制胶囊。")
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()
