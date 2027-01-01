@@ -420,6 +420,9 @@ jobs:
           cp sheng-tools-out/sheng-tools.zip esp-bundle/sheng-tools/
           cp sheng-tools-out/sheng-tools.zip.sha256 esp-bundle/sheng-tools/
           cp sheng-tools-out/sheng-tools/使用说明.txt esp-bundle/sheng-tools/
+          cp device/scripts/macos-first-setup.sh esp-bundle/sheng-tools/
+          cp device/scripts/sheng-first-boot.sh esp-bundle/sheng-tools/
+          cp device/scripts/org.unixnu.sheng.firstboot.plist esp-bundle/sheng-tools/
           du -sh esp-bundle esp-bundle/sheng-tools
 
       # Upload the ESP bundle (and UEFI selector) BEFORE the long/fragile

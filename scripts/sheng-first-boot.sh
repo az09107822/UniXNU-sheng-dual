@@ -1,0 +1,48 @@
+#!/bin/sh
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+# 首次登录自动安装：刷完第一次进桌面自动装工具、开中文/键盘，不用手动跑。
+# 由 LaunchAgent org.unixnu.sheng.firstboot 在每次登录时调用；
+# 装好后写标记并自我停用。找不到工具包时不写标记，下次登录再试。
+set -u
+MARKER="$HOME/.sheng-first-boot-done"
+LOG="$HOME/Library/Logs/sheng-first-boot.log"
+mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
+exec >>"$LOG" 2>&1
+echo "=== $(date) sheng-first-boot ==="
+if [ -f "$MARKER" ] && ls "$HOME/sheng-tools"/*.app >/dev/null 2>&1; then echo "已完成，跳过。"; exit 0; fi
+# 主动挂载 esp
+if [ ! -d /Volumes/SHENGESP ] && command -v diskutil >/dev/null 2>&1; then
+  ESP_DEV=$(diskutil list 2>/dev/null | awk '/SHENGESP/ {print $NF; exit}')
+  [ -n "$ESP_DEV" ] && diskutil mount "$ESP_DEV" >/dev/null 2>&1 || true
+fi
+SETUP=""
+for c in "$HOME/sheng-tools/macos-first-setup.sh" \
+         /Volumes/SHENGESP/sheng-tools/macos-first-setup.sh \
+         "$HOME/Downloads/macos-first-setup.sh"; do
+  [ -f "$c" ] && { SETUP="$c"; break; }
+done
+# esp 里只有 zip 时先解出 setup 脚本
+if [ -z "$SETUP" ] && [ -f /Volumes/SHENGESP/sheng-tools/sheng-tools.zip ]; then
+  TMP=$(mktemp -d /tmp/sheng-first-boot.XXXXXX)
+  if ditto -x -k /Volumes/SHENGESP/sheng-tools/sheng-tools.zip "$TMP" 2>/dev/null; then
+    SETUP=$(find "$TMP" -name macos-first-setup.sh | head -n 1)
+  fi
+fi
+if [ -z "$SETUP" ]; then
+  echo "没找到安装脚本/工具包，下次登录再试（不写完成标记）。"
+  exit 0
+fi
+echo "运行 $SETUP"
+# 省电段要 sudo 输密码，自动运行时关掉，避免卡住；其余全自动。
+ENABLE_POWER_SAVE=0 SHENG_FIRST_BOOT=1 sh "$SETUP" || echo "setup 返回非零，继续检查工具。"
+if ls "$HOME/sheng-tools"/*.app >/dev/null 2>&1; then
+  for app in 控制胶囊 ShengVirtualKeyboard 状态小助手 剪贴板历史; do
+    [ -d "$HOME/sheng-tools/$app.app" ] && open "$HOME/sheng-tools/$app.app" 2>/dev/null || true
+  done
+  date > "$MARKER"
+  launchctl bootout "gui/$(id -u)/org.unixnu.sheng.firstboot" 2>/dev/null || true
+  rm -f "$HOME/Library/LaunchAgents/org.unixnu.sheng.firstboot.plist"
+  echo "完成：工具已装好并打开，agent 已自我停用。"
+else
+  echo "工具还没装上，下次登录再试。"
+fi

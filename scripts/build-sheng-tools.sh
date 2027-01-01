@@ -111,7 +111,9 @@ done
 echo "==> [2/4] 放入脚本工具..."
 cp "$REPO_DIR/scripts/sheng-doctor.sh" "$BUNDLE/sheng-doctor.sh"
 cp "$REPO_DIR/scripts/macos-first-setup.sh" "$BUNDLE/macos-first-setup.sh"
-chmod +x "$BUNDLE/sheng-doctor.sh" "$BUNDLE/macos-first-setup.sh"
+cp "$REPO_DIR/scripts/sheng-first-boot.sh" "$BUNDLE/sheng-first-boot.sh"
+cp "$REPO_DIR/scripts/org.unixnu.sheng.firstboot.plist" "$BUNDLE/org.unixnu.sheng.firstboot.plist"
+chmod +x "$BUNDLE/sheng-doctor.sh" "$BUNDLE/macos-first-setup.sh" "$BUNDLE/sheng-first-boot.sh"
 # 局域网快传 + esp 更新回滚（纯脚本，原样带上）
 mkdir -p "$BUNDLE/lan-drop" "$BUNDLE/esp-ota"
 cp "$REPO_DIR/tools/lan-drop/lan-drop.py" "$REPO_DIR/tools/lan-drop/start.sh" \
