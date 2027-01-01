@@ -188,45 +188,52 @@ func volumeLabelIsSHENGESP(atMount mount: String) -> Bool {
 }
 
 /// 在已挂载的卷里找卷标 SHENGESP 且含 EFI/UniXNU/unixnu.toml 的卷。
-func findMountedESP() -> (mount: String, toml: String)? {
+func findMountedESPs() -> [(mount: String, toml: String)] {
     let fm = FileManager.default
     guard let vols = try? fm.contentsOfDirectory(atPath: "/Volumes") else {
-        return nil
+        return []
     }
+    var hits: [(mount: String, toml: String)] = []
     for name in vols {
         let mount = "/Volumes/" + name
         let toml = mount + "/EFI/UniXNU/unixnu.toml"
         guard fm.fileExists(atPath: toml) else { continue }
-        // 只认 SHENGESP 卷标：含 unixnu.toml 的其他卷（备份盘、
-        // 安装镜像等）一律不碰，防止误改。
         guard volumeLabelIsSHENGESP(atMount: mount) else { continue }
-        return (mount, toml)
+        hits.append((mount, toml))
     }
-    return nil
+    return hits
 }
 
-/// 递归在 diskutil plist 里找卷标为 SHENGESP 的分区
-func findSHENGESP(in obj: Any) -> (device: String, mountPoint: String?)? {
+/// 恰好一个才返回；多个 SHENGESP（备份盘等）拒绝猜，返回 nil，
+/// mountESP 会给出明确报错让用户拔掉备份盘。
+func findMountedESP() -> (mount: String, toml: String)? {
+    let hits = findMountedESPs()
+    return hits.count == 1 ? hits[0] : nil
+}
+
+/// 递归在 diskutil plist 里找全部卷标为 SHENGESP 的分区
+func findAllSHENGESP(in obj: Any) -> [(device: String, mountPoint: String?)] {
+    var hits: [(device: String, mountPoint: String?)] = []
     if let dict = obj as? [String: Any] {
         if (dict["VolumeName"] as? String) == "SHENGESP",
            let dev = dict["DeviceIdentifier"] as? String {
-            return (dev, dict["MountPoint"] as? String)
+            hits.append((dev, dict["MountPoint"] as? String))
         }
-        for v in dict.values {
-            if let hit = findSHENGESP(in: v) { return hit }
-        }
+        for v in dict.values { hits += findAllSHENGESP(in: v) }
     } else if let arr = obj as? [Any] {
-        for v in arr {
-            if let hit = findSHENGESP(in: v) { return hit }
-        }
+        for v in arr { hits += findAllSHENGESP(in: v) }
     }
-    return nil
+    return hits
 }
 
 /// 尝试拿到 esp：先看已挂载的，再用 diskutil mount 挂载
 /// （普通用户先试；allowAdminPrompt 时失败再弹管理员密码框）。
 /// 必须在后台线程调用。失败时 error 是大白话原因。
 func mountESP(allowAdminPrompt: Bool) -> (esp: ESPMount?, error: String?) {
+    if findMountedESPs().count > 1 {
+        return (nil, "发现多个卷标叫 SHENGESP 的卷（可能插了备份盘）。" +
+                     "为防改错，请拔掉备份盘/U盘后重试。")
+    }
     if let found = findMountedESP() {
         return (ESPMount(mount: found.mount, toml: found.toml,
                          mountedByUs: false), nil)
@@ -236,8 +243,16 @@ func mountESP(allowAdminPrompt: Bool) -> (esp: ESPMount?, error: String?) {
     guard list.status == 0,
           let data = list.output.data(using: .utf8),
           let plist = try? PropertyListSerialization.propertyList(
-              from: data, options: [], format: nil),
-          let esp = findSHENGESP(in: plist) else {
+              from: data, options: [], format: nil) else {
+        return (nil, "没找到卷标叫 SHENGESP 的开机菜单分区。" +
+                     "这台机器的 esp 在 macOS 里可能看不见，需要真机验证。")
+    }
+    let espCandidates = findAllSHENGESP(in: plist)
+    if espCandidates.count > 1 {
+        return (nil, "发现多个卷标叫 SHENGESP 的分区（可能插了备份盘）。" +
+                     "为防改错，请拔掉备份盘/U盘后重试。")
+    }
+    guard let esp = espCandidates.first else {
         return (nil, "没找到卷标叫 SHENGESP 的开机菜单分区。" +
                      "这台机器的 esp 在 macOS 里可能看不见，需要真机验证。")
     }
@@ -976,13 +991,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 }
             }
 
-            func goRestart(_ readyMessage: String) {
+            func goRestart(_ readyMessage: String,
+                           onRestartError: (() -> Void)? = nil) {
                 _ = runCmd("/bin/sync", [])
                 DispatchQueue.main.async {
                     self.setStatus(readyMessage)
                     restartMac { [weak self] err in
                         self?.busy = false
-                        if let err = err { self?.setStatus(err) }
+                        if let err = err {
+                            onRestartError?()
+                            self?.setStatus(err)
+                        }
                     }
                 }
             }
@@ -996,7 +1015,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         flagFailure = err
                     } else {
                         goRestart("准备好了，正在重启…\n" +
-                                  "这次会直接进安卓，下次开机自动回 macOS。")
+                                  "这次会直接进安卓，下次开机自动回 macOS。") {
+                            // 重启失败：清掉一次性标志，防下次手动重启意外进安卓
+                            DispatchQueue.global(qos: .userInitiated).async {
+                                _ = writeBootFlagRequest(3)
+                            }
+                        }
                         return
                     }
                 } else {
@@ -1066,11 +1090,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 newText = markerPrefix +
                     "\(prevDef) prev_timeout=\(prevTimeout)\n" + newText
             }
-            // 菜单至少停 8 秒：不用按会自动进安卓，想改主意也来得及按键。
+            // 菜单至少停 15 秒：不用按会自动进安卓，想改主意/回 macOS
+            // 也来得及按键（default=android 是持久的，时间给足防陷阱）。
             let curTimeout = cur.timeout.flatMap {
                 validTimeoutRange.contains($0) ? $0 : nil
-            } ?? 8
-            let timeout = min(max(curTimeout, 8), 60)
+            } ?? 15
+            let timeout = min(max(curTimeout, 15), 60)
             newText = setBootValues(newText, def: "android", timeout: timeout)
 
             if let err = writeToml(path: esp.toml, newText: newText,
@@ -1080,8 +1105,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 fail(err, offerRestart: true)
                 return
             }
-            // 尽量卸载 esp，保证文件落盘；失败也不拦重启（已 sync 过）。
-            _ = runCmd("/usr/sbin/diskutil", ["unmount", esp.mount])
+            // 只卸自己挂的 esp（别人/OTA 正在用的不能中途卸）；sync 保证落盘。
+            _ = runCmd("/bin/sync", [])
+            unmountIfOurs(esp)
 
             goRestart("准备好了，正在重启…\n" +
                       "开机菜单出现后不用按，等几秒会自动进安卓。\n" +
@@ -1195,9 +1221,12 @@ final class ConfirmButton: NSButton {
 let switchBundleID = Bundle.main.bundleIdentifier
     ?? "local.sheng.switch-to-android"
 let ownPID = ProcessInfo.processInfo.processIdentifier
-if let existing = NSRunningApplication
+let switchOthers = NSRunningApplication
     .runningApplications(withBundleIdentifier: switchBundleID)
-    .first(where: { $0.processIdentifier != ownPID && !$0.isTerminated }) {
+    .filter { $0.processIdentifier != ownPID && !$0.isTerminated }
+if let existing = switchOthers.min(by: { $0.processIdentifier < $1.processIdentifier }),
+   existing.processIdentifier < ownPID {
+    // pid 最小者留下；自己最小就留下（对方会退出），防双双退出
     existing.unhide()
     existing.activate(options: [.activateAllWindows])
     exit(0)
