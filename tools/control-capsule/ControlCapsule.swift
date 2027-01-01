@@ -175,13 +175,14 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
         // 键盘若已在显示，问一声，它回 shown 后胶囊自动收起。
         postDistributed(kKeyboardQueryNotification)
         // 健康检查（2 秒一次）：想显示却被系统收走就放回来，不抢焦点。
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) {
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 5.0, repeats: true) {
             [weak self] _ in
             guard let self else { return }
             if self.shouldShowCapsule && !self.panel.isVisible {
                 self.panel.orderFrontRegardless()
             }
         }
+        pollTimer?.tolerance = 2 // 降待机唤醒
         NotificationCenter.default.addObserver(
             self, selector: #selector(screenChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -334,13 +335,27 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
 
     // MARK: 分布式通知（与虚拟键盘显隐互通）
 
+    private var lastNotificationAt: [String: Date] = [:]
+    /// 校验通知来源 object 是对方/自己 bundle ID 且限频（防伪造刷屏；
+    /// object 可伪造，只能挡误触与刷屏，显隐本身无害）。
+    private func accept(_ note: Notification, expected: String) -> Bool {
+        guard (note.object as? String) == expected else { return false }
+        let now = Date()
+        if let last = lastNotificationAt[note.name.rawValue],
+           now.timeIntervalSince(last) < 0.25 {
+            return false
+        }
+        lastNotificationAt[note.name.rawValue] = now
+        return true
+    }
+
     private func registerDistributedObservers() {
         let center = DistributedNotificationCenter.default()
         let pairs: [(Notification.Name, Selector)] = [
-            (kKeyboardShownNotification, #selector(keyboardShown)),
-            (kKeyboardHiddenNotification, #selector(keyboardHidden)),
-            (kCapsuleShowNotification, #selector(capsuleShowRequested)),
-            (kCapsuleQueryNotification, #selector(capsuleQueryRequested)),
+            (kKeyboardShownNotification, #selector(keyboardShown(_:))),
+            (kKeyboardHiddenNotification, #selector(keyboardHidden(_:))),
+            (kCapsuleShowNotification, #selector(capsuleShowRequested(_:))),
+            (kCapsuleQueryNotification, #selector(capsuleQueryRequested(_:))),
         ]
         for (name, selector) in pairs {
             center.addObserver(self, selector: selector, name: name,
@@ -351,14 +366,16 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     /// 键盘显示了：胶囊正展开就自动收起为左下角小按钮，
     /// 不和键盘抢底部空间；本来就是小按钮（手动收起）则不动，
     /// 键盘收起后也不会自作主张展开。
-    @objc private func keyboardShown() {
+    @objc private func keyboardShown(_ note: Notification) {
+        guard accept(note, expected: kVirtualKeyboardBundleID) else { return }
         if shouldShowCapsule && panel.isVisible {
             minimizeCapsule(autoByKeyboard: true)
         }
     }
 
     /// 键盘收起了：只有被键盘自动收起的胶囊才恢复展开。
-    @objc private func keyboardHidden() {
+    @objc private func keyboardHidden(_ note: Notification) {
+        guard accept(note, expected: kVirtualKeyboardBundleID) else { return }
         if autoCollapsedByKeyboard {
             autoCollapsedByKeyboard = false
             showCapsule(autoRestore: true)
@@ -366,10 +383,14 @@ final class CapsuleController: NSObject, NSApplicationDelegate {
     }
 
     /// 重复打开胶囊 app 时新实例发来的：把胶囊展开找回。
-    @objc private func capsuleShowRequested() { showCapsule() }
+    @objc private func capsuleShowRequested(_ note: Notification) {
+        guard accept(note, expected: kBundleID) else { return }
+        showCapsule()
+    }
 
     /// 键盘启动时问胶囊在不在显示：如实回 shown/hidden。
-    @objc private func capsuleQueryRequested() {
+    @objc private func capsuleQueryRequested(_ note: Notification) {
+        guard accept(note, expected: kVirtualKeyboardBundleID) else { return }
         postDistributed(shouldShowCapsule && panel.isVisible
             ? kCapsuleShownNotification : kCapsuleHiddenNotification)
     }
